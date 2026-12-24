@@ -2,8 +2,20 @@
   "icu:AxoAlertDialog.Cancel": {
     "messageformat": "إلغاء"
   },
+  "icu:AxoAlertDialog.Ok": {
+    "messageformat": "موافق"
+  },
   "icu:AxoButton.Pending": {
     "messageformat": "مُعلَّق"
+  },
+  "icu:AxoColorSlider.Hue": {
+    "messageformat": "اللون"
+  },
+  "icu:AxoColorSlider.Saturation": {
+    "messageformat": "التشبُّع اللوني"
+  },
+  "icu:AxoColorSlider.Lightness": {
+    "messageformat": "مستوى سطوع الإضاءة"
   },
   "icu:AxoDialog.Back": {
     "messageformat": "الرجوع"
@@ -11,8 +23,44 @@
   "icu:AxoDialog.Close": {
     "messageformat": "إغلاق"
   },
+  "icu:AxoLoadingIndicator.Loading": {
+    "messageformat": "جارٍ التحميل"
+  },
+  "icu:AxoMediaButton.Play": {
+    "messageformat": "تشغيل"
+  },
+  "icu:AxoMediaButton.Pause": {
+    "messageformat": "توقُّف مؤقَّت"
+  },
+  "icu:AxoMediaButton.Download": {
+    "messageformat": "تنزيل"
+  },
+  "icu:AxoMediaButton.CancelDownload": {
+    "messageformat": "إلغاء التنزيل"
+  },
+  "icu:AxoOutgoingStatus.Sending": {
+    "messageformat": "جارٍ الإرسال"
+  },
+  "icu:AxoOutgoingStatus.Sent": {
+    "messageformat": "تمَّ الإرسال في"
+  },
+  "icu:AxoOutgoingStatus.Delivered": {
+    "messageformat": "تمَّ الاستلام"
+  },
+  "icu:AxoOutgoingStatus.Read": {
+    "messageformat": "تمَّت القراءة"
+  },
+  "icu:AxoOutgoingStatus.Paused": {
+    "messageformat": "الإرسال متوقِّف مؤقَّتًا"
+  },
+  "icu:AxoOutgoingStatus.Error": {
+    "messageformat": "فشل الإرسال"
+  },
   "icu:AxoPasswordField.Reveal": {
     "messageformat": "إظهار كلمة المرور"
+  },
+  "icu:AxoProgressIndicator.Loading": {
+    "messageformat": "جارٍ التحميل"
   },
   "icu:AxoTextField.Clear": {
     "messageformat": "مسح"
@@ -64,6 +112,18 @@
   },
   "icu:Preferences__DonateTitle": {
     "messageformat": "تبرَّع لسيجنال"
+  },
+  "icu:LinkedDevicesOnboardingDialog__description": {
+    "messageformat": "تُتيح لك <bold>الأجهزة المُرتبِطة</bold> الوصول إلى حسابك على سيجنال ورسائلك بأمان على أي من أجهزتك الإضافية."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--1": {
+    "messageformat": "يُمكنك ربط جهاز كمبيوتر، أو جهاز لوحي، أو هاتف إضافي."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--2": {
+    "messageformat": "جهازك الأساسي هو المسؤول عن إدارة الأجهزة المُرتبِطة، ويمكنك ربط حتى 5 أجهزة."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--3--2": {
+    "messageformat": "يمكن إدارة إعدادات الحساب والنسخ الاحتياطية الآمنة على سيجنال من جهازك الرئيسي فقط."
   },
   "icu:sentMediaQualityStandard": {
     "messageformat": "قياسية"
@@ -242,6 +302,12 @@
   "icu:messageContextMenuButton": {
     "messageformat": "إجراءات أخرى"
   },
+  "icu:messageContextMenu__sticker--addFavorite": {
+    "messageformat": "إضافة إلى المفضلة"
+  },
+  "icu:messageContextMenu__sticker--removeFavorite": {
+    "messageformat": "إزالة من المفضلة"
+  },
   "icu:contextMenuCopyLink": {
     "messageformat": "نسخ الرابط"
   },
@@ -262,6 +328,9 @@
   },
   "icu:archivedConversations": {
     "messageformat": "الدردشات المؤرشَفة"
+  },
+  "icu:LeftPane__MoreActionsLabel": {
+    "messageformat": "إجراءات أخرى"
   },
   "icu:LeftPane__MoreActionsMenu__AddChatFolder": {
     "messageformat": "إضافة مجلد دردشة"
@@ -320,9 +389,6 @@
   "icu:LeftPaneChatFolders__ItemLabel--All": {
     "messageformat": "جميع الدردشات"
   },
-  "icu:LeftPaneChatFolders__ItemUnreadBadge__MaxCount": {
-    "messageformat": "{maxCount,number}+"
-  },
   "icu:LeftPaneChatFolders__ItemUnreadBadge__AccessibleLabel": {
     "messageformat": "{count, plural, zero {{count,number} رسالة غير مقروءة} one {{count,number} رسالة غير مقروءة} two {{count,number} رسالتين غير مقروءتين} few {{count,number} رسائل غير مقروءة} many {{count,number} رسالةً غير مقروءة} other {{count,number} رسالةٍ غير مقروءة}}"
   },
@@ -367,9 +433,6 @@
   },
   "icu:NavTabs__ItemIconLabel--UnreadCount": {
     "messageformat": "{count,number} غير مقروءة"
-  },
-  "icu:NavTabs__ItemIconLabel--MarkedUnread": {
-    "messageformat": "صُنِّفت غير مقروءة"
   },
   "icu:NavTabs__ItemLabel--Chats": {
     "messageformat": "الدردشات"
@@ -629,23 +692,20 @@
   "icu:SafetyNumberViewer__KeyTransparency__popup--unavailable__body": {
     "messageformat": "يمكن لسيجنال التحقُّق تلقائيًا من التشفير في الدردشات التي تكون متصلًا فيها بشخص ما عبر رقم الهاتف. إذا تمَّ بدء الدردشة باسم مُستخدِم أو مجموعة مشتركة، تحقَّق من التشفير من طرف لطرف من خلال مقارنة الأرقام على الشاشة السابقة أو مسح الكود على جهازه(ا)."
   },
-  "icu:SafetyNumberViewer__KeyTransparency__popup__okay": {
-    "messageformat": "حسنًا"
-  },
   "icu:SafetyNumberNotReady__body": {
     "messageformat": "سيتمُّ إنشاء رقم أمان مع هذا الشخص بعد تبادل الرسائل معه."
   },
   "icu:SafetyNumberNotReady__learn-more": {
     "messageformat": "اعرف المزيد"
   },
-  "icu:KeyTransparencyErrorDialog__Title": {
-    "messageformat": "التحقُّق التلقائي من المفاتيح غير متاح حاليًا على جهازك. هل ترغبُ بإرسال سجل الأخطاء؟"
+  "icu:KeyTransparencyErrorDialog__Title-v2": {
+    "messageformat": "التحقُّق التلقائي من المفاتيح غير متاح حاليًا على جهازك. هل ترغبُ بإرسال تقرير لمساعدتنا في التحسين؟"
   },
-  "icu:KeyTransparencyErrorDialog__Description": {
-    "messageformat": "تساعدنا سِجلات الأخطاء في تشخيص المشكلة وإصلاحها، وهي لا تحتوي على معلومات تعريفية عن المُستخدِم."
+  "icu:KeyTransparencyErrorDialog__Description-v2": {
+    "messageformat": "يساعدنا إرفاق سجلات تصحيح الأخطاء في تشخيص المشكلة وإصلاحها، ولا تحتوي هذه السجلات على أي معلومات تُعرِّف بهويتك. المشاركة اختيارية."
   },
-  "icu:KeyTransparencyErrorDialog__ShareDebugLog__Label": {
-    "messageformat": "مشاركة سجل الأخطاء"
+  "icu:KeyTransparencyErrorDialog__ShareDebugLog__Label-v2": {
+    "messageformat": "تضمين سجل الأخطاء"
   },
   "icu:KeyTransparencyErrorDialog__ShareDebugLog__ViewButton": {
     "messageformat": "عرض"
@@ -653,11 +713,14 @@
   "icu:KeyTransparencyErrorDialog__Submit": {
     "messageformat": "إرسال"
   },
+  "icu:KeyTransparencyErrorDialog__Cancel": {
+    "messageformat": "لا، شكرًا"
+  },
   "icu:KeyTransparencyOnboardingDialog__Title": {
     "messageformat": "يُمكن لسيجنال الآن التحقُّق تلقائيًا من التشفير"
   },
-  "icu:KeyTransparencyOnboardingDialog__Description": {
-    "messageformat": "بالنسبة لجهات الاتصال المُرتبطين بك عبر رقم الهاتف، يُمكن لتطبيق سيجنال التحقُّق تلقائيًا من أمان الاتصال باستخدام عملية تُسمّى شفافية المفاتيح. لِتعزيز الأمان، يُمكنك التحقُّق من الاتصالات يدويًا باستخدام كود الـ QR أو من خلال مقارنة أرقام الأمان."
+  "icu:KeyTransparencyOnboardingDialog__Description-v2": {
+    "messageformat": "<paragraph>بالنسبة لِجهات الاتصال المُرتبطة بك عبر رقم الهاتف، يُمكن لتطبيق سيجنال التحقُّق تلقائيًا من أمان الاتصال باستخدام عملية تُسمّى شفافية المفاتيح.</paragraph><paragraph>لِتعزيز الأمان، يُمكنك التحقُّق من الاتصالات يدويًا باستخدام كود الـ QR أو من خلال مقارنة أرقام الأمان.</paragraph>"
   },
   "icu:KeyTransparencyOnboardingDialog__Continue": {
     "messageformat": "متابعة"
@@ -740,6 +803,18 @@
   "icu:Toast--ChatFolderCreated": {
     "messageformat": "مجلد {chatFolderName} مُضَاف"
   },
+  "icu:Toast--LinkedDeviceAdded": {
+    "messageformat": "تمَّ ربط الجهاز الجديد \"{name}ّ\" بنجاح"
+  },
+  "icu:Toast--LinkedDeviceRemoved": {
+    "messageformat": "تمَّ فصل الارتباط بـ \"{name}\""
+  },
+  "icu:Toast--LinkedDeviceNameUpdated": {
+    "messageformat": "تمَّ تحديث اسم الجهاز"
+  },
+  "icu:Toast--LinkedDeviceSyncComplete": {
+    "messageformat": "اكتملت مزامنة الرسالة"
+  },
   "icu:cannotSelectPhotosAndVideosAlongWithFiles": {
     "messageformat": "لا يُمكنك تحديد الصور ومقاطع الفيديو مع الملفات."
   },
@@ -749,17 +824,14 @@
   "icu:maximumAttachments": {
     "messageformat": "لا يمكنك إضافة المزيد من الملفات المُرفقَة لهذه الرسالة."
   },
-  "icu:fileSizeWarning": {
-    "messageformat": "عُذرًا، حجم الملف المُحدَّد يتجاوز قيود الحجم الأقصى للرسالة. {limit,number}{units}"
-  },
-  "icu:videoFileSizeWarning": {
-    "messageformat": "عذرًا، يتجاوز ملف الفيديو المُحدَّد الحد الأقصى لِحجم الرسالة. {limit,number}{units}"
-  },
   "icu:fileTooLargeWarning": {
-    "messageformat": "Can’t send this file because it’s too large. You can send files up to {limit,number}{units}."
+    "messageformat": "تعذَّر إرسال هذا الملف لأنه حجمه كبير. يمكنك إرسال الملفات التي يصل حجمها إلى {limit,number}{units}."
   },
   "icu:videoFileTooLargeWarning": {
-    "messageformat": "Can’t send this video file because it’s too large. You can send video files up to {limit,number}{units}."
+    "messageformat": "تعذَّر إرسال هذا الفيديو لأن حجمه كبير. يمكنك إرسال الفيديوهات التي يصل حجمها إلى {limit,number}{units}."
+  },
+  "icu:videoFileTooLongWarning": {
+    "messageformat": "تعذَّر إرسال الفيديو لأنه أطول من {maxDuration}"
   },
   "icu:unableToLoadAttachment": {
     "messageformat": "فشل تنزيل الملفات المُرفَقة المُحدَّدة."
@@ -781,6 +853,9 @@
   },
   "icu:checkNetworkConnection": {
     "messageformat": "تحقَّق من الاتصال بالشبكة."
+  },
+  "icu:clockSkewDetected": {
+    "messageformat": "تاريخ جهازك غير دقيق. قُم بضبط ساعتك وحاوِل مُجدَّدًا. تاريخ وساعة جهازك:"
   },
   "icu:submitDebugLog": {
     "messageformat": "سجل الأخطاء"
@@ -908,24 +983,6 @@
   "icu:sendMessageToContact": {
     "messageformat": "إرسال رسالة"
   },
-  "icu:home": {
-    "messageformat": "المنزل"
-  },
-  "icu:work": {
-    "messageformat": "العمل"
-  },
-  "icu:mobile": {
-    "messageformat": "الهاتف المحمول"
-  },
-  "icu:email": {
-    "messageformat": "البريد الإلكتروني"
-  },
-  "icu:phone": {
-    "messageformat": "الهاتف"
-  },
-  "icu:address": {
-    "messageformat": "العنوان"
-  },
   "icu:poBox": {
     "messageformat": "صندوق البريد"
   },
@@ -983,6 +1040,9 @@
   "icu:videoCallingPermissionNeeded": {
     "messageformat": "للقيام بمكالمات الفيديو، يجب السماح لسيجنال Desktop بالوصول إلى الكاميرا."
   },
+  "icu:cameraPermissionNeeded": {
+    "messageformat": "السماح لسيجنال Desktop بالوصول إلى الكاميرا الخاصة بك."
+  },
   "icu:allowAccess": {
     "messageformat": "منح الصلاحية"
   },
@@ -1003,6 +1063,9 @@
   },
   "icu:mute": {
     "messageformat": "كتم"
+  },
+  "icu:muted": {
+    "messageformat": "دردشة مكتومة"
   },
   "icu:cannotUpdateDetail-v2": {
     "messageformat": "تعذَّر تحديث سيجنال. <retryUpdateButton>جرِّب التحديث من جديد</retryUpdateButton> أو زُر {url} لتثبيته يدويًا. ثم <contactSupportLink>تواصَل مع قسم الدعم</contactSupportLink> حول هذه المشكلة"
@@ -1334,9 +1397,6 @@
   "icu:PinMessageDisappearingMessagesWarningDialog__Description": {
     "messageformat": "سيُلغى تثبيت الرسائل المؤقَّتة عند انتهاء مؤقتها وإزالتها من الدردشة."
   },
-  "icu:PinMessageDisappearingMessagesWarningDialog__Okay": {
-    "messageformat": "حسنًا"
-  },
   "icu:PinnedMessagesBar__AccessibilityLabel": {
     "messageformat": "{pinsCount, plural, zero {رسائل مُثبَّتة} one {رسالة مُثبَّتة} two {رسالتان مُثبَّتتان} few {رسائل مُثبَّتة} many {رسائل مُثبَّتة} other {رسائل مُثبَّتة}}"
   },
@@ -1465,6 +1525,9 @@
   },
   "icu:ConversationMerge--learn-more": {
     "messageformat": "اعرف المزيد"
+  },
+  "icu:ConversationMerge--explainer-dialog--label": {
+    "messageformat": "تمَّ دمج سِجل الرسائل"
   },
   "icu:ConversationMerge--explainer-dialog--line-1": {
     "messageformat": "بعد تبادل الرسائل مع {obsoleteConversationTitle}، أدركتَ أن هذا الرقم يعود إلى {conversationTitle}. رقم هاتفه خاص."
@@ -1622,9 +1685,6 @@
   "icu:Preferences__EmojiSkinToneDefaultSetting__Label": {
     "messageformat": "لون الرمز التعبيري"
   },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__Title": {
-    "messageformat": "مجلدات الدردشة"
-  },
   "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Title": {
     "messageformat": "إضافة مجلد دردشة"
   },
@@ -1636,12 +1696,6 @@
   },
   "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Description--WithChatFolders": {
     "messageformat": "{chatFoldersCount, plural, zero {{chatFoldersCount,number} مجلدات} one {{chatFoldersCount,number} مجلد} two {{chatFoldersCount,number} مجلدين} few {{chatFoldersCount,number} مجلدات} many {{chatFoldersCount,number} مجلدًا} other {{chatFoldersCount,number} مجلد}}"
-  },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Button": {
-    "messageformat": "إعداد"
-  },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Button--WithChatFolders": {
-    "messageformat": "إدارة"
   },
   "icu:Preferences__ChatsPage__ChatFoldersSection__ChatFolderItem__ContextMenu__EditFolder": {
     "messageformat": "تعديل المجلد"
@@ -1736,6 +1790,9 @@
   "icu:Preferences__EditChatFolderPage__SelectChatsDialog__Search__Placeholder": {
     "messageformat": "بحث"
   },
+  "icu:Preferences__EditChatFolderPage__SelectChatsDialog__NoChats": {
+    "messageformat": "لا توجد دردشات"
+  },
   "icu:Preferences__EditChatFolderPage__SelectChatsDialog__ChatTypesSection__Title": {
     "messageformat": "أنواع الدردشات"
   },
@@ -1798,6 +1855,15 @@
   },
   "icu:Preferences__EditChatFolderPage__CancelButton": {
     "messageformat": "إلغاء"
+  },
+  "icu:Preferences__PrivacyPage__SealedSender": {
+    "messageformat": "المُرسِل المُشفَّر"
+  },
+  "icu:Preferences__PrivacyPage__AllowFromAnyone__Label": {
+    "messageformat": "السماح من أي شخص"
+  },
+  "icu:Preferences__PrivacyPage__AllowFromAnyone__Description": {
+    "messageformat": "تفعيل المُرسِل المُشفَّر للرسائل الواردة مِن غير جهات الاتصال والأشخاص الذين لم تُشارِك حسابك الشخصي معهم. <learnMoreLink>اعرف المزيد.</learnMoreLink>"
   },
   "icu:Preferences__PrivacyPage__ShowStatusIcon__Label": {
     "messageformat": "إظهار أيقونة الحالة"
@@ -2228,6 +2294,24 @@
   "icu:deleteAccountDialogBody": {
     "messageformat": "سَيؤدي هذا إلى حذف معلومات حسابك، وحسابك الشخصي، وجميع الرسائل الخاصة بك. وسَيتم أيضًا استبعادك من جميع مجموعات سيجنال. سيتمُّ إغلاق التطبيق بعد اكتمال هذه العملية."
   },
+  "icu:DeleteAccountConfirmDialog--Title": {
+    "messageformat": "حذف الحساب"
+  },
+  "icu:DeleteAccountConfirmDialog--Description": {
+    "messageformat": "سَيؤدي هذا إلى حذف معلومات حسابك، وحسابك الشخصي، وجميع الرسائل الخاصة بك. وسيتم أيضًا استبعادك من جميع مجموعات سيجنال."
+  },
+  "icu:DeleteAccountConfirmDialog--ConfirmNumber": {
+    "messageformat": "قم بتأكيد رقم هاتفك"
+  },
+  "icu:DeleteAccountConfirmDialog--CountryCodePlaceholder": {
+    "messageformat": "كود الدولة"
+  },
+  "icu:DeleteAccountConfirmDialog--NumberPlaceholder": {
+    "messageformat": "رقم الهاتف"
+  },
+  "icu:DeleteAccountConfirmDialog--DeleteButton": {
+    "messageformat": "حذف"
+  },
   "icu:deleteOldIndexedDBData": {
     "messageformat": "لديك بيانات قديمة لم تعد تنفع من تثبيت سابق لسيجنال Desktop. إذا اخترتَ المتابعة، فستُحذَف وستبدأ بعدها من الصفر."
   },
@@ -2254,6 +2338,24 @@
   },
   "icu:notificationPollVoteMessage": {
     "messageformat": "{sender} صوّت في الاستطلاع: \"{pollQuestion}\""
+  },
+  "icu:notification--YouLinkedDevice--title": {
+    "messageformat": "You linked a new device"
+  },
+  "icu:notification--YouLinkedDevice--body": {
+    "messageformat": "A new device was linked to your account at {time}. Click to view."
+  },
+  "icu:megaphone--YouLinkedDevice--body": {
+    "messageformat": "A new device was linked to your account at {time}"
+  },
+  "icu:notification--YouLinkedDevice--view-button": {
+    "messageformat": "View device"
+  },
+  "icu:notification--YouLinkedDevice--DeviceMissingDialog--title": {
+    "messageformat": "Device unlinked"
+  },
+  "icu:notification--YouLinkedDevice--DeviceMissingDialog--description": {
+    "messageformat": "The device that was linked on {day} at {time} is no longer linked."
   },
   "icu:sendFailed": {
     "messageformat": "فشل الإرسال"
@@ -2381,9 +2483,6 @@
   "icu:callRingtoneNotificationDescription": {
     "messageformat": "تشغيل أصوات الرنين عند الاتصال"
   },
-  "icu:callSystemNotificationDescription": {
-    "messageformat": "إظهار إشعارات المكالمات"
-  },
   "icu:incomingCallNotificationDescription": {
     "messageformat": "تفعيل تلقي المكالمات"
   },
@@ -2395,9 +2494,6 @@
   },
   "icu:SafetyNumberModal__title": {
     "messageformat": "التحقُّق من رقم اﻷمان"
-  },
-  "icu:safetyNumberChanged": {
-    "messageformat": "تمَّ تغيير رقم الأمان"
   },
   "icu:safetyNumberChanges": {
     "messageformat": "التغيُّرات في رقم الأمان"
@@ -2419,6 +2515,9 @@
   },
   "icu:ConversationDetails__GroupTerminatedBanner": {
     "messageformat": "أُغلِقت هذه المجموعة"
+  },
+  "icu:ConversationDetails__NoLongerMemberBanner": {
+    "messageformat": "لم تعُد عضوًا في هذه المجموعة"
   },
   "icu:SafetyNumberNotification__viewSafetyNumber": {
     "messageformat": "عرض رقم اﻷمان"
@@ -2813,6 +2912,15 @@
   "icu:stickers--StickerManager--ReceivedPacksDescription": {
     "messageformat": "عندما تستلم مُلصَق من شخص ما، ستظهر حزمة المُلصَقات هنا."
   },
+  "icu:stickers--StickerManager--HiddenPacks": {
+    "messageformat": "حزمات المُلصَقات المخفية"
+  },
+  "icu:stickers--StickerManager--ShowHiddenPacks": {
+    "messageformat": "إظهار حزمات المُلصَقات المخفية"
+  },
+  "icu:stickers--StickerManager--HideHiddenPacks": {
+    "messageformat": "إخفاء حزمات المُلصَقات المخفية"
+  },
   "icu:stickers--StickerManager--Install": {
     "messageformat": "تثبيت"
   },
@@ -2825,17 +2933,44 @@
   "icu:stickers--StickerManager--UninstallWarning": {
     "messageformat": "قد يتعذَّر عليك إعادة تثبيت هذه المجموعة من المُلصَقات إذا لم تعد لديك الرسالة الأصلية."
   },
+  "icu:stickers--StickerManager--UninstallWarning--Title": {
+    "messageformat": "هل ترغبُ بإزالة حزمة المُلصَقات؟"
+  },
+  "icu:stickers--StickerManager--UninstallWarning--Body": {
+    "messageformat": "سيؤدي هذا إلى إزالة حزمة المُلصَقات. لا يمكنك إضافتها من جديد دون رابط أو رسالة مُلصَق."
+  },
+  "icu:stickers--StickerManager--UninstallWarning--Remove": {
+    "messageformat": "إزالة"
+  },
   "icu:stickers--StickerManagerHeader--All": {
     "messageformat": "الجميع"
   },
   "icu:stickers--StickerManagerHeader--MyStickers": {
     "messageformat": "مُلصَقاتي"
   },
+  "icu:stickers--StickerManagerHidePackDialog--Title": {
+    "messageformat": "هل ترغبُ بإخفاء حزمة المُلصَقات؟"
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Body": {
+    "messageformat": "سيؤدي هذا إلى إزالة حزمة المُلصَقات. لا يمكنك إضافتها من جديد دون رابط أو رسالة مُلصَق."
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Body-2": {
+    "messageformat": "سيؤدي هذا إلى إخفاء حزمة المُلصَقات من الحزم المتاحة لديك."
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Hide": {
+    "messageformat": "إخفاء"
+  },
   "icu:stickers--StickerManagerPackContextMenu--Add": {
     "messageformat": "إضافة"
   },
   "icu:stickers--StickerManagerPackContextMenu--Remove": {
     "messageformat": "إزالة"
+  },
+  "icu:stickers--StickerManagerPackContextMenu--Hide": {
+    "messageformat": "إخفاء"
+  },
+  "icu:stickers--StickerManagerPackContextMenu--Unhide": {
+    "messageformat": "إظهار"
   },
   "icu:stickers--StickerManagerPackDragHandle--Label": {
     "messageformat": "اسحب لإعادة ترتيب حزمة المُلصَقات"
@@ -2873,8 +3008,41 @@
   "icu:stickers--StickerPreview--StickerNoEmojiAriaLabel": {
     "messageformat": "مُلصَق بدون رمز تعبيري (إيموجي)"
   },
+  "icu:stickers--StickerPreview--SeeStickerDetails": {
+    "messageformat": "عرض تفاصيل المُلصَق"
+  },
+  "icu:stickers--StickerPreview--StickerDetailsTitle": {
+    "messageformat": "تفاصيل المُلصَق"
+  },
+  "icu:stickers--StickerPreview--AddFavorite": {
+    "messageformat": "إضافة إلى المفضلة"
+  },
+  "icu:stickers--StickerPreview--RemoveFavorite": {
+    "messageformat": "إزالة من المفضلة"
+  },
   "icu:stickers--StickerPackLinkPreviewDescription": {
     "messageformat": "حزمة المُلصَقات من طرف {author}"
+  },
+  "icu:stickers--Toast--StickerFavoriteAdded": {
+    "messageformat": "تمَّت إضافة المُلصَق إلى المفضلة"
+  },
+  "icu:stickers--Toast--StickerFavoriteRemoved": {
+    "messageformat": "تمَّت إزالة المُلصَق من المفضلة"
+  },
+  "icu:stickers--Toast--StickerFavoritesHint": {
+    "messageformat": "انقر بزرّ الفأرة الأيمن على المُلصَق لإضافته إلى مفضلاتك"
+  },
+  "icu:stickers--Toast--StickerFavoritesTooMany": {
+    "messageformat": "{count, plural, zero {لا يمكنك سوى إضافة {count,number} مُلصَقات إلى المفضلة} one {لا يمكنك سوى إضافة {count,number} مُلصَق إلى المفضلة} two {لا يمكنك سوى إضافة {count,number} مُلصَقين إلى المفضلة} few {لا يمكنك سوى إضافة {count,number} مُلصَقات إلى المفضلة} many {لا يمكنك سوى إضافة {count,number} مُلصَقًا إلى المفضلة} other {لا يمكنك سوى إضافة {count,number} مُلصَق إلى المفضلة}}"
+  },
+  "icu:stickers--Toast--StickerPackHidden": {
+    "messageformat": "تمَّ إخفاء حزمة المُلصَقات"
+  },
+  "icu:stickers--Toast--StickerPackHidden--Undo": {
+    "messageformat": "تراجُع"
+  },
+  "icu:stickers--Toast--StickerPackUnhidden": {
+    "messageformat": "تمَّ إلغاء إخفاء حزمة المُلصَقات"
   },
   "icu:stickers--ViewPack": {
     "messageformat": "عرض الحزمة"
@@ -2984,6 +3152,9 @@
   "icu:FunPanelSticker__SubNavLabel": {
     "messageformat": "مجموعات المُلصَقات"
   },
+  "icu:FunPanelStickers__SubNavCategoryLabel--Favorites": {
+    "messageformat": "مفضلات"
+  },
   "icu:FunPanelStickers__SubNavCategoryLabel--Recents": {
     "messageformat": "تمَّ الاستخدام مُؤخَّرًا"
   },
@@ -2996,11 +3167,20 @@
   "icu:FunPanelStickers__SectionTitle--Recents": {
     "messageformat": "تمَّ الاستخدام مُؤخَّرًا"
   },
+  "icu:FunPanelStickers__SectionTitle--Favorites": {
+    "messageformat": "مفضلات"
+  },
   "icu:FunPanelStickers__SectionTitle--Featured": {
     "messageformat": "المُميَّزة"
   },
   "icu:FunPanelStickers__SearchResults__EmptyHeading": {
     "messageformat": "لم يُعثَر على أي ملصقات"
+  },
+  "icu:FunPanelStickers__StickerContextMenu--AddFavorite": {
+    "messageformat": "إضافة إلى المفضلة"
+  },
+  "icu:FunPanelStickers__StickerContextMenu--RemoveFavorite": {
+    "messageformat": "إزالة من المفضلة"
   },
   "icu:FunPanelStickers__LightboxDialog__Label": {
     "messageformat": "استعراض المُلصَق"
@@ -3059,9 +3239,6 @@
   "icu:FunPanelGifs__GiphyAttribution__AccessibilityLabel": {
     "messageformat": "مدعوم من طرف GIPHY"
   },
-  "icu:FunSearch__ClearButtonLabel": {
-    "messageformat": "مسح مُدخلات البحث"
-  },
   "icu:FunSkinTones__List": {
     "messageformat": "لون البشرة"
   },
@@ -3091,18 +3268,6 @@
   },
   "icu:FunButton__Label--StickerPicker": {
     "messageformat": "إضافة مُلصَق"
-  },
-  "icu:FunPicker__Label--StickerReply": {
-    "messageformat": "الرد"
-  },
-  "icu:FunPicker__Label--SendStickerReply": {
-    "messageformat": "إرسال"
-  },
-  "icu:FunPicker__Label--CancelStickerReply": {
-    "messageformat": "إلغاء"
-  },
-  "icu:FunPicker__Label--Sticker": {
-    "messageformat": "مُلصَق"
   },
   "icu:confirmation-dialog--Cancel": {
     "messageformat": "إلغاء"
@@ -3338,6 +3503,9 @@
   "icu:FormatMenu--guide--spoiler": {
     "messageformat": "تنسيق سبويلر"
   },
+  "icu:FormatMenu__ToolbarLabel": {
+    "messageformat": "تنسيق النص"
+  },
   "icu:Keyboard--scroll-to-top": {
     "messageformat": "الانتقال إلى أعلى القائمة"
   },
@@ -3418,6 +3586,9 @@
   },
   "icu:ReactionsViewer--all": {
     "messageformat": "الجميع"
+  },
+  "icu:ReactionViewer__Label": {
+    "messageformat": "تفاعُلات"
   },
   "icu:SafetyTipsModal__Title-v2": {
     "messageformat": "نصائح السلامة"
@@ -3509,6 +3680,9 @@
   "icu:MessageRequests--unblock-group-confirm-body": {
     "messageformat": "سيتمكن أعضاء المجموعة من إضافتك لهذه المجموعة مرّة أخرى."
   },
+  "icu:MessageRequests--unblock-signal-confirm-body": {
+    "messageformat": "ستتلقى تحديثات وآخر أخبار سيجنال."
+  },
   "icu:MessageRequests--block-and-report-spam-success-toast": {
     "messageformat": "تمَّ الإبلاغ والحظر."
   },
@@ -3523,6 +3697,9 @@
   },
   "icu:MessageRequests--block-group-confirm-body": {
     "messageformat": "لن تصلك بعد الآن رسائل أو تحديثات من هذه المجموعة، ولن يتمكن الأعضاء من إضافتك مرّة أخرى إليها."
+  },
+  "icu:MessageRequests--block-signal-confirm-body": {
+    "messageformat": "لن تتلقى تحديثات وآخر أخبار سيجنال."
   },
   "icu:MessageRequests--reportAndMaybeBlock": {
     "messageformat": "الإبلاغ…"
@@ -3848,8 +4025,8 @@
   "icu:CallControls__MenuItemRaiseHand--lower": {
     "messageformat": "خفض اليد"
   },
-  "icu:callingDeviceSelection__settings": {
-    "messageformat": "الإعدادات"
+  "icu:callingDeviceSelection__settings-v2": {
+    "messageformat": "إعدادات المكالمات"
   },
   "icu:calling__participants--pluralized": {
     "messageformat": "{people, plural, zero {{people,number} في المكالمة} one {{people,number} في المكالمة} two {{people,number} في المكالمة} few {{people,number} في المكالمة} many {{people,number} في المكالمة} other {{people,number} في المكالمة}}"
@@ -3878,38 +4055,29 @@
   "icu:calling__pip--off": {
     "messageformat": "تكبير المكالمة"
   },
+  "icu:CallingPip__RegionLabel": {
+    "messageformat": "مكالمة مع {conversationTitle}"
+  },
   "icu:calling__preview--maximize": {
     "messageformat": "تكبير المعاينة"
   },
   "icu:calling__preview--minimize": {
     "messageformat": "تصغير المعاينة"
   },
-  "icu:calling__change-view": {
-    "messageformat": "تغيير طريقة العرض"
-  },
-  "icu:calling__view_mode--paginated": {
-    "messageformat": "عرض شبكي"
-  },
-  "icu:calling__view_mode--overflow": {
-    "messageformat": "عرض بطريقة الشريط الجانبي"
-  },
-  "icu:calling__view_mode--speaker": {
-    "messageformat": "عرض المُتحدِّث"
-  },
   "icu:calling__view_mode--updated": {
     "messageformat": "تمَّ تحديث طريقة العرض"
   },
   "icu:calling__change-layout": {
-    "messageformat": "Change layout"
+    "messageformat": "تغيير طريقة العرض"
   },
   "icu:calling__layout--paginated": {
-    "messageformat": "Grid"
+    "messageformat": "شبكة"
   },
   "icu:calling__layout--overflow": {
-    "messageformat": "Sidebar"
+    "messageformat": "شريط جانبي"
   },
   "icu:calling__layout--speaker": {
-    "messageformat": "Speaker"
+    "messageformat": "مُكبِّر الصوت"
   },
   "icu:calling__SelectPresentingSourcesModal--title": {
     "messageformat": "مشاركة شاشتك"
@@ -3965,8 +4133,14 @@
   "icu:callingDeviceSelection__select--no-device": {
     "messageformat": "لا تتوفَّر أجهزة"
   },
-  "icu:callingDeviceSelection__select--default": {
-    "messageformat": "افتراضي"
+  "icu:callingDeviceSelection__select--default-nonwin": {
+    "messageformat": "الجهاز الافتراضي: {deviceName}"
+  },
+  "icu:callingDeviceSelection__select--default_console": {
+    "messageformat": "الجهاز الافتراضي: {deviceName}"
+  },
+  "icu:callingDeviceSelection__select--default_communications": {
+    "messageformat": "جهاز التواصل الافتراضي: {deviceName}"
   },
   "icu:muteNotificationsTitle": {
     "messageformat": "كتم الإشعارات"
@@ -3974,23 +4148,47 @@
   "icu:notMuted": {
     "messageformat": "غير مكتومة"
   },
-  "icu:muteHour": {
-    "messageformat": "كتم لساعة واحدة"
-  },
-  "icu:muteEightHours": {
-    "messageformat": "كتم لـ 8 ساعات"
-  },
-  "icu:muteDay": {
-    "messageformat": "كتم ليوم واحد"
-  },
-  "icu:muteWeek": {
-    "messageformat": "كتم لأسبوعٍ واحد"
-  },
-  "icu:muteAlways": {
-    "messageformat": "اكتم دائمًا"
-  },
   "icu:unmute": {
     "messageformat": "إلغاء الكتم"
+  },
+  "icu:MuteMenu__label": {
+    "messageformat": "كتم الدردشة لمدة…"
+  },
+  "icu:MuteMenu__hour": {
+    "messageformat": "ساعة واحدة"
+  },
+  "icu:MuteMenu__eightHours": {
+    "messageformat": "ثمانِ ساعات"
+  },
+  "icu:MuteMenu__day": {
+    "messageformat": "يوم واحد"
+  },
+  "icu:MuteMenu__week": {
+    "messageformat": "أسبوع واحد"
+  },
+  "icu:MuteMenu__until": {
+    "messageformat": "إلى غاية…"
+  },
+  "icu:MuteMenu__always": {
+    "messageformat": "دائمًا"
+  },
+  "icu:DatePicker__popupTitle": {
+    "messageformat": "اختر تاريخًا"
+  },
+  "icu:TimePicker__popupTitle": {
+    "messageformat": "اختر وقتًا"
+  },
+  "icu:MuteUntilDialog__title": {
+    "messageformat": "كتم صوت هذه الدردشة حتى…"
+  },
+  "icu:MuteUntilDialog__dateLabel": {
+    "messageformat": "التاريخ"
+  },
+  "icu:MuteUntilDialog__timeLabel": {
+    "messageformat": "التوقيت"
+  },
+  "icu:MuteUntilDialog__timeZoneNote": {
+    "messageformat": "جميع الأوقات بحسب {timeZone}"
   },
   "icu:muteExpirationLabelAlways": {
     "messageformat": "مكتومة دائمًا"
@@ -4012,9 +4210,6 @@
   },
   "icu:DebugLogErrorModal__SubmitDebugLog__Cancel": {
     "messageformat": "لا، شكرًا"
-  },
-  "icu:Confirmation--confirm": {
-    "messageformat": "حسنًا"
   },
   "icu:MessageMaxEditsModal__Title": {
     "messageformat": "تعذَّر تعديل الرسالة"
@@ -4304,17 +4499,26 @@
   "icu:GroupV2--member-remove--other--other": {
     "messageformat": "قام {adminName} بإزالة {memberName}."
   },
+  "icu:GroupV2--member-super-remove--other--other": {
+    "messageformat": "أزال {adminName} {memberName} وحذفَ رسائل المجموعة من جهازه(ها)."
+  },
   "icu:GroupV2--member-remove--other--self": {
     "messageformat": "غادر {memberName} المجموعة."
   },
   "icu:GroupV2--member-remove--other--you": {
     "messageformat": "قُمتَ بإزالة {memberName}."
   },
+  "icu:GroupV2--member-remove-super--other--you": {
+    "messageformat": "أزلتَ {memberName} وحذفتَ رسائل المجموعة من جهازه(ها)."
+  },
   "icu:GroupV2--member-remove--other--unknown": {
     "messageformat": "قام أحد الأعضاء بإزالة {memberName}."
   },
   "icu:GroupV2--member-remove--you--other": {
     "messageformat": "قام {adminName} بإزالتك."
+  },
+  "icu:GroupV2--member-remove-super--you--other": {
+    "messageformat": "قام {adminName} بإزالتك وحذف رسائل المجموعة على جهازك."
   },
   "icu:GroupV2--member-remove--you--you": {
     "messageformat": "غادرتَ المجموعة."
@@ -4553,8 +4757,14 @@
   "icu:GroupV2--terminated--you": {
     "messageformat": "لقد أنهيتَ المجموعة."
   },
+  "icu:GroupV2--terminated-super--you": {
+    "messageformat": "قُمتَ بإنهاء المجموعة وحذفتَ رسائلها."
+  },
   "icu:GroupV2--terminated--other": {
     "messageformat": "{memberName} أنهى المجموعة"
+  },
+  "icu:GroupV2--terminated-super--other": {
+    "messageformat": "قام {memberName} بإنهاء المجموعة وحذفتَ رسائلها."
   },
   "icu:GroupV2--terminated--unknown": {
     "messageformat": "أُغلِقت هذه المجموعة."
@@ -4568,23 +4778,14 @@
   "icu:GroupV1--Migration--learn-more": {
     "messageformat": "اعرف المزيد"
   },
-  "icu:GroupV1--Migration--migrate": {
-    "messageformat": "الترقية"
-  },
   "icu:GroupV1--Migration--info--title": {
     "messageformat": "ما هي المجموعات الجديدة؟"
-  },
-  "icu:GroupV1--Migration--migrate--title": {
-    "messageformat": "الترقية إلى مجموعة جديدة"
   },
   "icu:GroupV1--Migration--info--summary": {
     "messageformat": "تحوي المجموعات الجديدة ميزات مثل الإشارة بتاغ ‎@mentions‎ والمُشرِفين على المجموعة، كما ستدعم مستقبلًا المزيد من الميزات."
   },
   "icu:GroupV1--Migration--info--keep-history": {
     "messageformat": "تمَّ الاحتفاظ بكل سجلات الرسائل والوسائط قبل الترقية."
-  },
-  "icu:GroupV1--Migration--migrate--keep-history": {
-    "messageformat": "سيتمُّ حفظ كل سجلات الرسائل والوسائط قبل الترقية."
   },
   "icu:GroupV1--Migration--info--invited--you": {
     "messageformat": "ستحتاج إلى قبول دعوة الانضمام إلى هذه المجموعة مرّة أخرى، ولن تصلك أي رسائل من المجموعة إلى حين موافقتك على الانضمام إليها."
@@ -4597,15 +4798,6 @@
   },
   "icu:GroupV1--Migration--info--invited--count": {
     "messageformat": "{count, plural, zero {يحتاج {count,number} عضو قبول دعوة الانضمام إلى هذه المجموعة مرّة أخرى، ولن تصلهم أي رسائل من المجموعة إلى حين موافقتهم على الانضمام إليها.} one {يحتاج {count,number} عضو قبول دعوة الانضمام إلى هذه المجموعة مرّة أخرى، ولن تصله أي رسائل من المجموعة إلى حين موافقته على الانضمام إليها.} two {يحتاج {count,number} عضوان قبول دعوة الانضمام إلى هذه المجموعة مرّة أخرى، ولن تصلهما أي رسائل من المجموعة إلى حين موافقتهما على الانضمام إليها.} few {يحتاج {count,number} أعضاء قبول دعوة الانضمام إلى هذه المجموعة مرّة أخرى، ولن تصلهم أي رسائل من المجموعة إلى حين موافقتهم على الانضمام إليها.} many {يحتاج {count,number} عضوًا قبول دعوة الانضمام إلى هذه المجموعة مرّة أخرى، ولن تصلهم أي رسائل من المجموعة إلى حين موافقتهم على الانضمام إليها.} other {يحتاج {count,number} عضو قبول دعوة الانضمام إلى هذه المجموعة مرّة أخرى، ولن تصلهم أي رسائل من المجموعة إلى حين موافقتهم على الانضمام إليها.}}"
-  },
-  "icu:GroupV1--Migration--info--removed--before--many": {
-    "messageformat": "لم يتمكن هؤﻻء اﻷعضاء من الانضمام إلى المجموعات الجديدة، لذا سَتتمُّ إزالتهم من المجموعة:"
-  },
-  "icu:GroupV1--Migration--info--removed--before--one": {
-    "messageformat": "لم يتمكن هذا العضو من الانضمام إلى المجموعات الجديدة، لذا سَتتمُّ إزالته من المجموعة:"
-  },
-  "icu:GroupV1--Migration--info--removed--before--count": {
-    "messageformat": "{count, plural, zero {{count,number} عضو غير قادر على الانضمام إلى المجموعات الجديدة، وستتم إزالتهم من المجموعة.} one {{count,number} عضو غير قادر على الانضمام إلى المجموعات الجديدة، لذا سَتتم إزالته من المجموعة.} two {{count,number} عضوان غير قادران على الانضمام إلى المجموعات الجديدة، لذا سَتتم إزالتها من المجموعة.} few {{count,number} أعضاء غير قادرين على الانضمام إلى المجموعات الجديدة، لذا سَتتم إزالتهم من المجموعة.} many {{count,number} عضو غير قادرين على الانضمام إلى المجموعات الجديدة، لذا سَتتم إزالتهم من المجموعة.} other {{count,number} عضو غير قادر على الانضمام إلى المجموعات الجديدة، لذا سَتتم إزالتهم من المجموعة.}}"
   },
   "icu:GroupV1--Migration--info--removed--after--many": {
     "messageformat": "لم يتمكن هؤﻻء اﻷعضاء من الانضمام إلى المجموعات الجديدة، لذلك تمَّت إزالتهم من المجموعة:"
@@ -4715,6 +4907,9 @@
   "icu:BackupMediaDownloadProgress__title-paused": {
     "messageformat": "تمَّ إيقاف المزامنة مؤقتًا."
   },
+  "icu:BackupMediaDownloadProgress__title-paused-for-call": {
+    "messageformat": "تمَّ إيقاف المزامنة مؤقَّتًا أثناء المكالمة"
+  },
   "icu:BackupMediaDownloadProgress__title-idle": {
     "messageformat": "تمَّت استعادة {currentSize} من أصل {totalSize}."
   },
@@ -4760,6 +4955,9 @@
   "icu:BackupMediaDownloadProgressSettings__paused--description": {
     "messageformat": "انقر على \"{resumeButtonText}\" لمواصلة المزامنة."
   },
+  "icu:BackupMediaDownloadProgressSettings__paused-for-call--description": {
+    "messageformat": "سيتم استئناف المزامنة بعد المكالمة"
+  },
   "icu:BackupMediaDownloadProgressSettings__button-resume": {
     "messageformat": "استئناف"
   },
@@ -4796,6 +4994,69 @@
   "icu:CompositionArea__AttachMenu__Poll": {
     "messageformat": "استطلاع"
   },
+  "icu:CompositionArea__AttachMenu__Contact": {
+    "messageformat": "جهة الاتصال"
+  },
+  "icu:ShareContactDialog__SelectContact__Title": {
+    "messageformat": "اختر جهة الاتصال"
+  },
+  "icu:ShareContactDialog__SelectContact__SearchPlaceholder": {
+    "messageformat": "بحث"
+  },
+  "icu:ShareContactDialog__SelectContact__EmptyState": {
+    "messageformat": "لا توجد جهات اتصال"
+  },
+  "icu:ShareContactDialog__SelectContact__NoResults": {
+    "messageformat": "لا توجد نتيجة لـ \"{searchQuery}\""
+  },
+  "icu:ShareContactDialog__ShareContact__Title": {
+    "messageformat": "مشاركة جهة الاتصال"
+  },
+  "icu:ShareContactDialog__ShareContact__Description": {
+    "messageformat": "أي شخص تشارك معه هذا الحساب الشخصي سيتمكن من مراسلة {name}."
+  },
+  "icu:ShareContactDialog__ShareContact__Send": {
+    "messageformat": "إرسال جهة الاتصال"
+  },
+  "icu:ShareContactDialog__ShareContact__EditName": {
+    "messageformat": "تعديل الاسم"
+  },
+  "icu:ShareContactDialog__EditName__Title": {
+    "messageformat": "تعديل الاسم"
+  },
+  "icu:ShareContactDialog__EditName__Prefix": {
+    "messageformat": "بادئة الاسم"
+  },
+  "icu:ShareContactDialog__EditName__GivenName": {
+    "messageformat": "الاسم"
+  },
+  "icu:ShareContactDialog__EditName__MiddleName": {
+    "messageformat": "الاسم الأوسَط"
+  },
+  "icu:ShareContactDialog__EditName__FamilyName": {
+    "messageformat": "اسم العائلة"
+  },
+  "icu:ShareContactDialog__EditName__Suffix": {
+    "messageformat": "ملحق الاسم"
+  },
+  "icu:ShareContactDialog__EditName__Organization": {
+    "messageformat": "المُنظَّمة"
+  },
+  "icu:ShareContactDialog__ShareContact__EditPhoto": {
+    "messageformat": "تحرير الصورة"
+  },
+  "icu:ShareContactDialog__SelectPhoto__Title": {
+    "messageformat": "حدد صورة لحسابك الشخصي"
+  },
+  "icu:ShareContactDialog__SelectPhoto__ContactPhoto": {
+    "messageformat": "صورة جهة الاتصال"
+  },
+  "icu:ShareContactDialog__SelectPhoto__ProfilePhoto": {
+    "messageformat": "صورة الحساب الشخصي"
+  },
+  "icu:ShareContactDialog__SelectPhoto__DefaultAvatar": {
+    "messageformat": "الصورة الرمزية الافتراضية"
+  },
   "icu:CompositionArea--attach-plus": {
     "messageformat": "إضافة مرفق أو استطلاع"
   },
@@ -4826,6 +5087,9 @@
   "icu:CompositionArea--group-terminated": {
     "messageformat": "لا يمكنك إرسال رسائل لأن المجموعة أُغلِقت."
   },
+  "icu:CompositionArea--group-no-longer-member": {
+    "messageformat": "لا يمكنك إرسال رسائل لأنك لم تعد عضوًا في هذه المجموعة."
+  },
   "icu:CompositionArea--viewOnceToggle": {
     "messageformat": "عرض لمرة واحدة"
   },
@@ -4834,9 +5098,6 @@
   },
   "icu:CompositionInput__editing-message": {
     "messageformat": "تعديل الرسالة"
-  },
-  "icu:countMutedConversationsDescription": {
-    "messageformat": "إدخال الدردشات المكتومة في تعداد الشارات"
   },
   "icu:ContactModal--nickname": {
     "messageformat": "اسم مستعار"
@@ -4897,9 +5158,6 @@
   },
   "icu:showConversationDetails--direct": {
     "messageformat": "إعدادات الدردشة"
-  },
-  "icu:ConversationDetails__unmute--title": {
-    "messageformat": "هل تريد إلغاء كتم هذه الدردشة؟"
   },
   "icu:ConversationDetails--group-link": {
     "messageformat": "رابط المجموعة"
@@ -5037,10 +5295,28 @@
     "messageformat": "هل ترغبُ بإنهاء \"{groupName}\"؟"
   },
   "icu:ConversationDetailsActions--prompt-terminate-group-modal-content": {
-    "messageformat": "لن يبقى بإمكان الأعضاء إرسال الرسائل أو بدء مكالمات في المجموعة. سَيتم إشعارهم أنك أنهيت المجموعة، وسَيبقى بإمكانهم الوصول إلى سِجل الرسائل."
+    "messageformat": "لن يبقى بإمكان الأعضاء إرسال الرسائل أو بدء مكالمات في المجموعة. سيتم إشعارهم بأنك أنهيتَ المجموعة."
   },
   "icu:ConversationDetailsActions--terminate-group-modal-confirm": {
     "messageformat": "إنهاء المجموعة"
+  },
+  "icu:ConversationDetailsActions--terminate-group-modal-end-and-delete": {
+    "messageformat": "إنهاء المجموعة وحذف الرسائل"
+  },
+  "icu:ConversationDetailsActions--terminate-group-modal-end-and-delete-title": {
+    "messageformat": "هل ترغبُ بإنهاء \"{groupName}\" وحذف رسائل المجموعة للجميع؟"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-confirm-modal-content": {
+    "messageformat": "سَيؤدي هذا إلى حذف رسائل المجموعة وسجلّات المكالمات والقصص وقائمة الأعضاء لدى جميع الأعضاء. سَيبقى اسم المجموعة واسم مَن أنهى المجموعة."
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-title": {
+    "messageformat": "يتعذّر على بعض الأعضاء حذف الرسائل"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-content": {
+    "messageformat": "ميزة حذف الرسائل غير متاحة لبعض أعضاء المجموعة. هل ترغبُ بحذف الرسائل لبقية الأعضاء؟"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-delete": {
+    "messageformat": "حذف الرسائل على أي حال"
   },
   "icu:ConversationDetailsActions--confirm-terminate-group-confirm-modal-content": {
     "messageformat": "سيُنهي هذا المجموعة بصفة نهائية. هل أنت مُتأكِّد من أنك تريد المواصلة؟"
@@ -5096,6 +5372,9 @@
   "icu:ConversationDetailsMembershipList--show-all": {
     "messageformat": "مشاهدة الكل"
   },
+  "icu:ConversationDetailsMembershipList__Search__AccessibilityLabel": {
+    "messageformat": "بحث"
+  },
   "icu:ConversationDetailsGroups--title": {
     "messageformat": "{count, plural, zero {{count,number} مجموعات مشتركة} one {{count,number} مجموعة مشتركة} two {{count,number} مجموعتان مشتركتان} few {{count,number} مجموعات مشتركة} many {{count,number} مجموعةً مشتركة} other {{count,number} مجموعةٍ مشتركة}}"
   },
@@ -5132,17 +5411,110 @@
   "icu:EditNicknameAndNoteModal__Note__Placeholder": {
     "messageformat": "مُلاحظة"
   },
-  "icu:ConversationNotificationsSettings__mentions__label": {
+  "icu:WhileMuted__title": {
+    "messageformat": "عند الكتم"
+  },
+  "icu:WhileMuted__description": {
+    "messageformat": "اختَر الإشعارات التي تريد إظهارها أثناء كتم هذه الدردشة."
+  },
+  "icu:WhileMuted__calls__title": {
+    "messageformat": "المكالمات"
+  },
+  "icu:WhileMuted__calls__description": {
+    "messageformat": "الرنين أو الإشعار عند بدء مكالمة بينما هذه المحادثة مكتومة."
+  },
+  "icu:WhileMuted__mentions__title": {
     "messageformat": "الإشارات"
   },
-  "icu:ConversationNotificationsSettings__mentions__info": {
-    "messageformat": "استلام الإشعارات عند ذُكر اسمك في الدردشات المكتومة"
+  "icu:WhileMuted__mentions__description": {
+    "messageformat": "الإشعار عند ذكرك بينما هذه المحادثة مكتومة."
   },
-  "icu:ConversationNotificationsSettings__mentions__select__always-notify": {
-    "messageformat": "نبِّه دومًا"
+  "icu:WhileMuted__replies__title": {
+    "messageformat": "الردود"
   },
-  "icu:ConversationNotificationsSettings__mentions__select__dont-notify-for-mentions-if-muted": {
-    "messageformat": "لا داعي لإشعاري إذا كانت مكتومة"
+  "icu:WhileMuted__replies__description": {
+    "messageformat": "الإشعار عند رد شخص ما على رسالتك بينما هذه المحادثة مكتومة."
+  },
+  "icu:WhileMuted__value--none": {
+    "messageformat": "لا شيء"
+  },
+  "icu:WhileMuted__value--calls": {
+    "messageformat": "المكالمات"
+  },
+  "icu:WhileMuted__value--mentions": {
+    "messageformat": "الإشارات"
+  },
+  "icu:WhileMuted__value--replies": {
+    "messageformat": "الردود"
+  },
+  "icu:WhileMuted__value--calls-mentions": {
+    "messageformat": "المكالمات، الإشارات"
+  },
+  "icu:WhileMuted__value--calls-replies": {
+    "messageformat": "المكالمات، الردود"
+  },
+  "icu:WhileMuted__value--mentions-replies": {
+    "messageformat": "الإشارات، الردود"
+  },
+  "icu:WhileMuted__value--calls-mentions-replies": {
+    "messageformat": "المكالمات، الإشارات، الردود"
+  },
+  "icu:Preferences__WhileMuted__description": {
+    "messageformat": "اختَر الإشعارات التي تريد إظهارها للدردشات المكتومة."
+  },
+  "icu:Preferences__WhileMuted__calls__description": {
+    "messageformat": "الرنين أو الإشعار عند بدء مكالمة في المحادثات المكتومة."
+  },
+  "icu:Preferences__WhileMuted__mentions__description": {
+    "messageformat": "الإشعار عند ذكرك في الدردشات المكتومة."
+  },
+  "icu:Preferences__WhileMuted__replies__description": {
+    "messageformat": "الإشعار عند رد شخص ما على رسالتك في الدردشات المكتومة."
+  },
+  "icu:UnreadReminders__title": {
+    "messageformat": "تذكيرات عدم القراءة"
+  },
+  "icu:UnreadReminders__description": {
+    "messageformat": "الإشعار بين الحين والآخر عند وجود رسائل غير مقروءة أثناء كتم هذه المحادثة."
+  },
+  "icu:Preferences__UnreadReminders__description": {
+    "messageformat": "الإشعار بين الحين والآخر عند وجود رسائل غير مقروءة في المحادثات المكتومة."
+  },
+  "icu:UnreadReminders__notification--messages--1": {
+    "messageformat": "{messageCount, plural, zero {لديك {messageCount,number} رسائل غير مقروءة من {person1}.} one {لديك {messageCount,number} رسالة غير مقروءة من {person1}.} two {لديك {messageCount,number} رسالتين غير مقروءتين من {person1}.} few {لديك {messageCount,number} رسائل غير مقروءة من {person1}.} many {لديك {messageCount,number} رسالة غير مقروءة من {person1}.} other {لديك {messageCount,number} رسالة غير مقروءة من {person1}.}}"
+  },
+  "icu:UnreadReminders__notification--messages--2": {
+    "messageformat": "{messageCount, plural, zero {لديك {messageCount,number} رسائل غير مقروءة من {person1} و{person2}.} one {لديك {messageCount,number} رسالة غير مقروءة من {person1} و{person2}.} two {لديك {messageCount,number} رسالتين غير مقروءتين من {person1} و{person2}.} few {لديك {messageCount,number} رسائل غير مقروءة من {person1} و{person2}.} many {لديك {messageCount,number} رسالة غير مقروءة من {person1} و{person2}.} other {لديك {messageCount,number} رسالة غير مقروءة من {person1} و{person2}.}}"
+  },
+  "icu:UnreadReminders__notification--messages--many": {
+    "messageformat": "{messageCount, plural, zero {لديك {messageCount,number} رسائل غير مقروءة من {person1} و{person2} وآخرين.} one {لديك {messageCount,number} رسالة غير مقروءة من {person1} و{person2} وآخرين.} two {لديك {messageCount,number} رسالتين غير مقروءتين من {person1} و{person2} وآخرين.} few {لديك {messageCount,number} رسائل غير مقروءة من {person1} و{person2} وآخرين.} many {لديك {messageCount,number} رسالة غير مقروءة من {person1} و{person2} وآخرين.} other {لديك {messageCount,number} رسالة غير مقروءة من {person1} و{person2} وآخرين.}}"
+  },
+  "icu:UnreadReminders__notification--messages-including-mentions": {
+    "messageformat": "{messageCount, plural, zero {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {mentionSummary}.} one {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {mentionSummary}.} two {لديك {messageCount,number} رسالتين غير مقروءتين، بما في ذلك {mentionSummary}.} few {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {mentionSummary}.} many {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {mentionSummary}.} other {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {mentionSummary}.}}"
+  },
+  "icu:UnreadReminders__notification--messages-including-replies": {
+    "messageformat": "{messageCount, plural, zero {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {replySummary}.} one {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {replySummary}.} two {لديك {messageCount,number} رسالتين غير مقروءتين، بما في ذلك {replySummary}.} few {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {replySummary}.} many {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {replySummary}.} other {لديك {messageCount,number} رسالة غير مقروءة، بما في ذلك {replySummary}.}}"
+  },
+  "icu:UnreadReminders__notification--counts--messages": {
+    "messageformat": "{messageCount, plural, zero {لديك {messageCount,number} رسائل غير مقروءة.} one {لديك {messageCount,number} رسالة غير مقروءة.} two {لديك {messageCount,number} رسالتين غير مقروءتين.} few {لديك {messageCount,number} رسائل غير مقروءة.} many {لديك {messageCount,number} رسالة غير مقروءة.} other {لديك {messageCount,number} رسالة غير مقروءة.}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--1": {
+    "messageformat": "{mentionCount, plural, zero {{mentionCount,number} إشارات إليك من طرف {person1}} one {إشارة إليك من طرف {person1}} two {{mentionCount,number} إشارتين إليك من طرف {person1}} few {{mentionCount,number} إشارات إليك من طرف {person1}} many {{mentionCount,number} إشارة إليك من طرف {person1}} other {{mentionCount,number} إشارة إليك من طرف {person1}}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--2": {
+    "messageformat": "{mentionCount, plural, zero {{mentionCount,number} إشارة إليك من طرف {person1} و{person2}} one {{mentionCount,number} إشارة إليك من طرف {person1} و{person2}} two {{mentionCount,number} إشارتان إليك من طرف {person1} و{person2}} few {{mentionCount,number} إشارات إليك من طرف {person1} و{person2}} many {{mentionCount,number} إشارة إليك من طرف {person1} و{person2}} other {{mentionCount,number} إشارة إليك من طرف {person1} و{person2}}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--many": {
+    "messageformat": "{mentionCount, plural, zero {{mentionCount,number} إشارة إليك من طرف {person1} وآخرين} one {{mentionCount,number} إشارة إليك من طرف {person1} وآخرين} two {{mentionCount,number} إشارتان إليك من طرف {person1} وآخرين} few {{mentionCount,number} إشارات إليك من طرف {person1} وآخرين} many {{mentionCount,number} إشارة إليك من طرف {person1} وآخرين} other {{mentionCount,number} إشارة إليك من طرف {person1} وآخرين}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--1": {
+    "messageformat": "{replyCount, plural, zero {{replyCount,number} ردود من {person1}} one {ردّ من {person1}} two {{replyCount,number} ردّين من {person1}} few {{replyCount,number} ردود من {person1}} many {{replyCount,number} ردّ من {person1}} other {{replyCount,number} ردّ من {person1}}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--2": {
+    "messageformat": "{replyCount, plural, zero {{replyCount,number} ردّ من طرف {person1} و{person2}} one {{replyCount,number} ردّ من طرف {person1} و{person2}} two {{replyCount,number} ردّان من طرف {person1} و{person2}} few {{replyCount,number} ردود من طرف {person1} و{person2}} many {{replyCount,number} ردّ من طرف {person1} و{person2}} other {{replyCount,number} ردّ من طرف {person1} و{person2}}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--many": {
+    "messageformat": "{replyCount, plural, zero {{replyCount,number} ردّ من طرف {person1} وآخرين} one {{replyCount,number} ردّ من طرف {person1} وآخرين} two {{replyCount,number} ردّان من طرف {person1} وآخرين} few {{replyCount,number} ردود من طرف {person1} وآخرين} many {{replyCount,number} ردّ من طرف {person1} وآخرين} other {{replyCount,number} ردّ من طرف {person1} وآخرين}}"
   },
   "icu:GroupLinkManagement--clipboard": {
     "messageformat": "تمَّ نسخ رابط المجموعة."
@@ -5164,6 +5536,48 @@
   },
   "icu:GroupLinkManagement__CopyGroupLinkButtonLabel": {
     "messageformat": "انسخ رابط مجموعة سيجنال إلى لوحة المفاتيح"
+  },
+  "icu:GroupMembersSearchDialog__DialogTitle": {
+    "messageformat": "البحث عن الأعضاء"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder": {
+    "messageformat": "بحث"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder--FilteringByAdmins": {
+    "messageformat": "البحث في المُشرِفين"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder--FilteringBySystemContacts": {
+    "messageformat": "البحث في جهات الاتصال"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__Label": {
+    "messageformat": "فلتر"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__AllMembers": {
+    "messageformat": "جميع الأعضاء"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__Admins": {
+    "messageformat": "المُشرِفون"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__SystemContacts": {
+    "messageformat": "جهات الاتصال"
+  },
+  "icu:GroupMembersSearchDialog__EmptyState__NoResults--WithoutSearchQuery": {
+    "messageformat": "لا يوجد نتائج"
+  },
+  "icu:GroupMembersSearchDialog__EmptyState__NoResults--WithSearchQuery": {
+    "messageformat": "لا توجد نتيجة لـ \"{searchQuery}\""
+  },
+  "icu:GroupMembersSearchDialog__MemberItem__Admin": {
+    "messageformat": "مُشرِف"
+  },
+  "icu:GroupMembersSearchDialog__SearchResults__Title": {
+    "messageformat": "نتائج البحث"
+  },
+  "icu:GroupMembersSearchDialog__BottomActions__AddMembers": {
+    "messageformat": "إضافة أعضاء"
+  },
+  "icu:GroupMembersSearchDialog__BottomActions__InviteViaGroupLink": {
+    "messageformat": "الدعوة عبر رابط المجموعة"
   },
   "icu:PendingInvites--tab-requests": {
     "messageformat": "الطلبات ({count,number})"
@@ -5282,9 +5696,6 @@
   },
   "icu:DeleteAttachmentModal__Delete": {
     "messageformat": "حذف"
-  },
-  "icu:DeleteAttachmentModal__Cancel": {
-    "messageformat": "إلغاء"
   },
   "icu:SelectModeActions__toast--TooManyMessagesToForward": {
     "messageformat": "يمكنك إعادة توجيه فقط ما يصل إلى 30 رسالة."
@@ -5434,13 +5845,34 @@
     "messageformat": "غيَّرَ مؤخَّرًا عضو اسم حسابه الشخصي من {oldName} إلى {newName}"
   },
   "icu:RemoveGroupMemberConfirmation__remove-button": {
-    "messageformat": "إزالة من المجموعة"
+    "messageformat": "إزالة"
+  },
+  "icu:RemoveGroupMemberConfirmation__remove-and-delete-data-button": {
+    "messageformat": "إزالة وحذف الرسائل"
+  },
+  "icu:RemoveGroupMemberConfirmation__super-remove-not-supported-text": {
+    "messageformat": "ميزة حذف الرسائل غير متاحة لهذا المُستخدِم."
   },
   "icu:RemoveGroupMemberConfirmation__description": {
     "messageformat": "هل ترغبُ بإزالة \"{name}\" من المجموعة؟"
   },
   "icu:RemoveGroupMemberConfirmation__description__with-link": {
     "messageformat": "‫هل ترغبُ بإزالة \"{name}\" من المجموعة؟ لن يتمكن هذا المُستخدِم من إعادة الانضمام بواسطة رابط المجموعة."
+  },
+  "icu:RemoveGroupMemberConfirmation__title": {
+    "messageformat": "هل ترغب بإزالة \"{name}\" من المجموعة؟"
+  },
+  "icu:RemoveGroupMemberConfirmation__title--super-remove": {
+    "messageformat": "هل ترغبُ بإزالة \"{name}\" وحذف رسائل المجموعة من جهازه(ها)؟"
+  },
+  "icu:RemoveGroupMemberConfirmation__description-2": {
+    "messageformat": "سيتم إشعاره(ها) بأنك أزلته من المجموعة."
+  },
+  "icu:RemoveGroupMemberConfirmation__description--with-link": {
+    "messageformat": "سيتم إشعاره بأنك أزلته من المجموعة. لن يتمكّن من الانضمام مُجدَّدًا عبر رابط المجموعة."
+  },
+  "icu:RemoveGroupMemberConfirmation__description--super-remove": {
+    "messageformat": "سيؤدي هذا إلى حذف جميع الرسائل وسجلّات المكالمات والقصص وقائمة الأعضاء الخاصة بـ \"{groupName}\" من جهازه(ها). سيبقى اسم المجموعة واسم مَن أزاله."
   },
   "icu:CaptchaDialog__title": {
     "messageformat": "قُم بالتحقُّق لمواصلة المراسلة"
@@ -5450,6 +5882,9 @@
   },
   "icu:CaptchaDialog__second-paragraph": {
     "messageformat": "بعد التحقُّق، يمكنك مواصلة التراسُل. كل الرسائل المتوقفة مؤقتًا سوف تُرسَل تلقائيًا."
+  },
+  "icu:CaptchaDialog__continue": {
+    "messageformat": "متابعة"
   },
   "icu:CaptchaDialog--can-close__title": {
     "messageformat": "هل ترغبُ بالمتابعة دون تَحقُّق؟"
@@ -5917,6 +6352,18 @@
   "icu:Preferences__message-audio-description": {
     "messageformat": "اسمع صوت تنبيه للرسائل المُرسَلة والمُستلَمة بينما تكون داخل المحادثة."
   },
+  "icu:Preferences__reaction-notifications-title": {
+    "messageformat": "إشعارات التفاعلات"
+  },
+  "icu:Preferences__reaction-notifications-description": {
+    "messageformat": "إشعاري عند تفاعل شخص ما مع رسالتي"
+  },
+  "icu:Preferences__button--account": {
+    "messageformat": "الحِساب"
+  },
+  "icu:Preferences__button--linked-devices": {
+    "messageformat": "الأجهزة المُرتبِطة"
+  },
   "icu:Preferences__button--general": {
     "messageformat": "عام"
   },
@@ -5986,6 +6433,234 @@
   "icu:Preferences--system": {
     "messageformat": "تبعًا للنظام"
   },
+  "icu:LinkDevice--OSPrompt--Mac": {
+    "messageformat": "ربط جهاز جديد"
+  },
+  "icu:LinkDevice--OSPrompt--Windows": {
+    "messageformat": "تحقّق من هويتك لربط جهاز جديد."
+  },
+  "icu:LinkDevice--OSPrompt--description--Linux": {
+    "messageformat": "ربط جهاز"
+  },
+  "icu:LinkDevice--OSPrompt--message--Linux": {
+    "messageformat": "المصادقة مطلوبة لربط جهاز جديد."
+  },
+  "icu:Preferences--LinkedDevices--title": {
+    "messageformat": "الأجهزة المُرتبِطة"
+  },
+  "icu:Preferences--LinkedDevices--description": {
+    "messageformat": "استخدِم سيجنال على جهازٍ آخر. ستتمُّ مُزامنة رسائلك مع أجهزتك المُرتبِطة. <learnMore>اعرف المزيد</learnMore>"
+  },
+  "icu:Preferences--LinkedDevices--button": {
+    "messageformat": "ربط جهاز جديد"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--title": {
+    "messageformat": "الأجهزة المُرتبِطة"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--defaultName": {
+    "messageformat": "جهاز مُرتبِط"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--createdAt": {
+    "messageformat": "مرتبط {date}"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--lastSeenAt": {
+    "messageformat": "آخر نشاط كان في {date}"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--openMenu": {
+    "messageformat": "فتح القائمة"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--Menu--rename": {
+    "messageformat": "إعادة التسمية"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--Menu--unlink": {
+    "messageformat": "إلغاء الارتباط"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--footer": {
+    "messageformat": "معلومات الرسائل والدردشات محمية من خلال التشفير من طرف لِطرف على جميع الأجهزة."
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--title": {
+    "messageformat": "سيجنال على جهاز مُرتبِط"
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet1": {
+    "messageformat": "تتّسم جميع المراسلات في الأجهزة المُرتبِطة بالخصوصية."
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet2": {
+    "messageformat": "تتم مُزامنة رسائل تطبيق سيجنال مع تطبيق سيجنال على حاسوبك بعد ربطه."
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet3": {
+    "messageformat": "على جهازك الآخر، قُم بزيارة <linkToSignal>signal.org/download</linkToSignal> لتثبيت تطبيق سيجنال."
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--title": {
+    "messageformat": "تعديل اسم الجهاز"
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--ErrorDialog--title": {
+    "messageformat": "تعذَّر تغيير اسم الجهاز"
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--ErrorDialog--description": {
+    "messageformat": "تعذَّر تغيير اسم الجهاز. تحقَّق من اتصالك بالشبكة ثم حاوِل مُجدَّدًا."
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--title": {
+    "messageformat": "فصل الارتباط بـ \"{name}\""
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--description": {
+    "messageformat": "لن يتمكن هذا الجهاز من إرسال أو استلام الرسائل إذا تمَّ إلغاء ارتباطه."
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--unlinkButton": {
+    "messageformat": "إلغاء الارتباط"
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--ErrorDialog--title": {
+    "messageformat": "تعذَّر فصل ارتباط الجهاز"
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--ErrorDialog--description": {
+    "messageformat": "يتعذَّر فصل ارتباط الجهاز. تحقَّق من اتصالك بالشبكة ثم حاوِل مُجدَّدًا."
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--title": {
+    "messageformat": "امسح ضوئيًا كود الـ QR"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--description": {
+    "messageformat": "مسح كود الـ QR الظاهر على الجهاز لربطه."
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--title": {
+    "messageformat": "فشل ربط الجهاز"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--description": {
+    "messageformat": "تأكَّد من استخدام أحدث إصدار من سيجنال، ومن مسح كود الـ QR من داخل سيجنال وليس من تطبيق آخر."
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--retry-button": {
+    "messageformat": "إعادة المُحاولة"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--title": {
+    "messageformat": "إنهاء الارتباط"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--linkNSync--title": {
+    "messageformat": "نقل سجل الرسائل"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--linkNSync--description": {
+    "messageformat": "انقل رسائلك النصية وآخر 45 يومًا من الوسائط."
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--doNotTransfer--title": {
+    "messageformat": "عدم نقل سِجل الرسائل"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--doNotTransfer--description": {
+    "messageformat": "لن يتم نقل أي رسائل قديمة أو وسائط لِجهازك المُرتبط."
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--title": {
+    "messageformat": "جارٍ مزامنة الرسائل…"
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--progress": {
+    "messageformat": "{percentage,number,percent} اكتملَ"
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--do-not-close": {
+    "messageformat": "لا تُغلِق تطبيق سيجنال"
+  },
+  "icu:Preferences--LinkedDevices--LinkingDeviceDialog--title": {
+    "messageformat": "ربط الجهاز"
+  },
+  "icu:Preferences--LinkedDevices--LinkingDeviceDialog--progress": {
+    "messageformat": "جارٍ ربط جهازك…"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--title": {
+    "messageformat": "فشل ربط الجهاز"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--description": {
+    "messageformat": "حدث خطأ ما! يرجى التأكُّد من اتّصال كلا الجهازين بالإنترنت، والمحاولة مُجددًا مرّة أخرى."
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--contact-support": {
+    "messageformat": "الاتصال بالدعم"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--learn-more": {
+    "messageformat": "اعرف المزيد"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--retry": {
+    "messageformat": "إعادة المُحاولة"
+  },
+  "icu:Preferences--LinkedDevices--NotEnoughSpaceDialog--title": {
+    "messageformat": "لا توجد مساحة تخزين كافية."
+  },
+  "icu:Preferences--LinkedDevices--NotEnoughSpaceDialog--description": {
+    "messageformat": "ليس لديك مساحة خالية كافية على جهازك لنقل رسائلك. حرِّر بعض المساحة وحاوِل من جديد، أو اربط جهازك دون نقل رسائلك."
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--title": {
+    "messageformat": "فشلت مزامنة الرسالة"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--description": {
+    "messageformat": "تمَّ ربط جهازك بنجاح، لكن تعذَّر نقل رسائلك."
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--contact-support": {
+    "messageformat": "الاتصال بالدعم"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--learn-more": {
+    "messageformat": "اعرف المزيد"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--continue": {
+    "messageformat": "متابعة"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--title": {
+    "messageformat": "فشلت مزامنة الرسالة"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--description": {
+    "messageformat": "تعذَّر نقل رسائلك إلى جهازك المُرتبِط. يُمكنك محاولة الربط والنقل مُجدَّدًا، أو المواصلة دون نقل سِجل رسائلك."
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--continue-no-transfer": {
+    "messageformat": "المواصلة دون النقل"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--retry": {
+    "messageformat": "إعادة المُحاولة"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--title": {
+    "messageformat": "هل ترغبُ بتضمين سجل الأخطاء؟"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--description": {
+    "messageformat": "يساعدنا إرفاق سجلات الأخطاء في تشخيص المشكلة وإصلاحها، ولا تحتوي هذه السجلات على أي معلومات تُعرِّف بهويتك. هذا الإجراء اختياري."
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--include-log-checkbox": {
+    "messageformat": "تضمين سجل الأخطاء"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--view": {
+    "messageformat": "عرض"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--no-thanks": {
+    "messageformat": "لا، شكرًا"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--contact-support": {
+    "messageformat": "الاتصال بالدعم"
+  },
+  "icu:Preferences--signal-login": {
+    "messageformat": "Signal Login"
+  },
+  "icu:Preferences--signal-login-description": {
+    "messageformat": "يُستخدَم Signal Login الخاص بك لاسترداد حسابك واستعادته. احتفِظ بهذه المفاتيح مُخزَّنة بأمان في مدير كلمات المرور الذي تثق به. <learnMoreLink>اعرف المزيد.</learnMoreLink>"
+  },
+  "icu:Preferences--signal-login-description--learn-more": {
+    "messageformat": "اعرف المزيد"
+  },
+  "icu:Preferences__SignalAccount__label": {
+    "messageformat": "الحساب والاستعادة"
+  },
+  "icu:Preferences__SignalAccount__description": {
+    "messageformat": "مفتاحان"
+  },
+  "icu:Preferences__SignalAccountKeys__Title": {
+    "messageformat": "Signal Login الخاص بك"
+  },
+  "icu:Preferences__SignalAccountKeys__Description": {
+    "messageformat": "احفظ هذا في مكانٍ آمن، فبيانات تسجيل الدخول مطلوبة لاستعادة حسابك وبياناتك. لا تشاركه مع أي أحد."
+  },
+  "icu:Preferences__SignalAccountKeys__AccountID": {
+    "messageformat": "مُعرِّف الحساب"
+  },
+  "icu:Preferences__SignalAccountKeys__RecoveryKey": {
+    "messageformat": "مفتاح الاستعادة"
+  },
+  "icu:Preferences__SignalAccountKeys__Save": {
+    "messageformat": "حفظ"
+  },
+  "icu:Preferences__Account__LinkedDevice__label": {
+    "messageformat": "هذا جهاز مُرتبِط"
+  },
+  "icu:Preferences__Account__LinkedDevice__description": {
+    "messageformat": "لإدارة إعدادات حسابك، افتح تطبيق سيجنال على جهازك الأساسي."
+  },
   "icu:Preferences--zoom": {
     "messageformat": "مستوى التقريب"
   },
@@ -6016,8 +6691,110 @@
   "icu:Preferences--advanced": {
     "messageformat": "مُتقدِّم"
   },
-  "icu:Preferences--notification-content": {
-    "messageformat": "محتوى الإشعار"
+  "icu:Preferences--change-signal-pin": {
+    "messageformat": "تغيير رقم الـ PIN"
+  },
+  "icu:Preferences--change-signal-pin-button": {
+    "messageformat": "تغيير"
+  },
+  "icu:Preferences--create-signal-pin": {
+    "messageformat": "إنشاء رقم تعريف شخصي (PIN)"
+  },
+  "icu:Preferences--create-signal-pin-button": {
+    "messageformat": "إنشاء"
+  },
+  "icu:Preferences--signal-pin": {
+    "messageformat": "رقم PIN على سيجنال"
+  },
+  "icu:Preferences--signal-pin__footer": {
+    "messageformat": "يُمكِّنك رقم التعريف الشخصي (PIN) من حفظ معلوماتك بشكلٍ مُشفَّر في سيجنال بحيث يمكنك الوصول إليها وحدك. لا يمكن استعادة رقم التعريف الشخصي (PIN). سيتم استعادة حسابك الشخصي وإعداداتك وجهات الاتصال الخاصة بك عند إعادة تثبيت سيجنال. <learnMoreLink>اعرف المزيد</learnMoreLink>"
+  },
+  "icu:Preferences--signal-pin-advanced-settings": {
+    "messageformat": "الإعدادات المُتقدِّمة لرقم الـ PIN"
+  },
+  "icu:Preferences--disable-signal-pin": {
+    "messageformat": "تعطيل رقم الـ PIN"
+  },
+  "icu:Preferences--disable-signal-pin--button": {
+    "messageformat": "تعطيل"
+  },
+  "icu:Preferences--disable-signal-pin--footer": {
+    "messageformat": "إذا قٌمتَ بتعطيل رقم التعريف الشخصي (PIN)، ستضيع جميع البيانات عند قيامك بإعادة التسجيل في سيجنال إلّا إذا قُمتَ باسترجاعها بواسطة النسخ الاحتياطي اليدوي. لا يمكنك تفعيل قفل التسجيل بينما رقم التعريف الشخصي (PIN) في حالة تعطيل."
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--title": {
+    "messageformat": "تعذَّر تعطيل رقم التعريف الشخصي (PIN) بسبب قفل التسجيل"
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--body": {
+    "messageformat": "عليك أن تُعطِّل قفل التسجيل قبل تعطيل رقم تعريفك الشخصي."
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--ok": {
+    "messageformat": "موافق"
+  },
+  "icu:DisableSignalPinErrorDialog--backups--title": {
+    "messageformat": "تعذَّر تعطيل رقم التعريف الشخصي (PIN) بسبب النسخ الاحتياطية"
+  },
+  "icu:DisableSignalPinErrorDialog--backups--body": {
+    "messageformat": "عليك أن تُعطِّل النسخ الاحتياطية قبل تعطيل رقم تعريفك الشخصي (PIN)."
+  },
+  "icu:Preferences--enable-signal-pin": {
+    "messageformat": "تفعيل رقم PIN"
+  },
+  "icu:Preferences--enable-signal-pin--button": {
+    "messageformat": "تفعيل"
+  },
+  "icu:Preferences--pin-reminders--header": {
+    "messageformat": "تذكيرات رقم التعريف الشخصي (PIN)"
+  },
+  "icu:Preferences--registration-lock__label": {
+    "messageformat": "قفل التسجيل"
+  },
+  "icu:Preferences--registration-lock__footer": {
+    "messageformat": "رقم التعريف الشخصي (PIN) على سيجنال مطلوب لتسجيل رقم هاتفك مع سيجنال مرّة أُخرى."
+  },
+  "icu:Preferences__Chats__TextInputSection__Title": {
+    "messageformat": "حقل إدخال النص"
+  },
+  "icu:Preferences__Chats__ChatFoldersSection__Title": {
+    "messageformat": "مجلدات الدردشة"
+  },
+  "icu:Preferences__Notifications__Show__Label": {
+    "messageformat": "إظهار"
+  },
+  "icu:Preferences__Notifications__SoundsSection__Title": {
+    "messageformat": "اﻷصوات"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__Title-v2": {
+    "messageformat": "الشارات غير المقروءة"
+  },
+  "icu:Preferences__Notifications__Reset__title": {
+    "messageformat": "إعادة تعيين إعدادات الإشعارات إلى الوضع الافتراضي، بما في ذلك الإعدادات المُخصَّصة لدردشاتك"
+  },
+  "icu:Preferences__Notifications__Reset__button": {
+    "messageformat": "إعادة التعيين"
+  },
+  "icu:Preferences__Notifications__Reset__modal--body": {
+    "messageformat": "هل تريد إعادة تعيين جميع إعدادات الإشعارات إلى الوضع الافتراضي لكل المحادثات؟"
+  },
+  "icu:Preferences__Notifications__Reset__modal--confirm": {
+    "messageformat": "إعادة التعيين"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__Label": {
+    "messageformat": "شارة التعداد"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__Description": {
+    "messageformat": "حدِّد ما إذا كان عداد الشارة يعرض عدد الرسائل غير المقروءة أم عدد الدردشات غير المقروءة"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__UnreadMessages": {
+    "messageformat": "الرسائل غير المقروءة"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__UnreadChats": {
+    "messageformat": "الدردشات غير المقروءة"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__MutedChats": {
+    "messageformat": "تضمين الدردشات المكتومة في شارة التطبيق"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__MutedChats__description": {
+    "messageformat": "شارات مجلدات الدردشات سَتتضمن دائمًا الدردشات المكتومة."
   },
   "icu:PlaintextExport--PreferencesRow--Header": {
     "messageformat": "هل ترغبُ بتصدير سجل الدردشة؟"
@@ -6169,9 +6946,6 @@
   "icu:NotificationProfiles--setting": {
     "messageformat": "ملفات الإشعارات"
   },
-  "icu:NotificationProfiles--setup": {
-    "messageformat": "إعداد"
-  },
   "icu:NotificationProfiles--title": {
     "messageformat": "ملفات الإشعارات"
   },
@@ -6183,9 +6957,6 @@
   },
   "icu:NotificationProfiles--manage-description": {
     "messageformat": "إضافة أو تعديل ملفات الإشعارات الشخصية"
-  },
-  "icu:NotificationProfiles--manage-profiles": {
-    "messageformat": "{profileCount, plural, zero {{profileCount,number} ملف شخصي} one {ملف شخصي واحد} two {{profileCount,number} ملفان شخصيان} few {{profileCount,number} ملفات شخصية} many {{profileCount,number} ملف شخصي} other {{profileCount,number} ملف شخصي}}"
   },
   "icu:NotificationProfiles--create": {
     "messageformat": "إنشاء ملف للإشعارات"
@@ -6281,7 +7052,7 @@
     "messageformat": "أُنشِئ ملف الإشعارات"
   },
   "icu:NotificationProfiles--done-description": {
-    "messageformat": "إذا أضفت جدولًا زمنيًا، سيتم تشغيل ملفك التعريفي وتوقيفه تلقائيًا. يمكنك أيضًا النقر على أيقونة \"···\" في أعلى قائمة الدردشة لتشغيله أو إيقافه يدويًا."
+    "messageformat": "إذا أضفت جدولًا زمنيًا، سيتم تشغيل ملف الإشعارات الخاص بك وتوقيفه تلقائيًا. يمكنك أيضًا النقر على أيقونة \"···\" في أعلى قائمة الدردشة لتشغيله أو إيقافه يدويًا."
   },
   "icu:NotificationProfiles--schedule-sunday-short": {
     "messageformat": "الأحد"
@@ -6370,11 +7141,23 @@
   "icu:Preferences--blocked-users--description": {
     "messageformat": "لن يتمكّن المُستخدِمون المحظورون من مكالمتك أو مراستك"
   },
+  "icu:Preferences--add-blocked": {
+    "messageformat": "إضافة المُستخدِم المحظور أو المجموعة المحظورة"
+  },
   "icu:Preferences--blocked-users": {
     "messageformat": "المُستخدمون المحظورون"
   },
   "icu:Preferences--blocked-groups": {
     "messageformat": "المجموعات المحظورة"
+  },
+  "icu:Preferences--blocked--blocked-on": {
+    "messageformat": "محظور في {blockedAt}"
+  },
+  "icu:Preferences--BlockChooser--Done": {
+    "messageformat": "تمّ"
+  },
+  "icu:Preferences--BlockChooser--Search--Placeholder": {
+    "messageformat": "بحث"
   },
   "icu:Preferences--signal-backups": {
     "messageformat": "النسخ الاحتياطية الآمنة على سيجنال"
@@ -6583,9 +7366,6 @@
   "icu:Preferences__pnp__row--body": {
     "messageformat": "اختر من يُمكنه رؤية رقم هاتفك ومن يمكنه الاتصال بك على سيجنال باستخدامه."
   },
-  "icu:Preferences__pnp__row--button": {
-    "messageformat": "تغيير…"
-  },
   "icu:Preferences__pnp__sharing--title": {
     "messageformat": "مَن يُمكنه رؤية رقمي"
   },
@@ -6634,14 +7414,11 @@
   "icu:Preferences--read-receipts": {
     "messageformat": "إيصالات تأكيد القراءة"
   },
-  "icu:Preferences--read-receipts--description": {
-    "messageformat": "عند إلغاء التفعيل، لن ترى إيصالات تأكيد القراءة من الآخرين."
-  },
   "icu:Preferences--typing-indicators": {
     "messageformat": "مؤشِّرات الكتابة"
   },
-  "icu:Preferences--typing-indicators--description": {
-    "messageformat": "عند إلغاء التفعيل، لن ترى مؤشرات الكتابة من الآخرين."
+  "icu:Preferences--messaging-help": {
+    "messageformat": "رؤية ومشاركة حالة الرسائل عند القراءة والكتابة. في حال التعطيل، لن تتمكَّن من رؤية إيصالات القراءة أو مؤشرات الكتابة من الآخرين."
   },
   "icu:Preferences--updates": {
     "messageformat": "التحديثات"
@@ -6694,6 +7471,18 @@
   "icu:Preferences__LanguageModal__Restart__Button": {
     "messageformat": "إعادة التشغيل"
   },
+  "icu:Preferences__TimeFormat__Label": {
+    "messageformat": "Time format"
+  },
+  "icu:Preferences__TimeFormat__System": {
+    "messageformat": "System"
+  },
+  "icu:Preferences__TimeFormat__12Hour": {
+    "messageformat": "12-hour"
+  },
+  "icu:Preferences__TimeFormat__24Hour": {
+    "messageformat": "24-hour"
+  },
   "icu:Preferences__Privacy__Application": {
     "messageformat": "التطبيق"
   },
@@ -6745,11 +7534,23 @@
   "icu:InstallScreenUpdateDialog--update-required__title": {
     "messageformat": "التحديث مطلوب"
   },
+  "icu:InstallScreenUpdateDialog--checking-for-updates": {
+    "messageformat": "جارٍ البحث عن تحديثات"
+  },
+  "icu:InstallScreenUpdateDialog--updating-signal": {
+    "messageformat": "جارٍ تحديث سيجنال"
+  },
+  "icu:InstallScreenUpdateDialog--download-progress": {
+    "messageformat": "جارٍ تنزيل {currentBytes} من أصل {totalBytes} ({percentage,number,percent})..."
+  },
   "icu:InstallScreenUpdateDialog--update-required__body": {
-    "messageformat": "لإكمال مزامنة رسائلك، قُم بتحديث سيجنال Desktop الآن."
+    "messageformat": "للمواصلة، قُم بتحديث سيجنال Desktop."
   },
   "icu:InstallScreenUpdateDialog--update-required__action-update": {
     "messageformat": "تحديث"
+  },
+  "icu:InstallScreenUpdateDialog--update-required__action-update__mas": {
+    "messageformat": "انتقل إلى App Store"
   },
   "icu:InstallScreenUpdateDialog--unsupported-os__title": {
     "messageformat": "التحديث مطلوب"
@@ -6765,6 +7566,37 @@
   },
   "icu:InstallScreenUpdateDialog--cannot-update__body": {
     "messageformat": "تعذَّر تحديث سيجنال Desktop، لكن هناك إصدار جديد متوفر. انتقِل إلى {downloadUrl} وثبِّت الإصدار الجديد يدويًا، ثم تواصَل مع الدعم أو بلِّغ عن خطأ بشأن هذا المشكلة."
+  },
+  "icu:EntryPoint--signal-logo": {
+    "messageformat": "شعار سيجنال"
+  },
+  "icu:EntryPoint--Title--Line1": {
+    "messageformat": "خصوصيتك لن تفارقك."
+  },
+  "icu:EntryPoint--Title--Line2": {
+    "messageformat": "كن على طبيعتك في أي رسالة."
+  },
+  "icu:EntryPoint--link-button": {
+    "messageformat": "اربط حسابك",
+    "limit": 32
+  },
+  "icu:EntryPoint--more-options-button": {
+    "messageformat": "خيارات أكثر"
+  },
+  "icu:EntryPoint--nonprofit": {
+    "messageformat": "سيجنال شركة غير ربحية"
+  },
+  "icu:EntryPoint--terms": {
+    "messageformat": "الشروط وسياسة الخصوصية"
+  },
+  "icu:EntryPoint--MoreOptions--Title": {
+    "messageformat": "خيارات أكثر"
+  },
+  "icu:EntryPoint--MoreOptions--RegistrationButton--Title": {
+    "messageformat": "أنشئ حسابًا جديدًا"
+  },
+  "icu:EntryPoint--MoreOptions--RegistrationButton--Description": {
+    "messageformat": "أنشئ حسابك في سيجنال باستخدام رقم هاتفك المحمول."
   },
   "icu:StandaloneRegistration--signal-logo": {
     "messageformat": "شعار سيجنال"
@@ -6783,6 +7615,9 @@
   },
   "icu:StandaloneRegistration--PhoneNumber--waiting": {
     "messageformat": "يُرجى المحاولة لاحقًا {duration}"
+  },
+  "icu:StandaloneRegistration--PhoneNumber--RegionCodeSelector--Label": {
+    "messageformat": "اختر كود الدولة"
   },
   "icu:StandaloneRegistration--PhoneNumber--placeholder": {
     "messageformat": "رقم الهاتف"
@@ -6958,6 +7793,21 @@
   "icu:StandaloneRegistration--VerificationCode--CannotSendCodeTemporary--ok-button": {
     "messageformat": "موافق"
   },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Title": {
+    "messageformat": "هل تواجه مشكلة في التسجيل؟"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet1": {
+    "messageformat": "تأكَّد من أن هاتفك يلتقط الإشارة الخلوية لِتلقي الرسائل القصيرة أو المكالمات."
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet2": {
+    "messageformat": "قُم بتأكيد أنه يُمكنك تلقّي مكالمة هاتفية على هذا الرقم"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet3": {
+    "messageformat": "تحقَّق من إدخال رقم هاتفك بشكلٍ صحيح"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Footer": {
+    "messageformat": "ذا كنت لا تزال تعاني من مشكلة في التسجيل، فاتبع <troubleshootingLink>خطوات استكشاف الأخطاء وإصلاحها</troubleshootingLink> أو <contactSupportLink>اتصل بالدعم</contactSupportLink>."
+  },
   "icu:StandaloneRegistration--ProfileEntry--header": {
     "messageformat": "إعداد الحساب الشخصي"
   },
@@ -7097,7 +7947,7 @@
     "messageformat": "تحذير"
   },
   "icu:StandaloneRegistration--CreatePIN--DisableWarning--description": {
-    "messageformat": "إذا عطَّلتَ رقم التعريف الشخصي (PIN)، ستفقد جميع البيانات عند إعادة التسجيل في سيجنال إلّا إذا قُمتَ بنقلِها مِن جهاز iOS آخر. لا يُمكنُك تفعيل قفل التسجيل في حال كان رقم التعريف الشخصي (PIN) مُعطَّلًا."
+    "messageformat": "إذا قُمتَ بتعطيل الرقم التعريفي الشخصي، ستفقد كل البيانات عند إعادة التسجيل في سيجال. لا يمكنك تفعيل قفل التسجيل بينما يكون رقم التعريف الشخصي (PIN) مُعطَّل."
   },
   "icu:StandaloneRegistration--CreatePIN--DisableWarning--disable-button": {
     "messageformat": "تعطيل رقم الـ PIN"
@@ -7305,6 +8155,12 @@
   },
   "icu:MediaPermissionsModal__step-2": {
     "messageformat": "تشغيل \"سيجنال\""
+  },
+  "icu:MediaPermissionsModal__step-2--windows--microphone": {
+    "messageformat": "اسمح بالوصول إلى الميكروفون عند استخدام سيجنال"
+  },
+  "icu:MediaPermissionsModal__step-2--windows--camera": {
+    "messageformat": "اسمح بالوصول إلى الكاميرا عند استخدام سيجنال"
   },
   "icu:MediaPermissionsModal__open": {
     "messageformat": "انتقِل إلى الإعدادات"
@@ -7687,6 +8543,9 @@
   "icu:StoryDetailsModal__download-attachment": {
     "messageformat": "تنزيل الملف المُرفَق"
   },
+  "icu:StoryDetailsModal__more-actions": {
+    "messageformat": "إجراءات أخرى"
+  },
   "icu:StoryViewsNRepliesModal__read-receipts-off": {
     "messageformat": "فعِّل ميزة \"إيصالات القراءة\" لرؤية من شاهد قِصصك. افتح تطبيق سيجنال في جهاز الهاتف المحمول ثم انتقل إلى \"الإعدادات\" > \"القصص\"."
   },
@@ -7843,14 +8702,17 @@
   "icu:Quote__story-unavailable": {
     "messageformat": "لم تعد متاحة"
   },
-  "icu:ContextMenu--button": {
-    "messageformat": "قائمة السياق"
+  "icu:EditUsernameModalBody__username-label": {
+    "messageformat": "اسم المُستخدِم"
   },
   "icu:EditUsernameModalBody__username-placeholder": {
     "messageformat": "اسم المُستخدِم"
   },
   "icu:EditUsernameModalBody__username-helper": {
     "messageformat": "يتم دائمًا إقران أسماء المُستخدِمين بمجموعة من الأرقام."
+  },
+  "icu:EditUsernameModalBody__discriminator-label": {
+    "messageformat": "أرقام اسم المُستخدِم"
   },
   "icu:EditUsernameModalBody__learn-more": {
     "messageformat": "اعرف المزيد"
@@ -7949,14 +8811,83 @@
   "icu:UsernameMegaphone__dismiss": {
     "messageformat": "تجاهُل"
   },
+  "icu:PinReminderMegaphone__title": {
+    "messageformat": "التحقُّق من ‫رقم التعريف الشخصي (PIN) على سيجنال"
+  },
+  "icu:PinReminderMegaphone__body": {
+    "messageformat": "من حين لآخر سنُطالبك بالتحقُّق من رقم التعريف الشخصي (PIN) حتى يسهل عليك تذكره."
+  },
+  "icu:PinReminderMegaphone__verify": {
+    "messageformat": "التحقُّق"
+  },
+  "icu:PinReminderMegaphone__not-now": {
+    "messageformat": "ليس الآن"
+  },
+  "icu:PinReminderModal__title": {
+    "messageformat": "أدخِل رقم التعريف الشخصي (PIN) الخاص بك على سيجنال"
+  },
+  "icu:PinReminderModal__body": {
+    "messageformat": "لمُساعدتك في حفظ رقم التعريف الشخصي (PIN) الخاص بك، سوف نسألك لإدخاله من حينٍ لآخر. سنسألك عنه بشكلٍ أقل مع مرور الوقت."
+  },
+  "icu:PinReminderModal__pin-input-placeholder": {
+    "messageformat": "أدخِل رقم PIN"
+  },
+  "icu:PinReminderModal__pin-input-error": {
+    "messageformat": "رقم التعريف الشخصي (PIN) غير صحيح. حاوِل مُجدَّدًا"
+  },
+  "icu:PinReminderModal__forgot": {
+    "messageformat": "نسيت رقم الـ PIN"
+  },
+  "icu:PinReminderModal__confirm": {
+    "messageformat": "تأكيد"
+  },
+  "icu:PinReminderCompletedToast": {
+    "messageformat": "رقم التعريف الشخصي (PIN) صحيح. سنُذكِّرك مرّة أخرى لاحقًا."
+  },
+  "icu:PinChangeModal__title--create": {
+    "messageformat": "تغيير رقم التعريف الشخصي (PIN) على سيجنال"
+  },
+  "icu:PinChangeModal__title--create--without-pin": {
+    "messageformat": "أنشِئ رقم التعريف الشخصي (PIN) على سيجنال"
+  },
+  "icu:PinChangeModal__body--create": {
+    "messageformat": "يمكنك تغيير رقم التعريف الشخصي (PIN) في أي وقت طالما بقي هذا الجهاز مسجلًا. <learnMoreLink>اعرف المزيد</learnMoreLink>"
+  },
+  "icu:PinChangeModal__body--create--without-pin": {
+    "messageformat": "يُمكِّنك رقم التعريف الشخصي (PIN) من حفظ معلوماتك بشكلٍ مُشفَّر في سيجنال بحيث يمكنك الوصول إليها وحدك. سَتتمُّ استعادة حسابك وإعداداتك وجهات اتصالك عند إعادة تثبيت سيجنال. لن تحتاج إلى رقم التعريف الشخصي (PIN) لفتح التطبيق. <learnMoreLink>اعرف المزيد</learnMoreLink>"
+  },
+  "icu:PinChangeModal__title--confirm": {
+    "messageformat": "تأكيد رقم PIN على سيجنال"
+  },
+  "icu:PinChangeModal__body--confirm": {
+    "messageformat": "أدخِل رقم التعريف الشخصي (PIN) الذي أنشأته للتو."
+  },
+  "icu:PinChangeModal__pin-input-placeholder--create": {
+    "messageformat": "أدخِل رقم تعريف شخصي (PIN) جديد"
+  },
+  "icu:PinChangeModal__pin-input-placeholder--confirm": {
+    "messageformat": "تأكيد رقم الـ PIN"
+  },
+  "icu:PinChangeModal__cancel": {
+    "messageformat": "إلغاء"
+  },
+  "icu:PinChangeModal__continue": {
+    "messageformat": "متابعة"
+  },
+  "icu:PinChangeModal__confirm": {
+    "messageformat": "تأكيد"
+  },
+  "icu:PinChangeCompletedToast": {
+    "messageformat": "تمَّ إنشاء رقم تعريف شخصي (PIN) جديد."
+  },
   "icu:UnsupportedOSWarningDialog__body": {
-    "messageformat": "سيتوقف تطبيق سيجنال الخاص بالحاسوب عن دعم إصدار {OS} على جهازك قريبًا. للاستمرار في استخدام سيجنال، يُرجى تحديث نظام تشغيل حاسوبك قبل {expirationDate}. <learnMoreLink>اعرف المزيد</learnMoreLink>"
+    "messageformat": "سيتوقف سيجنال Desktop عن دعم إصدار {OS} على حاسوبك قريبًا. للاستمرار في استخدام سيجنال، قُم بتحديث نظام تشغيل حاسوبك قبل {expirationDate}. <learnMoreLink>اعرف المزيد</learnMoreLink>"
   },
   "icu:UnsupportedOSErrorDialog__body": {
-    "messageformat": "لم يعُد تطبيق سيجنال يَعمل على هذا الحاسوب. لاستخدام تطبيق سيجنال الخاص بالحاسوب مرّة أخرى، يُرجى تحديث إصدار حاسوبك {OS}. <learnMoreLink>اعرف المزيد</learnMoreLink>"
+    "messageformat": "لم يعُد تطبيق سيجنال يَعمل على هذا الحاسوب. لاستخدام تطبيق سيجنال Desktop مرّة أخرى، قُم بتحديث إصدار {OS} لحاسوبك. <learnMoreLink>اعرف المزيد</learnMoreLink>"
   },
   "icu:UnsupportedOSErrorToast": {
-    "messageformat": "لم يعُد تطبيق سيجنال يَعمل على هذا الحاسوب. لاستخدام تطبيق سيجنال الخاص بالحاسوب مرّة أخرى، يُرجى تحديث إصدار {OS} لحاسوبك."
+    "messageformat": "لم يعُد تطبيق سيجنال Desktop يَعمل على هذا الحاسوب. لاستخدام تطبيق سيجنال Desktop مرّة أخرى، قُم بتحديث إصدار {OS} لحاسوبك."
   },
   "icu:MessageMetadata__edited": {
     "messageformat": "تمَّ التعديل"
@@ -8165,12 +9096,6 @@
   "icu:CallLinkPendingParticipantModal__DenyButtonLabel": {
     "messageformat": "رفض الإدخال"
   },
-  "icu:CallLinkRestrictionsSelect__Option--Off": {
-    "messageformat": "في حالة إيقاف"
-  },
-  "icu:CallLinkRestrictionsSelect__Option--On": {
-    "messageformat": "في حالة تشغيل"
-  },
   "icu:CallLinkAddNameModal__Title": {
     "messageformat": "إضافة اسم المكالمة"
   },
@@ -8218,6 +9143,54 @@
   },
   "icu:SaveMultiDialog__title": {
     "messageformat": "حفظ الملفات المُرفَقة"
+  },
+  "icu:EmbeddedContact__message": {
+    "messageformat": "ابدأ المراسلة"
+  },
+  "icu:ContactDetail__message": {
+    "messageformat": "ابدأ المراسلة"
+  },
+  "icu:ContactDetail__add-to-group": {
+    "messageformat": "إضافة إلى مجموعة"
+  },
+  "icu:ContactDetail__nickname": {
+    "messageformat": "اسم مستعار"
+  },
+  "icu:ContactDetail__note": {
+    "messageformat": "ملاحظات"
+  },
+  "icu:email-v2": {
+    "messageformat": "البريد الإلكتروني"
+  },
+  "icu:home-v2": {
+    "messageformat": "العنوان"
+  },
+  "icu:mobile-v2": {
+    "messageformat": "الهاتف المحمول"
+  },
+  "icu:work-v2": {
+    "messageformat": "العمل"
+  },
+  "icu:phone-v2": {
+    "messageformat": "رقم الهاتف"
+  },
+  "icu:address-v2": {
+    "messageformat": "العنوان"
+  },
+  "icu:Quote__unknown-group": {
+    "messageformat": "مجموعة غير معروفة"
+  },
+  "icu:Quote__original-message-and-group-not-found": {
+    "messageformat": "لم يُعثَر على الرسالة الأصلية والمجموعة"
+  },
+  "icu:MessageContextMenu__reply-privately": {
+    "messageformat": "الردّ في الخاص"
+  },
+  "icu:Toast--PrivateReplyNotSupported": {
+    "messageformat": "يستخدم هذا الشخص إصدارًا من سيجنال لا يدعم الردود المباشرة"
+  },
+  "icu:MessageContextMenu__reply-directly": {
+    "messageformat": "الردّ مباشرة"
   },
   "icu:WhatsNew__modal-title": {
     "messageformat": "ما هو جديد"
@@ -8381,11 +9354,11 @@
   "icu:DonationReceipt__type-value--one-time": {
     "messageformat": "مرّة واحدة"
   },
-  "icu:DonationReceipt__footer-text": {
-    "messageformat": "شكرًا لك على دعم سيجنال. تساعدنا مساهمتكم على دعم مهمة حماية حرية التعبير وتمكين التواصل العالمي الآمن لملايين الأشخاص حول العالم، وذلك من خلال تقنية الخصوصية مفتوحة المصدر. إذا كُنتَ من المقيمين بالولايات المتحدة الأمريكية، يُرجى الاحتفاظ بهذا الإيصال لتقديمه إلى مصلحة الضرائب. مؤسسة تكنولوجيا سيجنال‬ هي منظمة غير ربحية معفاة من الضرائب في الولايات المتحدة. مُعرِّفنا الضريبي هو 4506840-82."
-  },
   "icu:DonationReceipt__footer-text-v2": {
     "messageformat": "شكرًا لك على دعم سيجنال. تساعدنا مساهمتكم على دعم مهمة حماية حرية التعبير وتمكين التواصل العالمي الآمن لملايين الأشخاص حول العالم، وذلك من خلال تقنية الخصوصية مفتوحة المصدر. إذا كُنتَ من المقيمين بالولايات المتحدة الأمريكية، يُرجى الاحتفاظ بهذا الإيصال لتقديمه إلى مصلحة الضرائب. مؤسسة سيجنال‬ للتكنولوجيا هي منظمة غير ربحية معفاة من الضرائب ومُسجَّلة في الولايات المتحدة ضمن البند 501c3 من قانون الإيرادات الداخلية. مُعرِّفنا الضريبي هو 4506840-82. لا يُقدِّم سيجنال أي بضائع أو خدمات مقابل هذه المساهمة."
+  },
+  "icu:MessageCta__Donate": {
+    "messageformat": "تبرَّع الآن"
   },
   "icu:Donations__OfflineTooltip": {
     "messageformat": "أنت غير متصل بالإنترنت. يُرجى الاتصال بالإنترنت لإكمال التبرُّع."
@@ -8585,6 +9558,9 @@
   "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__AccessibilityLabel": {
     "messageformat": "وصف المشكلات"
   },
+  "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__Placeholder": {
+    "messageformat": "صِف مشكلتك"
+  },
   "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__HelpText": {
     "messageformat": "يُرجى مشاركة كافة التفاصيل المتعلقة بالمشكلة. ستظل جميع المعلومات التي تشاركها هنا سرية، وسَتُستخدَم لتحسين مكالمات سيجنال فقط."
   },
@@ -8694,16 +9670,10 @@
     "messageformat": "تعديلات صغيرة، وإصلاح أعطال، وتحسينات للأداء. شكرًا على استخدامك سيجنال!",
     "ignoreUnused": true
   },
-  "icu:WhatsNew__8.18--0": {
-    "messageformat": "يُمكن إنشاء استطلاعات الرأي في الدردشات الفردية أيضًا. قدِّم قائمة مختارة بعناية من الخيارات لصديقك المُتردِّد، أو استرجِع سحر تمرير رسالة إلى المهتمين بك من خلال إنشاء استطلاع رأي بعنوان \"هل أنا أعجبك؟ نعم/لا/ربما\"."
+  "icu:WhatsNew__8.36--0": {
+    "messageformat": "Your top stickers now have a place to remain stuck. Add any sticker pack to your list of favorites so it's easy to stick with the ones you love."
   },
-  "icu:WhatsNew__8.19--0": {
-    "messageformat": "يمكن لمُشرِفي المجموعات الآن إنهاء الدردشات بطريقة طبيعية بفضل خيار \"حلّ المجموعة\" الجديد في إعدادات المجموعة. يؤدي حلّ المجموعة إلى منع أعضاء المجموعة من إرسال الرسائل أو إجراء المكالمات، كما يُؤدي إلى تعطيل إمكانية إرسال الدعوات. يمكنك الآن التأكُّد من بقاء الجميع في سلسلة الدردشة الصحيحة عن طريق إنهاء مجموعة لقاءات الخياطة الخاصة بالسنة الماضية قبل البدء في حياكة مجموعة جديدة."
-  },
-  "icu:WhatsNew__8.20--0": {
-    "messageformat": "تعرَّفوا على ميزة اختفاء المكالمات: المكالمات الفائتة، والصادرة، والواردة التي تتم بعد تثبيت هذا التحديث سَتختفي الآن تلقائيًا في أي دردشة تمَّ تفعيل ميزة اختفاء الرسائل فيها."
-  },
-  "icu:WhatsNew__8.20--1": {
-    "messageformat": "يمكنك الآن إعادة ترتيب حزم المُلصَقات المُثبَّتة حتى لا تظل مُلصَقاتك المفضلة الجديدة في مؤخرة القائمة."
+  "icu:WhatsNew__8.36--0--fix": {
+    "messageformat": "تتمتع مُلصَقاتك المفضلة الآن بمكان تلتصق فيه. أضف أي مُلصَق إلى قائمة مفضلاتك ليسهل عليك التمسك بما تحب."
   }
 }

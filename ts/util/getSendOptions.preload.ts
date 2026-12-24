@@ -1,7 +1,7 @@
 // Copyright 2021 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { ConversationAttributesType } from '../model-types.d.ts';
+import type { ConversationAttributesType } from '../model-types.std.ts';
 import type {
   SendIdentifierData,
   SendMetadataType,
@@ -10,7 +10,7 @@ import type {
 import { getConversationMembers } from './getConversationMembers.dom.ts';
 import { isDirectConversation, isMe } from './whatTypeOfConversation.dom.ts';
 import { senderCertificateService } from '../services/senderCertificate.preload.ts';
-import { shouldSharePhoneNumberWith } from './phoneNumberSharingMode.preload.ts';
+import { shouldSharePhoneNumberWith } from './phoneNumberSharingMode.dom.ts';
 import type { SerializedCertificateType } from '../textsecure/OutgoingMessage.preload.ts';
 import { SenderCertificateMode } from '../textsecure/OutgoingMessage.preload.ts';
 import { ZERO_ACCESS_KEY, SEALED_SENDER } from '../types/SealedSender.std.ts';

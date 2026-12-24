@@ -5,6 +5,7 @@ import type {
   ReactNode,
   RefObject,
   ComponentProps,
+  FocusEvent,
   JSX,
   MouseEvent,
 } from 'react';
@@ -15,10 +16,14 @@ import {
   useCallback,
   useLayoutEffect,
   useMemo,
+  useEffectEvent,
 } from 'react';
 import lodash from 'lodash';
+import { AxoIconButton } from '@signalapp/axo/AxoIconButton';
+import { tw } from '@signalapp/axo/tw';
 import classNames from 'classnames';
 import type { VideoFrameSource } from '@signalapp/ringrtc';
+import { tinykeys } from 'tinykeys';
 import type {
   BatchUserActionPayloadType,
   PendingUserActionPayloadType,
@@ -33,7 +38,6 @@ import { CallingHeader, getCallViewModeIcon } from './CallingHeader.dom.tsx';
 import { CallingPreCallInfo, RingMode } from './CallingPreCallInfo.dom.tsx';
 import { CallingButton, CallingButtonType } from './CallingButton.dom.tsx';
 import { Button, ButtonVariant } from './Button.dom.tsx';
-import { TooltipPlacement } from './Tooltip.dom.tsx';
 import { CallBackgroundBlur } from './CallBackgroundBlur.dom.tsx';
 import type {
   ActiveCallType,
@@ -50,7 +54,7 @@ import {
 } from '../types/Calling.std.ts';
 import { CallMode } from '../types/CallDisposition.std.ts';
 import type { ServiceIdString } from '../types/ServiceId.std.ts';
-import { AvatarColors } from '../types/Colors.std.ts';
+import { AvatarColors } from '../types/Avatar.std.ts';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import {
   CallingButtonToastsContainer,
@@ -70,11 +74,7 @@ import {
   CallingAudioIndicator,
   SPEAKING_LINGER_MS,
 } from './CallingAudioIndicator.dom.tsx';
-import {
-  makeKeyboardShortcutHandler,
-  useActiveCallShortcuts,
-  useKeyboardShortcuts,
-} from '../hooks/useKeyboardShortcuts.dom.tsx';
+import { getControlOrAltKey } from '../hooks/useKeyboardShortcuts.dom.tsx';
 import { useValueAtFixedRate } from '../hooks/useValueAtFixedRate.std.ts';
 import { isReconnecting as callingIsReconnecting } from '../util/callingIsReconnecting.std.ts';
 import { usePreviousDeprecated } from '../hooks/usePrevious.std.ts';
@@ -83,7 +83,7 @@ import {
   PersistentCallingToast,
   useCallingToasts,
 } from './CallingToast.dom.tsx';
-import { handleOutsideClick } from '../util/handleOutsideClick.dom.ts';
+import { Dialog } from 'radix-ui';
 import { Spinner } from './Spinner.dom.tsx';
 import type { SmartReactionPicker } from '../state/smart/ReactionPicker.dom.tsx';
 import {
@@ -112,9 +112,9 @@ import {
   PIP_MINIMUM_LOCAL_VIDEO_HEIGHT_MULTIPLIER,
 } from './CallingPip.dom.tsx';
 import type { PropsType as SmartCallingParticipantMenuProps } from '../state/smart/CallingParticipantMenu.preload.tsx';
-import { Emoji } from '../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
 import { CallingStatusIndicatorHandRaised } from './CallingStatusIndicatorHandRaised.dom.tsx';
-import { AxoSymbol } from '../axo/AxoSymbol.dom.tsx';
+import { AxoSymbol } from '@signalapp/axo/AxoSymbol';
 
 const { isEqual, noop } = lodash;
 
@@ -133,6 +133,7 @@ export type PropsType = {
   i18n: LocalizerType;
   imageDataCache: RefObject<CallingImageDataCache | null>;
   isCallLinkAdmin: boolean;
+  logBookmark?: () => void;
   me: ConversationType;
   openSystemPreferencesAction: () => unknown;
   readonly renderCallingParticipantMenu: (
@@ -157,9 +158,9 @@ export type PropsType = {
   toggleCallLinkPendingParticipantModal: (contactId: string) => void;
   toggleParticipants: () => void;
   togglePip: () => void;
-  toggleScreenRecordingPermissionsDialog: () => unknown;
+  toggleScreenRecordingPermissionsDialog: (open: boolean) => void;
   toggleSelfViewExpanded: () => void;
-  toggleSettings: () => void;
+  toggleSettings: (open: boolean) => void;
   changeCallView: (mode: CallViewMode) => void;
 };
 
@@ -226,6 +227,7 @@ export function CallScreen({
   i18n,
   imageDataCache,
   isCallLinkAdmin,
+  logBookmark,
   me,
   openSystemPreferencesAction,
   renderCallingParticipantMenu,
@@ -269,9 +271,6 @@ export function CallScreen({
     switchFromPresentationView,
   });
 
-  const activeCallShortcuts = useActiveCallShortcuts(hangUpActiveCall);
-  useKeyboardShortcuts(activeCallShortcuts);
-
   const toggleAudio = useCallback(() => {
     setLocalAudio({
       enabled: !hasLocalAudio,
@@ -296,6 +295,21 @@ export function CallScreen({
     hangUpActiveCall('button click');
   }, [hangUpActiveCall]);
 
+  const { showToast: showCallingToast } = useCallingToasts();
+  const handleLogBookmark = useMemo(() => {
+    if (!logBookmark) {
+      return undefined;
+    }
+    return () => {
+      logBookmark();
+      showCallingToast({
+        key: 'log-bookmark',
+        content: 'Marked a problem happening now in logs',
+        autoClose: true,
+      });
+    };
+  }, [logBookmark, showCallingToast]);
+
   const localPreviewRef = useRef<HTMLDivElement | null>(null);
   const lonelyCallPreviewRef = useRef<HTMLDivElement | null>(null);
 
@@ -312,11 +326,10 @@ export function CallScreen({
 
   const reactButtonRef = useRef<null | HTMLDivElement>(null);
   const reactionPickerRef = useRef<null | HTMLDivElement>(null);
-  const reactionPickerContainerRef = useRef<null | HTMLDivElement>(null);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const toggleReactionPicker = useCallback(() => {
     setShowReactionPicker(prevValue => !prevValue);
-  }, []);
+  }, [setShowReactionPicker]);
 
   const [showRaisedHandsList, setShowRaisedHandsList] = useState(false);
   const toggleRaisedHandsList = useCallback(() => {
@@ -332,13 +345,29 @@ export function CallScreen({
     setControlsHover(false);
   }, [setControlsHover]);
 
+  const [controlsKeyboardFocus, setControlsKeyboardFocus] = useState(false);
+  const onControlsFocus = useCallback((event: FocusEvent<HTMLElement>) => {
+    setControlsKeyboardFocus(event.target.matches(':focus-visible'));
+  }, []);
+
+  const onControlsBlur = useCallback((event: FocusEvent<HTMLElement>) => {
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    setControlsKeyboardFocus(false);
+  }, []);
+
   const [showControls, setShowControls] = useState(true);
   useEffect(() => {
     if (
       !showControls ||
       showReactionPicker ||
       stickyControls ||
-      controlsHover
+      controlsHover ||
+      controlsKeyboardFocus
     ) {
       return noop;
     }
@@ -346,7 +375,13 @@ export function CallScreen({
       setShowControls(false);
     }, 5000);
     return clearTimeout.bind(null, timer);
-  }, [showControls, showReactionPicker, stickyControls, controlsHover]);
+  }, [
+    showControls,
+    showReactionPicker,
+    stickyControls,
+    controlsHover,
+    controlsKeyboardFocus,
+  ]);
   useEffect(() => {
     const name = 'CallScreen';
     const callback = async () => {
@@ -377,6 +412,7 @@ export function CallScreen({
   const [showSelfViewControls, setShowSelfViewControls] = useState(false);
   useEffect(() => {
     if (selfViewHover) {
+      // oxlint-disable-next-line react/set-state-in-effect
       setShowSelfViewControls(true);
       return;
     }
@@ -385,29 +421,20 @@ export function CallScreen({
       setShowSelfViewControls(false);
     }, 2000);
     return clearTimeout.bind(null, timer);
-  }, [showSelfViewControls, setShowSelfViewControls, selfViewHover]);
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+    showSelfViewControls,
+    setShowSelfViewControls,
+    selfViewHover,
+  ]);
 
-  useEffect(() => {
-    if (!showReactionPicker) {
-      return noop;
+  // Let the react button toggle the picker instead of Radix closing it first
+  const handleReactionPickerPointerDownOutside = useCallback((event: Event) => {
+    const { target } = event;
+    if (target instanceof Node && reactButtonRef.current?.contains(target)) {
+      event.preventDefault();
     }
-    return handleOutsideClick(
-      target => {
-        if (
-          target instanceof Element &&
-          target.closest('[data-fun-overlay]') != null
-        ) {
-          return true;
-        }
-        setShowReactionPicker(false);
-        return true;
-      },
-      {
-        containerElements: [reactButtonRef, reactionPickerContainerRef],
-        name: 'CallScreen.reactionPicker',
-      }
-    );
-  }, [showReactionPicker]);
+  }, []);
 
   useScreenSharingStoppedToast({ activeCall, i18n });
   useViewModeChangedToast({ activeCall, i18n });
@@ -562,6 +589,7 @@ export function CallScreen({
 
     const existingAspectRatio = localPreviewWidth / localPreviewHeight;
     if (selfViewExpanded) {
+      // oxlint-disable-next-line react/set-state-in-effect
       setLocalPreviewHeight(LOCAL_PREVIEW_HEIGHT_LARGE);
       setLocalPreviewWidth(LOCAL_PREVIEW_HEIGHT_LARGE * existingAspectRatio);
     } else {
@@ -675,11 +703,13 @@ export function CallScreen({
             />
           </div>
         )}
-        <CallingAudioIndicator
-          hasAudio={hasLocalAudio}
-          audioLevel={localAudioLevel}
-          shouldShowSpeaking={isSpeaking}
-        />
+        {!isConnecting && (
+          <CallingAudioIndicator
+            hasAudio={hasLocalAudio}
+            audioLevel={localAudioLevel}
+            shouldShowSpeaking={isSpeaking}
+          />
+        )}
         <div
           className={classNames(
             'CallingButton__Button--self-view',
@@ -702,6 +732,7 @@ export function CallScreen({
             }
             i18n={i18n}
             onClick={handlePreviewClick}
+            tooltipSide="bottom"
           />
         </div>
         {myRaisedHandOrder !== undefined && (
@@ -862,7 +893,7 @@ export function CallScreen({
           {message}
           {buttonOverride || (
             <button
-              className="link CallingRaisedHandsToasts__Link"
+              className="CallingRaisedHandsToasts__Link"
               onClick={() => setShowRaisedHandsList(true)}
               type="button"
             >
@@ -922,21 +953,51 @@ export function CallScreen({
     toggleParticipants,
   ]);
 
-  useKeyboardShortcuts(
-    makeKeyboardShortcutHandler('v', { shift: true }, () => {
-      toggleVideo();
-      setShowControls(true);
-    }),
-    makeKeyboardShortcutHandler('m', { shift: true }, () => {
-      toggleAudio();
-      setShowControls(true);
-    }),
-    makeKeyboardShortcutHandler('h', { shift: true }, () => {
-      toggleRaiseHand();
-      setShowControls(true);
-    }),
-    makeKeyboardShortcutHandler('p', { shift: true }, toggleSelfViewExpanded)
+  const onHangUpActiveCallShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    hangUpActiveCall('Keyboard shortcut');
+  });
+
+  const onToggleVideoShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    toggleVideo();
+    setShowControls(true);
+  });
+
+  const onToggleAudioShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    toggleAudio();
+    setShowControls(true);
+  });
+
+  const onToggleRaiseHandShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    toggleRaiseHand();
+    setShowControls(true);
+  });
+
+  const onToggleSelfViewExpandedShortcut = useEffectEvent(
+    (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleSelfViewExpanded();
+    }
   );
+
+  useEffect(() => {
+    const ControlOrAlt = getControlOrAltKey();
+    return tinykeys(window, {
+      [`${ControlOrAlt}+Shift+E`]: onHangUpActiveCallShortcut,
+      'Shift+V': onToggleVideoShortcut,
+      'Shift+M': onToggleAudioShortcut,
+      'Shift+H': onToggleRaiseHandShortcut,
+      'Shift+P': onToggleSelfViewExpandedShortcut,
+    });
+  }, []);
 
   let remoteParticipantsElement: ReactNode;
   switch (activeCall.callMode) {
@@ -948,7 +1009,7 @@ export function CallScreen({
       remoteParticipantsElement = hasCallStarted ? (
         <>
           <CallBackgroundBlur avatarUrl={conversation.avatarUrl} darken>
-            <div className="module-calling-pip__video--avatar">
+            <div>
               <Avatar
                 avatarPlaceholderGradient={
                   conversation.avatarPlaceholderGradient
@@ -1010,20 +1071,14 @@ export function CallScreen({
   }
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       className={classNames(
         'module-calling__container',
-        `module-ongoing-call__container--${getCallModeClassSuffix(
-          activeCall.callMode
-        )}`,
-        `module-ongoing-call__container--${
-          hasCallStarted ? 'call-started' : 'call-not-started'
-        }`,
+        activeCall.callMode === CallMode.Direct &&
+          'module-ongoing-call__container--direct',
+        !hasCallStarted && 'module-ongoing-call__container--call-not-started',
         { 'module-ongoing-call__container--hide-controls': !showControls },
-        {
-          'module-ongoing-call__container--controls-faded-out':
-            controlsFadedOut,
-        },
         'dark-theme'
       )}
       onFocus={() => {
@@ -1066,17 +1121,45 @@ export function CallScreen({
           openSystemPreferencesAction={openSystemPreferencesAction}
         />
       ) : null}
-      <div className={controlsFadeClass}>
+      <div
+        className={controlsFadeClass}
+        onMouseEnter={onControlsMouseEnter}
+        onMouseLeave={onControlsMouseLeave}
+        onFocus={onControlsFocus}
+        onBlur={onControlsBlur}
+      >
         <CallingHeader
           callViewMode={activeCall.viewMode}
           changeCallView={changeCallView}
           i18n={i18n}
           isGroupCall={isGroupCall}
+          isTooltipDisabled={controlsFadedOut}
           participantCount={participantCount}
           togglePip={togglePip}
           toggleSettings={toggleSettings}
         />
       </div>
+      {handleLogBookmark && (
+        <div
+          className={classNames(
+            controlsFadeClass,
+            tw('absolute inset-s-4 bottom-4', '[&_button]:text-placeholder')
+          )}
+          onMouseEnter={onControlsMouseEnter}
+          onMouseLeave={onControlsMouseLeave}
+          onFocus={onControlsFocus}
+          onBlur={onControlsBlur}
+        >
+          <AxoIconButton.Root
+            variant="implied-secondary"
+            size="sm"
+            symbol="error-circle"
+            label="Mark call problem in logs (internal)"
+            tooltip={{ disabled: controlsFadedOut }}
+            onClick={handleLogBookmark}
+          />
+        </div>
+      )}
       {(isConnecting || isRinging) && (
         <>
           <div className="module-CallingPreCallInfo-spacer" />
@@ -1186,82 +1269,93 @@ export function CallScreen({
             'module-ongoing-call__footer__actions',
             controlsFadeClass
           )}
+          onFocus={onControlsFocus}
+          onBlur={onControlsBlur}
         >
           <div className="CallControls__InfoDisplay">
             <div className="CallControls__CallTitle">{conversation.title}</div>
             <div className="CallControls__Status">{callStatus}</div>
           </div>
 
-          {showReactionPicker && (
-            <div
-              className="CallControls__ReactionPickerContainer"
-              ref={reactionPickerContainerRef}
+          <Dialog.Root
+            open={showReactionPicker}
+            onOpenChange={setShowReactionPicker}
+            modal={false}
+          >
+            {/* No portal: the container is positioned by CallScreen's CSS */}
+            <Dialog.Content
+              asChild
+              aria-describedby={undefined}
+              // ReactionPicker manages its own focus
+              onOpenAutoFocus={event => event.preventDefault()}
+              onCloseAutoFocus={event => event.preventDefault()}
+              onFocusOutside={event => event.preventDefault()}
+              onPointerDownOutside={handleReactionPickerPointerDownOutside}
             >
-              {renderReactionPicker({
-                ref: reactionPickerRef,
-                onClose: () => setShowReactionPicker(false),
-                onPick: emoji => {
-                  setShowReactionPicker(false);
-                  sendGroupCallReaction({
-                    callMode: activeCall.callMode,
-                    conversationId: conversation.id,
-                    value: emoji,
-                  });
-                },
-              })}
-            </div>
-          )}
+              <div className="CallControls__ReactionPickerContainer">
+                <Dialog.Title className={tw('sr-only')}>
+                  {i18n('icu:calling__button--react')}
+                </Dialog.Title>
+                {renderReactionPicker({
+                  ref: reactionPickerRef,
+                  onClose: () => setShowReactionPicker(false),
+                  onPick: emoji => {
+                    setShowReactionPicker(false);
+                    sendGroupCallReaction({
+                      callMode: activeCall.callMode,
+                      conversationId: conversation.id,
+                      value: emoji,
+                    });
+                  },
+                })}
+              </div>
+            </Dialog.Content>
+          </Dialog.Root>
 
           <div className="CallControls__ButtonContainer">
             <CallingButton
               buttonType={videoButtonType}
               i18n={i18n}
+              isTooltipDisabled={controlsFadedOut}
               onMouseEnter={onControlsMouseEnter}
               onMouseLeave={onControlsMouseLeave}
               onClick={toggleVideo}
-              tooltipDirection={TooltipPlacement.Top}
             />
             <CallingButton
               buttonType={audioButtonType}
               i18n={i18n}
+              isTooltipDisabled={controlsFadedOut}
               onMouseEnter={onControlsMouseEnter}
               onMouseLeave={onControlsMouseLeave}
               onClick={toggleAudio}
-              tooltipDirection={TooltipPlacement.Top}
             />
             {raiseHandButtonType && (
               <CallingButton
                 buttonType={raiseHandButtonType}
                 i18n={i18n}
+                isTooltipDisabled={controlsFadedOut}
                 onMouseEnter={onControlsMouseEnter}
                 onMouseLeave={onControlsMouseLeave}
                 onClick={() => toggleRaiseHand()}
-                tooltipDirection={TooltipPlacement.Top}
               />
             )}
             <CallingButton
               buttonType={presentingButtonType}
               i18n={i18n}
+              isTooltipDisabled={controlsFadedOut}
               onMouseEnter={onControlsMouseEnter}
               onMouseLeave={onControlsMouseLeave}
               onClick={togglePresenting}
-              tooltipDirection={TooltipPlacement.Top}
             />
             {reactButtonType && (
-              <div
-                className={classNames('CallControls__ReactButtonContainer', {
-                  'CallControls__ReactButtonContainer--menu-shown':
-                    showReactionPicker,
-                })}
-                ref={reactButtonRef}
-              >
+              <div ref={reactButtonRef}>
                 <CallingButton
                   buttonType={reactButtonType}
                   i18n={i18n}
+                  isTooltipDisabled={controlsFadedOut}
                   onMouseEnter={onControlsMouseEnter}
                   onMouseLeave={onControlsMouseLeave}
                   onClick={toggleReactionPicker}
-                  tooltipDirection={TooltipPlacement.Top}
                 />
               </div>
             )}
@@ -1286,20 +1380,6 @@ export function CallScreen({
       </div>
     </div>
   );
-}
-
-function getCallModeClassSuffix(
-  callMode: CallMode.Direct | CallMode.Group | CallMode.Adhoc
-): string {
-  switch (callMode) {
-    case CallMode.Direct:
-      return 'direct';
-    case CallMode.Group:
-    case CallMode.Adhoc:
-      return 'group';
-    default:
-      throw missingCaseError(callMode);
-  }
 }
 
 function renderDuration(ms: number): string {
@@ -1361,6 +1441,7 @@ function useViewModeChangedToast({
     showToast,
     hideToast,
     i18n,
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
     activeCall,
     viewMode,
     previousViewMode,
@@ -1405,6 +1486,7 @@ function useReactionsToast(props: UseReactionsToastType): void {
   const { showToast } = useCallingToasts();
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect react/no-deriving-state-in-effects
     setPreviousReactions(reactions);
   }, [reactions]);
 

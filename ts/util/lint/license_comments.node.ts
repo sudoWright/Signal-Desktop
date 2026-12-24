@@ -8,12 +8,10 @@ import assert from 'node:assert';
 import * as readline from 'node:readline';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import { promisify, styleText } from 'node:util';
-import * as childProcess from 'node:child_process';
+import { styleText } from 'node:util';
 import pMap from 'p-map';
 import micromatch from 'micromatch';
-
-const exec = promisify(childProcess.exec);
+import spawn from 'nano-spawn';
 
 const rootPath = path.join(__dirname, '..', '..', '..');
 
@@ -21,7 +19,6 @@ const EXTENSIONS_TO_CHECK = new Set([
   '.gitattributes',
   '.gitignore',
   '.nvmrc',
-  '.prettierignore',
   '.sh',
   '.snyk',
   '.yml',
@@ -39,7 +36,9 @@ const FILES_TO_IGNORE = [
   '.github/ISSUE_TEMPLATE/bug_report.md',
   '.github/PULL_REQUEST_TEMPLATE.md',
   '.smartling-source.sh',
+  'packages/mock-server/protos/README.md',
   'packages/mute-state-change/dist/acknowledgments.md',
+  'packages/clonefile/dist/acknowledgments.md',
   'packages/lame/dist/acknowledgments.md',
   'sticker-creator/src/util/protos.d.ts',
   'sticker-creator/src/util/protos.js',
@@ -56,9 +55,7 @@ export function getExtension(file: string): string {
 export async function forEachRelevantFile(
   fn: (_: string) => Promise<unknown>
 ): Promise<void> {
-  const gitFiles = (
-    await exec('git ls-files', { cwd: rootPath, env: {} })
-  ).stdout
+  const gitFiles = (await spawn('git', ['ls-files'], { cwd: rootPath })).stdout
     .split(/\n/g)
     .map(line => line.trim())
     .filter(Boolean)
@@ -113,40 +110,21 @@ export function readFirstLines(
 async function getCommitFileWasAdded(
   file: string
 ): Promise<{ commitYear: number; commitHash: string }> {
-  const logLine = (
-    await new Promise<string>((resolve, reject) => {
-      let result = '';
-      // We use the more verbose `spawn` to avoid command injection, in case the filename
-      //   has strange characters.
-      const gitLog = childProcess.spawn(
-        'git',
-        [
-          // From: https://stackoverflow.com/questions/11533199/how-to-find-the-commit-in-which-a-given-file-was-added
-          'log',
-          '-1', // limit number of lines to return to 1
-          '--diff-filter=A', // select only files that are added (A)
-          '--follow', // continue listing the history of a file beyond renames
-          '--find-renames=40%', // consider a delete/add pair to be a rename if less than 40% of the file has changed (default 50%)
-          '--format=%as %h', // display commit as date YYYY-MM-DD
-          file,
-        ],
-        {
-          cwd: rootPath,
-          env: { PATH: process.env.PATH },
-        }
-      );
-      gitLog.stdout?.on('data', data => {
-        result += data.toString('utf8');
-      });
-      gitLog.on('close', code => {
-        if (code === 0) {
-          resolve(result);
-        } else {
-          reject(new Error(`git log failed with exit code ${code}`));
-        }
-      });
-    })
-  ).trim();
+  const { stdout } = await spawn(
+    'git',
+    [
+      // From: https://stackoverflow.com/questions/11533199/how-to-find-the-commit-in-which-a-given-file-was-added
+      'log',
+      '-1', // limit number of lines to return to 1
+      '--diff-filter=A', // select only files that are added (A)
+      '--follow', // continue listing the history of a file beyond renames
+      '--find-renames=40%', // consider a delete/add pair to be a rename if less than 40% of the file has changed (default 50%)
+      '--format=%as %h', // display commit as date YYYY-MM-DD
+      file,
+    ],
+    { cwd: rootPath }
+  );
+  const logLine = stdout.trim();
 
   const [dateString, commitHash] = logLine.split(' ');
 

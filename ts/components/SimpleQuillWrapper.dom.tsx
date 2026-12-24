@@ -5,6 +5,7 @@ import { createRef, Component, type JSX } from 'react';
 import Quill from '@signalapp/quill-cjs';
 import Emitter from '@signalapp/quill-cjs/core/emitter.js';
 import type { Delta } from '@signalapp/quill-cjs';
+import classNames from 'classnames';
 
 export type Props = {
   className: string;
@@ -65,6 +66,8 @@ export class SimpleQuillWrapper extends Component<Props> {
       placeholder: this.props.placeholder,
       readOnly: this.props.readOnly,
     });
+    // Quill draws the placeholder with CSS, which screen readers don't treat as one
+    this.quill.root.setAttribute('aria-placeholder', this.props.placeholder);
   }
 
   public getQuill(): Quill | undefined {
@@ -73,7 +76,7 @@ export class SimpleQuillWrapper extends Component<Props> {
 
   override render(): JSX.Element {
     return (
-      <div className={`quill ${this.props.className}`}>
+      <div className={classNames('quill', this.props.className)}>
         <div ref={this.quillElement} />
       </div>
     );

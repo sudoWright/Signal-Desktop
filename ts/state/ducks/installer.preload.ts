@@ -1,10 +1,6 @@
 // Copyright 2024 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
-
-import type { ThunkAction } from 'redux-thunk';
 import type { ReadonlyDeep } from 'type-fest';
-
-import type { StateType as RootStateType } from '../reducer.preload.ts';
 import {
   type InstallScreenBackupError,
   InstallScreenBackupStep,
@@ -16,7 +12,7 @@ import * as Errors from '../../types/errors.std.ts';
 import { type Loadable, LoadingState } from '../../util/loadable.std.ts';
 import { isRecord } from '../../util/isRecord.std.ts';
 import { strictAssert } from '../../util/assert.std.ts';
-import * as Registration from '../../util/registration.preload.ts';
+import * as Registration from '../../util/registration.dom.ts';
 import { missingCaseError } from '../../util/missingCaseError.std.ts';
 import { HTTPError } from '../../types/HTTPError.std.ts';
 import {
@@ -30,15 +26,20 @@ import type { BoundActionCreatorsMapObject } from '../../hooks/useBoundActions.s
 import { useBoundActions } from '../../hooks/useBoundActions.std.ts';
 import { createLogger } from '../../logging/log.std.ts';
 import { backupsService } from '../../services/backups/index.preload.ts';
-import OS from '../../util/os/osMain.node.ts';
+import OS from '../../util/os/osPreload.dom.ts';
 import { signalProtocolStore } from '../../SignalProtocolStore.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import {
   isRelinkingToSameAccount,
   isCleanStart,
 } from '../../util/isRelinkingToSameAccount.std.ts';
 import { cancelRegistration } from './standaloneInstaller.preload.ts';
 import type { CancelWorkflowActionType } from './standaloneInstaller.preload.ts';
+import { enableStorageService } from '../../services/storage.preload.ts';
+import { onConversationClosed } from './conversations.preload.ts';
+import { getSelectedConversationId } from '../selectors/nav.std.ts';
+import { drop } from '../../util/drop.std.ts';
+import type { AsyncStateThunk, SyncStateThunk } from '../types.std.ts';
 
 const log = createLogger('installer');
 
@@ -86,7 +87,7 @@ export type InstallerStateType = ReadonlyDeep<
     ))
 >;
 
-export type RetryBackupImportValue = ReadonlyDeep<'retry' | 'cancel'>;
+export type ErrorDialogDecision = ReadonlyDeep<'retry' | 'cancel'>;
 
 export const START_INSTALLER = 'installer/START_INSTALLER';
 const CANCEL_INSTALLER = 'installer/CANCEL_INSTALLER';
@@ -181,18 +182,26 @@ export const useInstallerActions = (): BoundActionCreatorsMapObject<
   typeof actions
 > => useBoundActions(actions);
 
-function startInstaller(): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
+function startInstaller(): AsyncStateThunk<
   InstallerActionType | CancelWorkflowActionType
 > {
   return async (dispatch, getState) => {
     // WeakMap key
     const baton = {} as BatonType;
 
+    // Close the open conversation so group information reloads once linked
+    const selectedConversationId = getSelectedConversationId(getState());
+    if (selectedConversationId != null) {
+      drop(
+        dispatch(
+          onConversationClosed(selectedConversationId, 'force unload requested')
+        )
+      );
+    }
+
     window.IPC.addSetupMenuItems();
     dispatch(cancelRegistration());
+    enableStorageService('ducks/installer: startInstaller');
 
     dispatch({
       type: START_INSTALLER,
@@ -288,15 +297,15 @@ function startInstaller(): ThunkAction<
         if (
           !isCleanStart({
             existingAci: itemStorage.user.getAci(),
-            existingPni: itemStorage.user.getPni(),
-            existingNumber: itemStorage.user.getNumber(),
+            existingPni: itemStorage.user.getOptionalPni(),
+            existingNumber: itemStorage.user.getOptionalNumber(),
             registrationEverDone: Registration.everDone(),
           }) &&
           !isRelinkingToSameAccount({
             newAci: envelope.aci,
             newNumber: envelope.number,
             previousAci: itemStorage.user.getAci(),
-            previousNumber: itemStorage.user.getNumber(),
+            previousNumber: itemStorage.user.getOptionalNumber(),
           })
         ) {
           log.warn(
@@ -317,7 +326,7 @@ function startInstaller(): ThunkAction<
           );
           dispatch({ type: SHOW_DATA_DELETION_CONFIRMATION });
         } else {
-          dispatch(finishInstall(finishInstallOptions));
+          void dispatch(finishInstall(finishInstallOptions));
         }
       } else {
         throw missingCaseError(event);
@@ -334,12 +343,7 @@ type FinishInstallOptionsType = ReadonlyDeep<{
   envelope?: ProvisionEnvelopeType;
 }>;
 
-function continueInstallWithDataDeletion(): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  InstallerActionType
-> {
+function continueInstallWithDataDeletion(): SyncStateThunk<InstallerActionType> {
   return (dispatch, getState) => {
     const state = getState().installer;
     strictAssert(
@@ -355,16 +359,11 @@ function continueInstallWithDataDeletion(): ThunkAction<
 
     pendingFinishInstallByBaton.delete(state.baton);
     log.info('Deleting all data was confirmed; continuing with linking');
-    dispatch(finishInstall(finishInstallOptions));
+    void dispatch(finishInstall(finishInstallOptions));
   };
 }
 
-export function cancelInstall(): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  InstallerActionType
-> {
+export function cancelInstall(): SyncStateThunk<CancelInstallerActionType> {
   return (dispatch, getState) => {
     const state = getState();
     const { installer } = state;
@@ -387,10 +386,7 @@ function finishInstall({
   isLinkAndSync,
   envelope: providedEnvelope,
   deviceName,
-}: FinishInstallOptionsType): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
+}: FinishInstallOptionsType): AsyncStateThunk<
   | SetQRCodeErrorActionType
   | SetErrorActionType
   | ShowLinkInProgressActionType
@@ -492,15 +488,10 @@ function updateBackupImportProgress(
   return { type: UPDATE_BACKUP_IMPORT_PROGRESS, payload };
 }
 
-function retryBackupImport(): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  RetryBackupImportActionType
-> {
+function retryBackupImport(): SyncStateThunk<RetryBackupImportActionType> {
   return dispatch => {
     dispatch({ type: RETRY_BACKUP_IMPORT });
-    backupsService.retryDownload();
+    backupsService.retryBackupImport();
   };
 }
 

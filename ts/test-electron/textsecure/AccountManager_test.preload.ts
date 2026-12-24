@@ -16,7 +16,7 @@ import type {
 import { ServiceIdKind } from '../../types/ServiceId.std.ts';
 import { DAY } from '../../util/durations/index.std.ts';
 import { signalProtocolStore } from '../../SignalProtocolStore.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import {
   generateAci,
   generatePni,
@@ -46,60 +46,14 @@ describe('AccountManager', () => {
       .resolves(ourRegistrationId);
     const { user } = itemStorage;
     sandbox.stub(user, 'getAci').returns(ourAci);
-    sandbox.stub(user, 'getPni').returns(ourPni);
+    sandbox.stub(user, 'getOptionalPni').returns(ourPni);
     sandbox.stub(user, 'getServiceId').returns(ourAci);
     sandbox.stub(user, 'getCheckedAci').returns(ourAci);
-    sandbox.stub(user, 'getCheckedPni').returns(ourPni);
     sandbox.stub(user, 'getCheckedServiceId').returns(ourAci);
   });
 
   afterEach(() => {
     sandbox.restore();
-  });
-
-  describe('encrypted device name', () => {
-    it('roundtrips', async () => {
-      const deviceName = 'v2.5.0 on Ubunto 20.04';
-      const encrypted = accountManager.encryptDeviceName(
-        deviceName,
-        identityKey
-      );
-      if (!encrypted) {
-        throw new Error('failed to encrypt!');
-      }
-      assert.strictEqual(typeof encrypted, 'string');
-      const decrypted = await accountManager.decryptDeviceName(encrypted);
-
-      assert.strictEqual(decrypted, deviceName);
-    });
-
-    it('handles falsey deviceName', () => {
-      const encrypted = accountManager.encryptDeviceName('', identityKey);
-      assert.strictEqual(encrypted, undefined);
-    });
-  });
-
-  describe('encrypted device createdAt', () => {
-    it('roundtrips', async () => {
-      const deviceId = 2;
-      const createdAt = new Date().getTime();
-
-      const encrypted = await accountManager._encryptDeviceCreatedAt(
-        createdAt,
-        deviceId
-      );
-      if (!encrypted) {
-        throw new Error('failed to encrypt!');
-      }
-
-      assert.strictEqual(typeof encrypted, 'string');
-      const decrypted = await accountManager.decryptDeviceCreatedAt(
-        encrypted,
-        deviceId
-      );
-
-      assert.strictEqual(decrypted, createdAt);
-    });
   });
 
   describe('#_cleanSignedPreKeys', () => {
@@ -454,29 +408,25 @@ describe('AccountManager', () => {
       const now = Date.now();
       preKeys = [
         // The latest batch
-        ...range(0, 100).map(
-          (id): PreKeyType => ({
-            id: `${ourAci}:${id}`,
+        ...range(0, 100).map((id): PreKeyType => ({
+          id: `${ourAci}:${id}`,
 
-            createdAt: now - DAY,
-            keyId: 1,
-            ourServiceId: ourAci,
-            privateKey: privKey,
-            publicKey: pubKey,
-          })
-        ),
+          createdAt: now - DAY,
+          keyId: 1,
+          ourServiceId: ourAci,
+          privateKey: privKey,
+          publicKey: pubKey,
+        })),
         // Second-oldest batch, won't be dropped
-        ...range(100, 200).map(
-          (id): PreKeyType => ({
-            id: `${ourAci}:${id}`,
+        ...range(100, 200).map((id): PreKeyType => ({
+          id: `${ourAci}:${id}`,
 
-            createdAt: now - DAY * 40,
-            keyId: 1,
-            ourServiceId: ourAci,
-            privateKey: privKey,
-            publicKey: pubKey,
-          })
-        ),
+          createdAt: now - DAY * 40,
+          keyId: 1,
+          ourServiceId: ourAci,
+          privateKey: privKey,
+          publicKey: pubKey,
+        })),
         // Oldest batch, will be dropped
         {
           id: `${ourAci}:6`,
@@ -581,31 +531,27 @@ describe('AccountManager', () => {
       const now = Date.now();
       kyberPreKeys = [
         // The latest batch
-        ...range(0, 100).map(
-          (id): KyberPreKeyType => ({
-            id: `${ourAci}:${id}`,
+        ...range(0, 100).map((id): KyberPreKeyType => ({
+          id: `${ourAci}:${id}`,
 
-            createdAt: now - DAY,
-            data: getRandomBytes(32),
-            isConfirmed: false,
-            isLastResort: false,
-            keyId: 1,
-            ourServiceId: ourAci,
-          })
-        ),
+          createdAt: now - DAY,
+          data: getRandomBytes(32),
+          isConfirmed: false,
+          isLastResort: false,
+          keyId: 1,
+          ourServiceId: ourAci,
+        })),
         // Second-oldest batch, won't be dropped
-        ...range(100, 200).map(
-          (id): KyberPreKeyType => ({
-            id: `${ourAci}:${id}`,
+        ...range(100, 200).map((id): KyberPreKeyType => ({
+          id: `${ourAci}:${id}`,
 
-            createdAt: now - DAY * 45,
-            data: getRandomBytes(32),
-            isConfirmed: false,
-            isLastResort: false,
-            keyId: 4,
-            ourServiceId: ourAci,
-          })
-        ),
+          createdAt: now - DAY * 45,
+          data: getRandomBytes(32),
+          isConfirmed: false,
+          isLastResort: false,
+          keyId: 4,
+          ourServiceId: ourAci,
+        })),
         // Oldest batch, will be dropped
         {
           id: `${ourAci}:6`,

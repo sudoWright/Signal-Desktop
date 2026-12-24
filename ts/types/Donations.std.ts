@@ -257,12 +257,13 @@ export type HumanDonationAmount = z.infer<typeof humanDonationAmountSchema>;
 // https://docs.stripe.com/currencies#minor-units
 export const stripeDonationAmountSchema = z
   .number()
+  .int()
   .nonnegative()
   .brand('stripeAmount');
 
 export type StripeDonationAmount = z.infer<typeof stripeDonationAmountSchema>;
 
-export const subscriptionConfigurationCurrencyZod = z.object({
+const subscriptionConfigurationCurrencyZod = z.object({
   minimum: humanDonationAmountSchema,
   oneTime: z.record(z.string(), humanDonationAmountSchema.array()),
   supportedPaymentMethods: z.array(z.string()),

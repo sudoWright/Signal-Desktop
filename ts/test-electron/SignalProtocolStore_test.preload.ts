@@ -5,13 +5,14 @@ import lodash from 'lodash';
 import {
   Direction,
   IdentityKeyPair,
+  ProtocolAddress,
   SenderKeyRecord,
   SessionRecord,
   SignedPreKeyRecord,
 } from '@signalapp/libsignal-client';
 import { v4 as generateUuid } from 'uuid';
 
-import { DataReader, DataWriter } from '../sql/Client.preload.ts';
+import { DataReader, DataWriter } from '../sql/Client.dom.ts';
 import { signal } from '../protobuf/compiled.std.js';
 import { sessionStructureToBytes } from '../util/sessionTranslation.node.ts';
 import * as durations from '../util/durations/index.std.ts';
@@ -31,6 +32,7 @@ import {
   GLOBAL_ZONE,
   signalProtocolStore,
 } from '../SignalProtocolStore.preload.ts';
+import { IdentityKeys } from '../LibSignalStores.node.ts';
 import { Address } from '../types/Address.std.ts';
 import { QualifiedAddress } from '../types/QualifiedAddress.std.ts';
 import type {
@@ -38,7 +40,7 @@ import type {
   KeyPairType,
   UnprocessedType,
 } from '../textsecure/Types.d.ts';
-import { itemStorage } from '../textsecure/Storage.preload.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
 import {
   generateAci,
   generatePni,
@@ -81,7 +83,7 @@ describe('SignalProtocolStore', () => {
     attempts: 0,
 
     isEncrypted: true,
-    content: Buffer.from('content'),
+    content: Bytes.fromString('content'),
     timestamp: SentTimestampMs.fromNumber(NOW),
   };
 
@@ -102,7 +104,7 @@ describe('SignalProtocolStore', () => {
         remoteRegistrationId: 243,
 
         rootKey: getPrivateKey(),
-        sessionVersion: 3,
+        sessionVersion: 4,
         senderChain: {
           senderRatchetKey: null,
           senderRatchetKeyPrivate: null,
@@ -113,12 +115,11 @@ describe('SignalProtocolStore', () => {
         receiverChains: null,
         pendingPreKey: null,
         needsRefresh: null,
+        pqRatchetState: getRandomBytes(32),
       };
     }
 
-    return SessionRecord.deserialize(
-      Buffer.from(sessionStructureToBytes(proto))
-    );
+    return SessionRecord.deserialize(sessionStructureToBytes(proto));
   }
 
   function getSenderKeyRecord(): SenderKeyRecord {
@@ -145,7 +146,7 @@ describe('SignalProtocolStore', () => {
     };
 
     return SenderKeyRecord.deserialize(
-      Buffer.from(signal.proto.storage.SenderKeyRecordStructure.encode(proto))
+      signal.proto.storage.SenderKeyRecordStructure.encode(proto)
     );
   }
 
@@ -175,7 +176,7 @@ describe('SignalProtocolStore', () => {
         pubKey: identityKey.publicKey.serialize(),
       },
     });
-    await itemStorage.fetch();
+    await itemStorage.fetch({ DataReader, DataWriter });
 
     window.ConversationController.reset();
     await window.ConversationController.load();
@@ -184,7 +185,7 @@ describe('SignalProtocolStore', () => {
 
   after(async () => {
     await DataWriter.removeAll();
-    await itemStorage.fetch();
+    await itemStorage.fetch({ DataReader, DataWriter });
   });
 
   describe('getLocalRegistrationId', () => {
@@ -625,8 +626,7 @@ describe('SignalProtocolStore', () => {
         await testInvalidAttributes();
       });
       it('rejects invalid timestamp', async () => {
-        // oxlint-disable-next-line typescript/no-explicit-any
-        attributes.timestamp = NaN as any;
+        attributes.timestamp = NaN;
         await testInvalidAttributes();
       });
       it('rejects invalid verified', async () => {
@@ -701,10 +701,11 @@ describe('SignalProtocolStore', () => {
   describe('updateIdentityAfterSync', () => {
     const newIdentity = getPublicKey();
     let keychangeTriggered: number;
+    let unsubscribeKeyChange: () => void;
 
     beforeEach(async () => {
       keychangeTriggered = 0;
-      store.on('keychange', () => {
+      unsubscribeKeyChange = store.onKeyChange(() => {
         keychangeTriggered += 1;
       });
 
@@ -720,7 +721,7 @@ describe('SignalProtocolStore', () => {
     });
 
     afterEach(() => {
-      store.removeAllListeners('keychange');
+      unsubscribeKeyChange();
     });
 
     it('should create an identity and set verified to DEFAULT', async () => {
@@ -798,6 +799,172 @@ describe('SignalProtocolStore', () => {
       assert.strictEqual(identity.verified, store.VerifiedStatus.VERIFIED);
       assert.isTrue(
         constantTimeEqual(identity.publicKey, testKey.publicKey.serialize())
+      );
+    });
+  });
+
+  describe('recordReceivedIdentity', () => {
+    const identifier = new Address(theirAci, 1);
+    let storedKey: Uint8Array<ArrayBuffer>;
+    let keychangeTriggered: number;
+    let unsubscribeKeyChange: () => void;
+
+    async function getIdentity(): Promise<IdentityKeyType> {
+      const identity = await DataReader.getIdentityKeyById(theirAci);
+      if (!identity) {
+        throw new Error('Missing identity!');
+      }
+      return identity;
+    }
+
+    beforeEach(async () => {
+      storedKey = testKey.publicKey.serialize();
+      await DataWriter.createOrUpdateIdentityKey({
+        id: theirAci,
+        publicKey: storedKey,
+        timestamp: Date.now() - 10 * 1000 * 60,
+        verified: store.VerifiedStatus.VERIFIED,
+        firstUse: false,
+        nonblockingApproval: false,
+      });
+      await store.hydrateCaches();
+
+      keychangeTriggered = 0;
+      unsubscribeKeyChange = store.onKeyChange(() => {
+        keychangeTriggered += 1;
+      });
+    });
+
+    afterEach(() => {
+      unsubscribeKeyChange();
+    });
+
+    it('emits one key change for a retired key and keeps the stored key', async () => {
+      const retiredKey = getPublicKey();
+
+      await store.recordReceivedIdentity(identifier, retiredKey);
+      await store.recordReceivedIdentity(identifier, retiredKey);
+
+      assert.strictEqual(keychangeTriggered, 1);
+      const identity = await getIdentity();
+      assert.isTrue(constantTimeEqual(identity.publicKey, storedKey));
+      assert.strictEqual(identity.verified, store.VerifiedStatus.VERIFIED);
+      assert.isDefined(identity.lastReceivedPublicKey);
+      assert.isTrue(
+        constantTimeEqual(identity.lastReceivedPublicKey ?? ZERO, retiredKey)
+      );
+    });
+
+    it('ignores a different key for ourselves', async () => {
+      const oldUuidId = itemStorage.get('uuid_id');
+      await itemStorage.put('uuid_id', `${ourAci}.2`);
+      try {
+        await DataWriter.createOrUpdateIdentityKey({
+          id: ourAci,
+          publicKey: storedKey,
+          timestamp: Date.now() - 10 * 1000 * 60,
+          verified: store.VerifiedStatus.DEFAULT,
+          firstUse: false,
+          nonblockingApproval: false,
+        });
+        await store.hydrateCaches();
+
+        await store.recordReceivedIdentity(
+          new Address(ourAci, 2),
+          getPublicKey()
+        );
+
+        assert.strictEqual(keychangeTriggered, 0);
+        const identity = await DataReader.getIdentityKeyById(ourAci);
+        assert.isUndefined(identity?.lastReceivedPublicKey);
+      } finally {
+        await store.removeIdentityKey(ourAci);
+        if (oldUuidId) {
+          await itemStorage.put('uuid_id', oldUuidId);
+        } else {
+          await itemStorage.remove('uuid_id');
+        }
+      }
+    });
+
+    it('does nothing for the stored key', async () => {
+      await store.recordReceivedIdentity(identifier, storedKey);
+      await store.saveIdentity(identifier, storedKey);
+
+      assert.strictEqual(keychangeTriggered, 0);
+      assert.isUndefined((await getIdentity()).lastReceivedPublicKey);
+    });
+
+    it('emits a key change when saving the stored key after a retired key', async () => {
+      await store.recordReceivedIdentity(identifier, getPublicKey());
+
+      await store.saveIdentity(identifier, storedKey);
+      await store.saveIdentity(identifier, storedKey);
+
+      assert.strictEqual(keychangeTriggered, 2);
+      const identity = await getIdentity();
+      assert.isUndefined(identity.lastReceivedPublicKey);
+      assert.strictEqual(identity.verified, store.VerifiedStatus.VERIFIED);
+    });
+
+    it('emits one key change for a replacement after a retired key and clears the last received key', async () => {
+      const newKey = getPublicKey();
+      await store.recordReceivedIdentity(identifier, getPublicKey());
+
+      await store.saveIdentity(identifier, newKey);
+      await store.recordReceivedIdentity(identifier, newKey);
+
+      assert.strictEqual(keychangeTriggered, 2);
+      const identity = await getIdentity();
+      assert.isTrue(constantTimeEqual(identity.publicKey, newKey));
+      assert.isUndefined(identity.lastReceivedPublicKey);
+    });
+
+    it('clears the last received key when a sync replaces the key', async () => {
+      const newKey = getPublicKey();
+      await store.recordReceivedIdentity(identifier, getPublicKey());
+
+      await store.updateIdentityAfterSync(
+        theirAci,
+        store.VerifiedStatus.DEFAULT,
+        newKey
+      );
+
+      const identity = await getIdentity();
+      assert.isTrue(constantTimeEqual(identity.publicKey, newKey));
+      assert.isUndefined(identity.lastReceivedPublicKey);
+    });
+
+    it('does nothing without a stored identity', async () => {
+      const unknownAci = generateAci();
+
+      await store.recordReceivedIdentity(
+        new Address(unknownAci, 1),
+        getPublicKey()
+      );
+
+      assert.strictEqual(keychangeTriggered, 0);
+      assert.isUndefined(await DataReader.getIdentityKeyById(unknownAci));
+    });
+
+    it('is forwarded from the libsignal IdentityKeyStore', async () => {
+      const retiredKey = IdentityKeyPair.generate().publicKey;
+      const identityKeys = new IdentityKeys({
+        signalProtocolStore: store,
+        ourServiceId: ourAci,
+      });
+
+      await identityKeys.recordReceivedIdentity(
+        ProtocolAddress.new(theirAci, 1),
+        retiredKey
+      );
+
+      assert.strictEqual(keychangeTriggered, 1);
+      assert.isTrue(
+        constantTimeEqual(
+          (await getIdentity()).lastReceivedPublicKey ?? ZERO,
+          retiredKey.serialize()
+        )
       );
     });
   });
@@ -1310,7 +1477,7 @@ describe('SignalProtocolStore', () => {
             ...unprocessedDefaults,
             id: '2-two',
 
-            content: Buffer.from('second'),
+            content: Bytes.fromString('second'),
             receivedAtDate: ReceivedTimestampMs.fromNumber(Date.now() + 2),
           },
           { zone }
@@ -1368,7 +1535,7 @@ describe('SignalProtocolStore', () => {
               ...unprocessedDefaults,
               id: '2-two',
 
-              content: Buffer.from('second'),
+              content: Bytes.fromString('second'),
               receivedAtDate: ReceivedTimestampMs.fromNumber(2),
             },
             { zone }
@@ -1507,7 +1674,7 @@ describe('SignalProtocolStore', () => {
           ...unprocessedDefaults,
           id: '0-dropped',
 
-          content: Buffer.from('old envelope'),
+          content: Bytes.fromString('old envelope'),
           receivedAtCounter: -1,
           receivedAtDate: ReceivedTimestampMs.fromNumber(
             NOW - 2 * durations.MONTH
@@ -1517,7 +1684,7 @@ describe('SignalProtocolStore', () => {
           ...unprocessedDefaults,
           id: '2-two',
 
-          content: Buffer.from('second'),
+          content: Bytes.fromString('second'),
           receivedAtCounter: 1,
           receivedAtDate: ReceivedTimestampMs.fromNumber(NOW + 2),
         }),
@@ -1525,7 +1692,7 @@ describe('SignalProtocolStore', () => {
           ...unprocessedDefaults,
           id: '3-three',
 
-          content: Buffer.from('third'),
+          content: Bytes.fromString('third'),
           receivedAtCounter: 2,
           receivedAtDate: ReceivedTimestampMs.fromNumber(NOW + 3),
         }),
@@ -1533,7 +1700,7 @@ describe('SignalProtocolStore', () => {
           ...unprocessedDefaults,
           id: '1-one',
 
-          content: Buffer.from('first'),
+          content: Bytes.fromString('first'),
           receivedAtCounter: 0,
           receivedAtDate: ReceivedTimestampMs.fromNumber(NOW + 1),
         }),
@@ -1604,7 +1771,7 @@ describe('SignalProtocolStore', () => {
         createdAt,
         data.keyPair.publicKey,
         data.keyPair.privateKey,
-        Buffer.from(data.signature)
+        data.signature
       );
 
       await store.removeOurOldPni(oldPni);

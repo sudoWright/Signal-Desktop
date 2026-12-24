@@ -5,17 +5,17 @@ import { useEscapeHandling } from '../hooks/useEscapeHandling.dom.ts';
 import type {
   HideToastAction,
   ShowToastAction,
-} from '../state/ducks/toast.preload.ts';
+} from '../state/ducks/toast.dom.ts';
 import type { PeakType } from '../types/Audio.dom.tsx';
 import { ErrorDialogAudioRecorderType } from '../types/AudioRecorder.std.ts';
 import type { LocalizerType } from '../types/Util.std.ts';
-import type { AnyToast } from '../types/Toast.dom.tsx';
-import { ToastType } from '../types/Toast.dom.tsx';
+import type { AnyToast } from '../types/Toast.std.ts';
+import { ToastType } from '../types/Toast.std.ts';
 import { DurationInSeconds, SECOND } from '../util/durations/index.std.ts';
-import { tw } from '../axo/tw.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
 import { durationToPlaybackText } from '../util/durationToPlaybackText.std.ts';
 import { RecordingComposer } from './RecordingComposer.dom.tsx';
-import { AxoConfirmDialog } from '../axo/AxoConfirmDialog.dom.tsx';
+import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
 
 export type Props = Readonly<{
   i18n: LocalizerType;
@@ -57,6 +57,7 @@ export function CompositionRecording({
     return () => hideToast(toast);
   }, [showToast, hideToast]);
 
+  // oxlint-disable-next-line react/purity
   const startTime = useRef(Date.now());
   const [duration, setDuration] = useState(0);
   const drift = useRef(0);
@@ -79,7 +80,11 @@ export function CompositionRecording({
     return () => {
       clearTimeout(timeoutId);
     };
-  }, [duration, errorRecording]);
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+    duration,
+    errorRecording,
+  ]);
 
   let confirmationDialog: JSX.Element | undefined;
   if (errorDialogAudioRecorderType === ErrorDialogAudioRecorderType.Timeout) {
@@ -108,7 +113,7 @@ export function CompositionRecording({
         title={null}
         description={i18n('icu:voiceNoteError')}
       >
-        <AxoConfirmDialog.Cancel>{i18n('icu:ok')}</AxoConfirmDialog.Cancel>
+        <AxoConfirmDialog.Ok />
       </AxoConfirmDialog.Root>
     );
   }
@@ -131,7 +136,7 @@ export function CompositionRecording({
           return (
             <b
               key={index}
-              style={{ height: `${value * 100}%` }}
+              style={{ height: `${(value / 255) * 100}%` }}
               className={tw(
                 'rounded-sm bg-(--axo-color-label-placeholder) p-px'
               )}

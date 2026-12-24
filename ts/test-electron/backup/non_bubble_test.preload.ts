@@ -8,7 +8,7 @@ import type { ConversationModel } from '../../models/conversations.preload.ts';
 import { getRandomBytes } from '../../Crypto.node.ts';
 import * as Bytes from '../../Bytes.std.ts';
 import { SignalService as Proto, Backups } from '../../protobuf/index.std.ts';
-import { DataWriter } from '../../sql/Client.preload.ts';
+import { DataWriter } from '../../sql/Client.dom.ts';
 import { APPLICATION_OCTET_STREAM } from '../../types/MIME.std.ts';
 import { PaymentEventKind } from '../../types/Payment.std.ts';
 import { ContactFormType } from '../../types/EmbeddedContact.std.ts';
@@ -23,12 +23,13 @@ import {
   OUR_ACI,
 } from './helpers.preload.ts';
 import { loadAllAndReinitializeRedux } from '../../services/allLoaders.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import {
   generateAci,
   generatePni,
 } from '../../test-helpers/serviceIdUtils.std.ts';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
+import { FakeEmoji } from '../../test-helpers/fakeEmoji.std.ts';
 
 const CONTACT_A = generateAci();
 const GROUP_ID = Bytes.toBase64(getRandomBytes(32));
@@ -401,6 +402,9 @@ describe('backup/non-bubble messages', () => {
         unidentifiedDeliveryReceived: true,
         contact: [
           {
+            aci: undefined,
+            note: undefined,
+            nickname: undefined,
             name: {
               givenName: 'Alice',
               familyName: 'Smith',
@@ -416,7 +420,7 @@ describe('backup/non-bubble messages', () => {
         ],
         reactions: [
           {
-            emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+            emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
             fromId: contactA.id,
             targetTimestamp: 1,
             timestamp: 1,
@@ -444,6 +448,9 @@ describe('backup/non-bubble messages', () => {
           unidentifiedDeliveryReceived: true,
           contact: [
             {
+              aci: undefined,
+              note: undefined,
+              nickname: undefined,
               name: {
                 givenName: '',
                 familyName: undefined,
@@ -469,6 +476,9 @@ describe('backup/non-bubble messages', () => {
           unidentifiedDeliveryReceived: true,
           contact: [
             {
+              aci: undefined,
+              note: undefined,
+              nickname: undefined,
               organization: 'Signal',
             },
           ],
@@ -494,7 +504,7 @@ describe('backup/non-bubble messages', () => {
         unidentifiedDeliveryReceived: true,
         // TODO (DESKTOP-6845): properly handle data FilePointer
         sticker: {
-          emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+          emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
           packId: Bytes.toHex(getRandomBytes(16)),
           stickerId: 1,
           packKey: Bytes.toBase64(getRandomBytes(32)),
@@ -506,7 +516,7 @@ describe('backup/non-bubble messages', () => {
         },
         reactions: [
           {
-            emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+            emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
             fromId: contactA.id,
             targetTimestamp: 1,
             timestamp: 1,
@@ -601,6 +611,73 @@ describe('backup/non-bubble messages', () => {
         },
       },
     ]);
+  });
+
+  it('roundtrips title transition notification with shared name', async () => {
+    await symmetricRoundtripHarness([
+      {
+        conversationId: contactA.id,
+        id: generateGuid(),
+        type: 'title-transition-notification',
+        received_at: 1,
+        sent_at: 1,
+        timestamp: 1,
+        readStatus: ReadStatus.Read,
+        seenStatus: SeenStatus.Seen,
+        sourceServiceId: CONTACT_A,
+        titleTransition: {
+          renderInfo: {
+            type: 'private',
+            sharedGivenName: 'Shared Name',
+          },
+        },
+      },
+    ]);
+  });
+
+  it('combines shared given and family name in title transition notification', async () => {
+    const id = generateGuid();
+    await asymmetricRoundtripHarness(
+      [
+        {
+          conversationId: contactA.id,
+          id,
+          type: 'title-transition-notification',
+          received_at: 1,
+          sent_at: 1,
+          timestamp: 1,
+          readStatus: ReadStatus.Read,
+          seenStatus: SeenStatus.Seen,
+          sourceServiceId: CONTACT_A,
+          titleTransition: {
+            renderInfo: {
+              type: 'private',
+              sharedGivenName: 'Shared',
+              sharedFamilyName: 'Name',
+            },
+          },
+        },
+      ],
+      [
+        {
+          conversationId: contactA.id,
+          id,
+          type: 'title-transition-notification',
+          received_at: 1,
+          sent_at: 1,
+          timestamp: 1,
+          readStatus: ReadStatus.Read,
+          seenStatus: SeenStatus.Seen,
+          sourceServiceId: CONTACT_A,
+          titleTransition: {
+            renderInfo: {
+              type: 'private',
+              sharedGivenName: 'Shared Name',
+            },
+          },
+        },
+      ]
+    );
   });
 
   it('drops title transition notification without username or e164', async () => {

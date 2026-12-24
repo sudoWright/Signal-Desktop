@@ -8,7 +8,7 @@ import type { PropsType } from './AboutContactModal.dom.tsx';
 import { AboutContactModal } from './AboutContactModal.dom.tsx';
 import { type ComponentMeta } from '../../storybook/types.std.ts';
 import { getDefaultConversation } from '../../test-helpers/getDefaultConversation.std.ts';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
 
 const { i18n } = window.SignalContext;
 
@@ -35,12 +35,12 @@ const noMessages = getDefaultConversation({
 });
 const conversationWithAbout = getDefaultConversation({
   acceptedMessageRequest: true,
-  aboutText: '😀 About Me',
+  about: '😀 About Me',
   hasMessages: true,
 });
 const conversationWithSharedGroups = getDefaultConversation({
   acceptedMessageRequest: true,
-  aboutText: 'likes to chat',
+  about: 'likes to chat',
   hasMessages: true,
 });
 const systemContact = getDefaultConversation({
@@ -108,7 +108,7 @@ export function MeWithLabel(args: PropsType): JSX.Element {
     <AboutContactModal
       {...{
         ...args,
-        contactLabelEmoji: Emoji.BEE,
+        contactLabelEmoji: Emoji.assertVariant('🐝'),
         contactLabelString: 'Worker Bee',
         contactNameColor: '270',
       }}
@@ -122,7 +122,7 @@ export function LongLabel(args: PropsType): JSX.Element {
     <AboutContactModal
       {...{
         ...args,
-        contactLabelEmoji: Emoji.BEE,
+        contactLabelEmoji: Emoji.assertVariant('🐝'),
         contactLabelString: '𒐫 𒐫 𒐫 𒐫 𒐫 𒐫 𒐫 𒐫 𒐫 𒐫 𒐫 𒐫 𒐫',
         contactNameColor: '270',
       }}
@@ -136,7 +136,7 @@ export function LongLabelAllEmoji(args: PropsType): JSX.Element {
     <AboutContactModal
       {...{
         ...args,
-        contactLabelEmoji: Emoji.BEE,
+        contactLabelEmoji: Emoji.assertVariant('🐝'),
         contactLabelString: '🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝',
         contactNameColor: '270',
       }}

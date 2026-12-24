@@ -1,26 +1,31 @@
 // Copyright 2022 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { FocusScope } from 'react-aria';
+import { FocusScope } from 'radix-ui/internal';
 import type { UIEvent, JSX, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+} from 'react';
+import { tinykeys } from 'tinykeys';
 import classNames from 'classnames';
 import type { DraftBodyRanges } from '../types/BodyRange.std.ts';
 import type { LocalizerType } from '../types/Util.std.ts';
-import type { ContextMenuOptionType } from './ContextMenu.dom.tsx';
 import type {
   ConversationType,
   SaveAttachmentActionCreatorType,
 } from '../state/ducks/conversations.preload.ts';
-import type { PreferredBadgeSelectorType } from '../state/selectors/badges.preload.ts';
+import type { PreferredBadgeSelectorType } from '../state/selectors/badges.std.ts';
 import type { ReplyStateType, StoryViewType } from '../types/Stories.std.ts';
 import type { StoryDistributionIdString } from '../types/StoryDistributionId.std.ts';
-import type { ShowToastAction } from '../state/ducks/toast.preload.ts';
+import type { ShowToastAction } from '../state/ducks/toast.dom.ts';
 import type { ViewStoryActionCreatorType } from '../state/ducks/stories.preload.ts';
 import { createLogger } from '../logging/log.std.ts';
 import { AnimatedEmojiGalore } from './AnimatedEmojiGalore.dom.tsx';
 import { Avatar, AvatarSize } from './Avatar.dom.tsx';
-import { ContextMenu } from './ContextMenu.dom.tsx';
 import { I18n } from './I18n.dom.tsx';
 import { MessageTimestamp } from './conversation/MessageTimestamp.dom.tsx';
 import { SendStatus } from '../messages/MessageSendState.std.ts';
@@ -35,9 +40,8 @@ import {
   StoryViewTargetType,
 } from '../types/Stories.std.ts';
 import { StoryViewsNRepliesModal } from './StoryViewsNRepliesModal.dom.tsx';
-import { Theme } from '../util/theme.std.ts';
-import { ToastType } from '../types/Toast.dom.tsx';
-import { getAvatarColor } from '../types/Colors.std.ts';
+import { ToastType } from '../types/Toast.std.ts';
+import { getAvatarColor } from '../types/Avatar.std.ts';
 import { getStoryBackground } from '../util/getStoryBackground.std.ts';
 import { getStoryDuration } from '../util/getStoryDuration.dom.ts';
 import { isVideoAttachment } from '../util/Attachment.std.ts';
@@ -52,8 +56,11 @@ import { arrow } from '../util/keyboard.dom.ts';
 import { StoryProgressSegment } from './StoryProgressSegment.dom.tsx';
 import type { FunEmojiSelection } from './fun/panels/FunPanelEmojis.dom.tsx';
 import type { ContactModalStateType } from '../types/globalModals.std.ts';
-import type { Emoji } from '../axo/emoji.std.ts';
-import { AxoConfirmDialog } from '../axo/AxoConfirmDialog.dom.tsx';
+import type { Emoji } from '@signalapp/emoji';
+import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
+import { AxoDropdownMenu } from '@signalapp/axo/AxoDropdownMenu';
+import { AxoIconButton } from '@signalapp/axo/AxoIconButton';
+import { AxoTheme } from '@signalapp/axo/AxoTheme';
 
 const log = createLogger('StoryViewer');
 
@@ -123,7 +130,6 @@ export type PropsType = {
 
 const CAPTION_BUFFER = 20;
 const CAPTION_INITIAL_LENGTH = 200;
-const CAPTION_MAX_LENGTH = 700;
 const MOUSE_IDLE_TIME = 3000;
 
 enum Arrow {
@@ -209,6 +215,7 @@ export function StoryViewer({
   );
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setCurrentViewTarget(viewTarget ?? null);
   }, [viewTarget]);
 
@@ -235,22 +242,32 @@ export function StoryViewer({
   >({});
 
   const caption = useMemo(() => {
-    if (!attachment?.caption) {
+    const value = attachment?.caption;
+
+    if (!value) {
       return;
     }
 
+    if (hasExpandedCaption) {
+      return { text: value, hasReadMore: false };
+    }
+
     return graphemeAndLinkAwareSlice(
-      attachment.caption,
-      hasExpandedCaption ? CAPTION_MAX_LENGTH : CAPTION_INITIAL_LENGTH,
+      value,
+      CAPTION_INITIAL_LENGTH,
       CAPTION_BUFFER
     );
   }, [attachment?.caption, hasExpandedCaption]);
 
   // Reset expansion if messageId changes
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setHasExpandedCaption(false);
     setIsSpoilerExpanded({});
-  }, [messageId]);
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+    messageId,
+  ]);
 
   // messageId is set as a dependency so that we can reset the story duration
   // when a new story is selected in case the same story (and same attachment)
@@ -277,7 +294,11 @@ export function StoryViewer({
     return () => {
       shouldCancel = true;
     };
-  }, [attachment, messageId]);
+  }, [
+    attachment,
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+    messageId,
+  ]);
 
   // This guarantees that we'll have a valid ref to the animation when we need it
   strictAssert(currentIndex != null, "StoryViewer: currentIndex can't be null");
@@ -293,6 +314,7 @@ export function StoryViewer({
         setLongPress(true);
       }, 200);
     } else {
+      // oxlint-disable-next-line react/set-state-in-effect
       setLongPress(false);
     }
     return () => {
@@ -304,12 +326,14 @@ export function StoryViewer({
 
   useEffect(() => {
     if (!isWindowActive) {
+      // oxlint-disable-next-line react/set-state-in-effect
       setPauseStory(true);
     }
   }, [isWindowActive]);
 
   // Reset the stuff that pauses a story when you switch story views
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setConfirmDeleteStory(undefined);
     setHasConfirmHideStory(false);
     setHasExpandedCaption(false);
@@ -317,7 +341,10 @@ export function StoryViewer({
     setIsShowingContextMenu(false);
     setPauseStory(false);
     setStoryDuration(undefined);
-  }, [story.messageId]);
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+    story.messageId,
+  ]);
 
   const alertElement = renderAlert();
 
@@ -354,49 +381,51 @@ export function StoryViewer({
       currentIndex < numStories - 1) ||
     canFreelyNavigateStories;
 
-  const navigateStories = useCallback(
-    (ev: KeyboardEvent) => {
-      // the replies modal can consume arrow keys
-      // we don't want to navigate while someone is typing a reply
-      if (currentViewTarget != null) {
-        return;
-      }
+  function handleNavigatDirectionShortcut(
+    event: KeyboardEvent,
+    canNavigateInDirection: boolean,
+    viewDirection: StoryViewDirectionType
+  ) {
+    if (currentViewTarget != null) {
+      return;
+    }
 
-      if (canNavigateRight && ev.key === arrow('end')) {
-        viewStory({
-          storyId: story.messageId,
-          storyViewMode,
-          viewDirection: StoryViewDirectionType.Next,
-        });
-        ev.preventDefault();
-        ev.stopPropagation();
-      } else if (canNavigateLeft && ev.key === arrow('start')) {
-        viewStory({
-          storyId: story.messageId,
-          storyViewMode,
-          viewDirection: StoryViewDirectionType.Previous,
-        });
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    },
-    [
-      currentViewTarget,
-      canNavigateLeft,
-      canNavigateRight,
-      story.messageId,
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!canNavigateInDirection) {
+      return;
+    }
+
+    viewStory({
+      storyId: story.messageId,
       storyViewMode,
-      viewStory,
-    ]
-  );
+      viewDirection,
+    });
+  }
+
+  const onNavigateNextShortcut = useEffectEvent((event: KeyboardEvent) => {
+    handleNavigatDirectionShortcut(
+      event,
+      canNavigateRight,
+      StoryViewDirectionType.Next
+    );
+  });
+
+  const onNavigatePrevShortcut = useEffectEvent((event: KeyboardEvent) => {
+    handleNavigatDirectionShortcut(
+      event,
+      canNavigateLeft,
+      StoryViewDirectionType.Previous
+    );
+  });
 
   useEffect(() => {
-    document.addEventListener('keydown', navigateStories);
-
-    return () => {
-      document.removeEventListener('keydown', navigateStories);
-    };
-  }, [navigateStories]);
+    return tinykeys(window, {
+      [arrow('start')]: onNavigatePrevShortcut,
+      [arrow('end')]: onNavigateNextShortcut,
+    });
+  }, []);
 
   const groupId = group?.id;
   const isGroupStory = Boolean(groupId);
@@ -481,54 +510,58 @@ export function StoryViewer({
 
   const isSent = Boolean(sendState);
 
-  let contextMenuOptions:
-    | ReadonlyArray<ContextMenuOptionType<unknown>>
-    | undefined;
+  let contextMenuItems: JSX.Element | undefined;
 
   if (isSent) {
     // TODO: DESKTOP-9943
-    contextMenuOptions = [
-      {
-        icon: 'StoryListItem__icon--info',
-        label: i18n('icu:StoryListItem__info'),
-        onClick: () => setCurrentViewTarget(StoryViewTargetType.Details),
-      },
-      {
-        icon: 'StoryListItem__icon--delete',
-        label: i18n('icu:StoryListItem__delete'),
-        onClick: () => setConfirmDeleteStory(story),
-      },
-    ];
+    contextMenuItems = (
+      <>
+        <AxoDropdownMenu.Item
+          symbol="info"
+          onSelect={() => setCurrentViewTarget(StoryViewTargetType.Details)}
+        >
+          {i18n('icu:StoryListItem__info')}
+        </AxoDropdownMenu.Item>
+        <AxoDropdownMenu.Item
+          symbol="trash"
+          onSelect={() => setConfirmDeleteStory(story)}
+        >
+          {i18n('icu:StoryListItem__delete')}
+        </AxoDropdownMenu.Item>
+      </>
+    );
   } else if (!isSignalConversation) {
-    contextMenuOptions = [
-      {
-        icon: 'StoryListItem__icon--info',
-        label: i18n('icu:StoryListItem__info'),
-        onClick: () => setCurrentViewTarget(StoryViewTargetType.Details),
-      },
-      {
-        icon: isHidden
-          ? 'StoryListItem__icon--unhide'
-          : 'StoryListItem__icon--hide',
-        label: isHidden
-          ? i18n('icu:StoryListItem__unhide')
-          : i18n('icu:StoryListItem__hide'),
-        onClick: () => {
-          if (isHidden) {
-            onHideStory(conversationId);
-          } else {
-            setHasConfirmHideStory(true);
-          }
-        },
-      },
-      {
-        icon: 'StoryListItem__icon--chat',
-        label: i18n('icu:StoryListItem__go-to-chat'),
-        onClick: () => {
-          onGoToConversation(conversationId);
-        },
-      },
-    ];
+    contextMenuItems = (
+      <>
+        <AxoDropdownMenu.Item
+          symbol="info"
+          onSelect={() => setCurrentViewTarget(StoryViewTargetType.Details)}
+        >
+          {i18n('icu:StoryListItem__info')}
+        </AxoDropdownMenu.Item>
+        {isHidden ? (
+          <AxoDropdownMenu.Item
+            symbol="check-circle"
+            onSelect={() => onHideStory(conversationId)}
+          >
+            {i18n('icu:StoryListItem__unhide')}
+          </AxoDropdownMenu.Item>
+        ) : (
+          <AxoDropdownMenu.Item
+            symbol="x-circle"
+            onSelect={() => setHasConfirmHideStory(true)}
+          >
+            {i18n('icu:StoryListItem__hide')}
+          </AxoDropdownMenu.Item>
+        )}
+        <AxoDropdownMenu.Item
+          symbol="open"
+          onSelect={() => onGoToConversation(conversationId)}
+        >
+          {i18n('icu:StoryListItem__go-to-chat')}
+        </AxoDropdownMenu.Item>
+      </>
+    );
   }
 
   function doRetryMessageSend() {
@@ -556,14 +589,19 @@ export function StoryViewer({
   // contains should not trigger that behavior.
   const stopPauseBubblingProps = {
     onMouseDown: (event: UIEvent) => event.stopPropagation(),
-    onKeyDown: (event: UIEvent) => event.stopPropagation(),
+    onKeyDown: (event: ReactKeyboardEvent) => {
+      // Let Escape reach useEscapeHandling so it can close the viewer
+      if (event.key !== 'Escape') {
+        event.stopPropagation();
+      }
+    },
   };
 
   return (
-    <FocusScope contain={currentViewTarget == null} autoFocus>
+    // Untrapped while the legacy replies modal (not a Radix layer) is open
+    <FocusScope.Root asChild trapped={currentViewTarget == null} loop>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
-        className="StoryViewer"
         tabIndex={0}
         onMouseDown={event => {
           if (isDescendentEvent(event)) {
@@ -624,7 +662,7 @@ export function StoryViewer({
               isPaused={shouldPauseViewing}
               isMuted={isStoryMuted}
               label={i18n('icu:lightboxImageAlt')}
-              moduleClassName="StoryViewer__story"
+              className="StoryViewer__story"
               queueStoryDownload={queueStoryDownload}
               storyId={messageId}
               onMediaPlaybackStart={onMediaPlaybackStart}
@@ -643,7 +681,6 @@ export function StoryViewer({
             {hasExpandedCaption && (
               <button
                 aria-label={i18n('icu:close-popup')}
-                className="StoryViewer__CAPTION__overlay"
                 onClick={() => setHasExpandedCaption(false)}
                 type="button"
               />
@@ -687,7 +724,11 @@ export function StoryViewer({
 
           <div className="StoryViewer__meta">
             {caption && (
-              <div className="StoryViewer__caption">
+              <div
+                className={classNames('StoryViewer__caption', {
+                  'StoryViewer__caption--expanded': hasExpandedCaption,
+                })}
+              >
                 <MessageBody
                   bodyRanges={bodyRanges}
                   i18n={i18n}
@@ -753,7 +794,7 @@ export function StoryViewer({
                   <MessageTimestamp
                     i18n={i18n}
                     isRelativeTime
-                    module="StoryViewer__meta--timestamp"
+                    className="StoryViewer__meta--timestamp"
                     timestamp={timestamp}
                   />
                   {distributionList && (
@@ -795,15 +836,25 @@ export function StoryViewer({
                   }
                   type="button"
                 />
-                {contextMenuOptions && (
-                  <ContextMenu
-                    aria-label={i18n('icu:MyStories__more')}
-                    i18n={i18n}
-                    menuOptions={contextMenuOptions}
-                    moduleClassName="StoryViewer__more"
-                    onMenuShowingChanged={setIsShowingContextMenu}
-                    theme={Theme.Dark}
-                  />
+                {contextMenuItems && (
+                  <AxoTheme.Override theme="force-dark">
+                    <AxoDropdownMenu.Root
+                      open={isShowingContextMenu}
+                      onOpenChange={setIsShowingContextMenu}
+                    >
+                      <AxoDropdownMenu.Trigger>
+                        <AxoIconButton.Root
+                          variant="implied-secondary"
+                          size="sm"
+                          symbol="more"
+                          label={i18n('icu:MyStories__more')}
+                        />
+                      </AxoDropdownMenu.Trigger>
+                      <AxoDropdownMenu.Content>
+                        {contextMenuItems}
+                      </AxoDropdownMenu.Content>
+                    </AxoDropdownMenu.Root>
+                  </AxoTheme.Override>
                 )}
               </div>
             </div>
@@ -848,10 +899,7 @@ export function StoryViewer({
                 )}
               {sendStatus === ResolvedSendStatus.Sending && (
                 <div className="StoryViewer__sending">
-                  <Spinner
-                    moduleClassName="StoryViewer__sending__spinner"
-                    svgSize="small"
-                  />
+                  <Spinner svgSize="small" />
                   {i18n('icu:StoryViewer__sending')}
                 </div>
               )}
@@ -1016,6 +1064,6 @@ export function StoryViewer({
           </AxoConfirmDialog.Action>
         </AxoConfirmDialog.Root>
       </div>
-    </FocusScope>
+    </FocusScope.Root>
   );
 }

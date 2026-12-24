@@ -14,7 +14,7 @@ import {
   SettingsPage,
   ProfileEditorPage,
 } from '../../types/Nav.std.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 
 export const SmartUsernameOnboardingModal = memo(
   function SmartUsernameOnboardingModal(): JSX.Element {
@@ -26,7 +26,7 @@ export const SmartUsernameOnboardingModal = memo(
     const onNext = useCallback(async () => {
       await itemStorage.put('hasCompletedUsernameOnboarding', true);
       openUsernameReservationModal();
-      changeLocation({
+      void changeLocation({
         tab: NavTab.Settings,
         details: {
           page: SettingsPage.Profile,

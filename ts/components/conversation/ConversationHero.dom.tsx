@@ -15,9 +15,9 @@ import type { GroupV2Membership } from './conversation-details/ConversationDetai
 import { StoryViewModeType } from '../../types/Stories.std.ts';
 import { SafetyTipsModal } from '../SafetyTipsModal.dom.tsx';
 import type { ContactModalStateType } from '../../types/globalModals.std.ts';
-import { type TailwindStyles, tw } from '../../axo/tw.dom.tsx';
-import { AxoSymbol } from '../../axo/AxoSymbol.dom.tsx';
-import { AxoButton } from '../../axo/AxoButton.dom.tsx';
+import { type TailwindStyles, tw } from '@signalapp/axo/tw';
+import { AxoSymbol } from '@signalapp/axo/AxoSymbol';
+import { AxoButton } from '@signalapp/axo/AxoButton';
 
 export type Props = {
   about?: string;
@@ -289,7 +289,9 @@ type TitleProps = {
 };
 
 const Title: FC<TitleProps> = props => {
-  const className = tw('mt-3 text-center text-[20px] leading-6 font-medium');
+  const className = tw(
+    'mt-3 max-w-full text-center text-[20px] leading-6 font-medium wrap-anywhere'
+  );
   const { onClick, title, isMe, isSignalConversation } = props;
   const contactName = (
     <ContactName
@@ -329,8 +331,9 @@ const NameNotVerifiedWarning: FC<{
   return (
     <button
       className={tw(
-        'mt-2 rounded-3xl bg-(--axo-color-legacy-warning-badge)/12 px-2.5 py-1',
-        'type-body-medium font-medium text-(--axo-color-legacy-warning-badge)'
+        'mt-2 rounded-3xl bg-safety-tint px-2.5 py-1',
+        'type-body-medium font-medium text-safety',
+        'active:bg-safety-tint-pressed'
       )}
       type="button"
       onClick={ev => {
@@ -341,10 +344,10 @@ const NameNotVerifiedWarning: FC<{
       {conversationType === 'direct' ? (
         <AxoSymbol.InlineGlyph symbol="person-question" label={null} />
       ) : (
-        // TODO: DESKTOP-10050
-        <AxoSymbol.InlineGlyph symbol="person-question" label={null} />
+        <AxoSymbol.InlineGlyph symbol="group-question" label={null} />
       )}
-      &nbsp; {i18n('icu:ConversationHero--name-not-verified')}
+      &nbsp;
+      {i18n('icu:ConversationHero--name-not-verified')}
     </button>
   );
 };
@@ -376,7 +379,7 @@ const OfficialChatBadge: FC<{
         'type-body-medium font-medium text-(--axo-color-legacy-official-chat-badge-text)'
       )}
     >
-      <AxoSymbol.InlineGlyph symbol="officialbadge" label={null} />
+      <AxoSymbol.InlineGlyph symbol="seal-check" label={null} />
       &nbsp;
       {i18n('icu:ConversationHero--signal-official-chat-title')}
     </div>

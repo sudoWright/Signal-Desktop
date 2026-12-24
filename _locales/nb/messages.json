@@ -2,8 +2,20 @@
   "icu:AxoAlertDialog.Cancel": {
     "messageformat": "Avbryt"
   },
+  "icu:AxoAlertDialog.Ok": {
+    "messageformat": "OK"
+  },
   "icu:AxoButton.Pending": {
-    "messageformat": "Avventer"
+    "messageformat": "Under behandling"
+  },
+  "icu:AxoColorSlider.Hue": {
+    "messageformat": "Fargetone"
+  },
+  "icu:AxoColorSlider.Saturation": {
+    "messageformat": "Fargemetning"
+  },
+  "icu:AxoColorSlider.Lightness": {
+    "messageformat": "Lys"
   },
   "icu:AxoDialog.Back": {
     "messageformat": "Tilbake"
@@ -11,8 +23,44 @@
   "icu:AxoDialog.Close": {
     "messageformat": "Lukk"
   },
+  "icu:AxoLoadingIndicator.Loading": {
+    "messageformat": "Laster inn"
+  },
+  "icu:AxoMediaButton.Play": {
+    "messageformat": "Spill"
+  },
+  "icu:AxoMediaButton.Pause": {
+    "messageformat": "Sett på pause"
+  },
+  "icu:AxoMediaButton.Download": {
+    "messageformat": "Last ned"
+  },
+  "icu:AxoMediaButton.CancelDownload": {
+    "messageformat": "Avbryt nedlastingen"
+  },
+  "icu:AxoOutgoingStatus.Sending": {
+    "messageformat": "Sender"
+  },
+  "icu:AxoOutgoingStatus.Sent": {
+    "messageformat": "Sendt"
+  },
+  "icu:AxoOutgoingStatus.Delivered": {
+    "messageformat": "Levert"
+  },
+  "icu:AxoOutgoingStatus.Read": {
+    "messageformat": "Lest"
+  },
+  "icu:AxoOutgoingStatus.Paused": {
+    "messageformat": "Sending satt på pause"
+  },
+  "icu:AxoOutgoingStatus.Error": {
+    "messageformat": "Sending mislyktes"
+  },
   "icu:AxoPasswordField.Reveal": {
     "messageformat": "Vis passord"
+  },
+  "icu:AxoProgressIndicator.Loading": {
+    "messageformat": "Laster inn"
   },
   "icu:AxoTextField.Clear": {
     "messageformat": "Slett"
@@ -21,7 +69,7 @@
     "messageformat": "{max,number}+"
   },
   "icu:AddUserToAnotherGroupModal__title": {
-    "messageformat": "Legg til i gruppen"
+    "messageformat": "Legg til i en gruppe"
   },
   "icu:AddUserToAnotherGroupModal__confirm-title": {
     "messageformat": "Vil du legge til et nytt medlem?"
@@ -30,13 +78,13 @@
     "messageformat": "Legg til"
   },
   "icu:AddUserToAnotherGroupModal__confirm-message": {
-    "messageformat": "Legg til {contact} i gruppen {group}"
+    "messageformat": "Legg til {contact} i gruppen «{group}»"
   },
   "icu:AddUserToAnotherGroupModal__search-placeholder": {
     "messageformat": "Søk"
   },
   "icu:AddUserToAnotherGroupModal__toast--user-added-to-group": {
-    "messageformat": "{contact} ble lagt til i {group}"
+    "messageformat": "{contact} ble lagt til i «{group}»"
   },
   "icu:AddUserToAnotherGroupModal__toast--adding-user-to-group": {
     "messageformat": "Legger til {contact} …"
@@ -65,6 +113,18 @@
   "icu:Preferences__DonateTitle": {
     "messageformat": "Gi penger til Signal"
   },
+  "icu:LinkedDevicesOnboardingDialog__description": {
+    "messageformat": "<bold>Tilkoblede enheter</bold> gir deg trygg tilgang til Signal-kontoen din og meldingene dine på alle de andre enhetene dine."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--1": {
+    "messageformat": "Du kan koble til en PC, et nettbrett eller en annen telefon."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--2": {
+    "messageformat": "På hovedenheten din kan du styre hva som er koblet til kontoen din, og du kan koble til opptil fem enheter."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--3--2": {
+    "messageformat": "Kontoinnstillinger og Sikre sikkerhetskopier kan kun administreres på hovedenheten."
+  },
   "icu:sentMediaQualityStandard": {
     "messageformat": "Standard"
   },
@@ -72,7 +132,7 @@
     "messageformat": "Høy"
   },
   "icu:softwareAcknowledgments": {
-    "messageformat": "Kildekode henvisninger"
+    "messageformat": "Programvarebekreftelser"
   },
   "icu:privacyPolicy": {
     "messageformat": "Vilkår og personvernerklæring"
@@ -120,7 +180,7 @@
     "messageformat": "Alle meldingene og mediefilene dine slettes fra denne enheten for godt. Ingen data fra mobilen din slettes.\n\nDu kan bruke Signal på denne enheten hvis du kobler den til på nytt. Du har muligheten til å overføre meldingsloggen fra telefonen din."
   },
   "icu:databaseError__startOldVersion": {
-    "messageformat": "Versjonen av databasen passer ikke sammen med denne versjonen av Signal. Sørg for at du bruker den nyeste versjonen av Signal på datamaskinen din."
+    "messageformat": "Versjonen av databasen samsvarer ikke med denne versjonen av Signal. Sørg for at du bruker den nyeste versjonen av Signal på datamaskinen din."
   },
   "icu:databaseError__safeStorageBackendChange": {
     "messageformat": "Ingen tilgang til krypteringsnøkkelen for databasen fordi krypteringsringen til operativsystemet har endret seg fra {previousBackend} til {currentBackend}. Dette skjer hvis skrivebordsmiljøet endres, for eksempel fra GNOME til KDE.\n\nBytt tilbake til det forrige miljøet."
@@ -141,7 +201,7 @@
     "messageformat": "&Fil"
   },
   "icu:mainMenuCreateStickers": {
-    "messageformat": "Opprett/last opp etikettpakke"
+    "messageformat": "Opprett / last opp klistremerkepakke"
   },
   "icu:mainMenuEdit": {
     "messageformat": "&Rediger"
@@ -156,7 +216,7 @@
     "messageformat": "&Hjelp"
   },
   "icu:mainMenuSettings": {
-    "messageformat": "Innstillinger…"
+    "messageformat": "Innstillinger …"
   },
   "icu:appMenuServices": {
     "messageformat": "Tjenester"
@@ -165,10 +225,10 @@
     "messageformat": "Skjul"
   },
   "icu:appMenuHideOthers": {
-    "messageformat": "Gjem Andre"
+    "messageformat": "Skjul andre"
   },
   "icu:appMenuUnhide": {
-    "messageformat": "Vis Alle"
+    "messageformat": "Vis alle"
   },
   "icu:appMenuQuit": {
     "messageformat": "Avslutt Signal"
@@ -195,7 +255,7 @@
     "messageformat": "Slett"
   },
   "icu:editMenuSelectAll": {
-    "messageformat": "Velg Alt"
+    "messageformat": "Velg alt"
   },
   "icu:editMenuStartSpeaking": {
     "messageformat": "Begynn å snakke"
@@ -242,6 +302,12 @@
   "icu:messageContextMenuButton": {
     "messageformat": "Flere funksjoner"
   },
+  "icu:messageContextMenu__sticker--addFavorite": {
+    "messageformat": "Legg til som favoritt"
+  },
+  "icu:messageContextMenu__sticker--removeFavorite": {
+    "messageformat": "Fjern som favoritt"
+  },
   "icu:contextMenuCopyLink": {
     "messageformat": "Kopier lenke"
   },
@@ -263,6 +329,9 @@
   "icu:archivedConversations": {
     "messageformat": "Arkiverte samtaler"
   },
+  "icu:LeftPane__MoreActionsLabel": {
+    "messageformat": "Flere funksjoner"
+  },
   "icu:LeftPane__MoreActionsMenu__AddChatFolder": {
     "messageformat": "Legg til samtalemappe"
   },
@@ -282,7 +351,7 @@
     "messageformat": "Fiks nå"
   },
   "icu:LeftPane--corrupted-username-link--text": {
-    "messageformat": "Noe gikk galt med QR-koden og profillenken din. De er ikke lenger gyldige. Opprett en ny lenke for å dele profilen din med andre."
+    "messageformat": "Noe gikk galt med QR-koden og brukernavnlenken din. De er ikke lenger gyldige. Opprett en ny lenke for å dele profilen din med andre."
   },
   "icu:LeftPane--corrupted-username-link--action-text": {
     "messageformat": "Fiks nå"
@@ -291,13 +360,13 @@
     "messageformat": "Søk etter brukernavn"
   },
   "icu:LeftPane__compose__findByPhoneNumber": {
-    "messageformat": "Søk på telefonnummer"
+    "messageformat": "Søk etter telefonnummer"
   },
   "icu:LeftPaneFindByHelper__title--findByUsername": {
     "messageformat": "Søk etter brukernavn"
   },
   "icu:LeftPaneFindByHelper__title--findByPhoneNumber": {
-    "messageformat": "Søk på telefonnummer"
+    "messageformat": "Søk etter telefonnummer"
   },
   "icu:LeftPaneFindByHelper__placeholder--findByUsername": {
     "messageformat": "Brukernavn"
@@ -306,7 +375,7 @@
     "messageformat": "Telefonnummer"
   },
   "icu:LeftPaneFindByHelper__description--findByUsername": {
-    "messageformat": "Angi brukernavnet etterfulgt av et punktum og tallrekken."
+    "messageformat": "Angi et brukernavn etterfulgt av et punktum og tallrekken."
   },
   "icu:LeftPane__EmptyView--WithSelectedChatFolder": {
     "messageformat": "Ingen samtaler å vise"
@@ -319,9 +388,6 @@
   },
   "icu:LeftPaneChatFolders__ItemLabel--All": {
     "messageformat": "Alle samtaler"
-  },
-  "icu:LeftPaneChatFolders__ItemUnreadBadge__MaxCount": {
-    "messageformat": "{maxCount,number}+"
   },
   "icu:LeftPaneChatFolders__ItemUnreadBadge__AccessibleLabel": {
     "messageformat": "{count, plural, one {{count,number} ulest melding} other {{count,number} uleste meldinger}}"
@@ -363,13 +429,10 @@
     "messageformat": "Skjul faner"
   },
   "icu:NavTabs__ItemIconLabel--HasError": {
-    "messageformat": "En feil har oppstått"
+    "messageformat": "Det har oppstått en feil"
   },
   "icu:NavTabs__ItemIconLabel--UnreadCount": {
-    "messageformat": "{count,number} uleste"
-  },
-  "icu:NavTabs__ItemIconLabel--MarkedUnread": {
-    "messageformat": "Merket som ulest"
+    "messageformat": "{count,number} ulest"
   },
   "icu:NavTabs__ItemLabel--Chats": {
     "messageformat": "Samtaler"
@@ -629,23 +692,20 @@
   "icu:SafetyNumberViewer__KeyTransparency__popup--unavailable__body": {
     "messageformat": "Signal kan ikke bekrefte krypteringen i samtalen automatisk med mindre du har lagt til kontakten via et telefonnummer. Hvis du la til kontakten via et brukernavn eller en gruppe, må du bekrefte ende-til-ende-krypteringen manuelt. Dette gjør du ved å sammenligne tallene på den forrige siden eller skanne koden på enheten til personen du chatter med."
   },
-  "icu:SafetyNumberViewer__KeyTransparency__popup__okay": {
-    "messageformat": "Greit"
-  },
   "icu:SafetyNumberNotReady__body": {
     "messageformat": "Samtalen vil få et eget sikkerhetsnummer når dere begynner å sende meldinger til hverandre."
   },
   "icu:SafetyNumberNotReady__learn-more": {
     "messageformat": "Lær mer"
   },
-  "icu:KeyTransparencyErrorDialog__Title": {
-    "messageformat": "Automatisk kodebekreftelse er ikke tilgjengelig for øyeblikket. Vil du sende inn en feilsøkingslogg?"
+  "icu:KeyTransparencyErrorDialog__Title-v2": {
+    "messageformat": "Automatisk kodebekreftelse er ikke tilgjengelig for øyeblikket. Vil du sende inn en rapport for å hjelpe oss med å bli bedre?"
   },
-  "icu:KeyTransparencyErrorDialog__Description": {
-    "messageformat": "Feilsøkingslogger gjør det lettere for oss å løse problemet. De inneholder ikke opplysninger som kan brukes til å identifisere deg."
+  "icu:KeyTransparencyErrorDialog__Description-v2": {
+    "messageformat": "Deling av feilsøkingslogger gjør det lettere for oss å løse problemet. De inneholder ikke opplysninger som kan brukes til å identifisere deg. Dette er helt frivillig."
   },
-  "icu:KeyTransparencyErrorDialog__ShareDebugLog__Label": {
-    "messageformat": "Del feilsøkingslogg"
+  "icu:KeyTransparencyErrorDialog__ShareDebugLog__Label-v2": {
+    "messageformat": "Inkluder feilsøkingslogg"
   },
   "icu:KeyTransparencyErrorDialog__ShareDebugLog__ViewButton": {
     "messageformat": "Vis"
@@ -653,11 +713,14 @@
   "icu:KeyTransparencyErrorDialog__Submit": {
     "messageformat": "Send inn"
   },
+  "icu:KeyTransparencyErrorDialog__Cancel": {
+    "messageformat": "Nei takk"
+  },
   "icu:KeyTransparencyOnboardingDialog__Title": {
     "messageformat": "Signal bekrefter nå krypteringer automatisk"
   },
-  "icu:KeyTransparencyOnboardingDialog__Description": {
-    "messageformat": "Når du har lagt til en kontakt med telefonnummer, kan Signal automatisk bekrefte om forbindelsen er sikker via noe som kalles «key transparency». Du kan også bekrefte tilkoblingene manuelt med en QR-kode eller ved å sammenligne sikkerhetsnumre."
+  "icu:KeyTransparencyOnboardingDialog__Description-v2": {
+    "messageformat": "<paragraph>Når du har lagt til en kontakt med telefonnummer, kan Signal automatisk bekrefte om tilkoblingen er sikker via noe som kalles «key transparency».</paragraph> <paragraph>Du kan også bekrefte tilkoblingene manuelt med en QR-kode eller ved å sammenligne sikkerhetsnumre.</paragraph>"
   },
   "icu:KeyTransparencyOnboardingDialog__Continue": {
     "messageformat": "Fortsett"
@@ -740,6 +803,18 @@
   "icu:Toast--ChatFolderCreated": {
     "messageformat": "{chatFolderName}-mappe ble lagt til"
   },
+  "icu:Toast--LinkedDeviceAdded": {
+    "messageformat": "Den nye enheten «{name}» ble koblet til"
+  },
+  "icu:Toast--LinkedDeviceRemoved": {
+    "messageformat": "«{name}» ble koblet fra"
+  },
+  "icu:Toast--LinkedDeviceNameUpdated": {
+    "messageformat": "Navnet på enheten ble endret"
+  },
+  "icu:Toast--LinkedDeviceSyncComplete": {
+    "messageformat": "Meldingene ble synkronisert"
+  },
   "icu:cannotSelectPhotosAndVideosAlongWithFiles": {
     "messageformat": "Du kan ikke sende bilder og videoer sammen med filer."
   },
@@ -749,17 +824,14 @@
   "icu:maximumAttachments": {
     "messageformat": "Du kan ikke legge til flere vedlegg i denne meldingen."
   },
-  "icu:fileSizeWarning": {
-    "messageformat": "Den valgte filen overskrider begrensninger for meldingsstørrelse. {limit,number} {units}"
-  },
-  "icu:videoFileSizeWarning": {
-    "messageformat": "Den valgte videofilen overskrider begrensningen for meldingsstørrelse. {limit,number}{units}"
-  },
   "icu:fileTooLargeWarning": {
-    "messageformat": "Can’t send this file because it’s too large. You can send files up to {limit,number}{units}."
+    "messageformat": "Filen er for stor til å sendes. Du kan sende filer som er opptil {limit,number}{units}."
   },
   "icu:videoFileTooLargeWarning": {
-    "messageformat": "Can’t send this video file because it’s too large. You can send video files up to {limit,number}{units}."
+    "messageformat": "Videofilen er for stor til å sendes. Du kan sende videofiler som er opptil {limit,number}{units}."
+  },
+  "icu:videoFileTooLongWarning": {
+    "messageformat": "Videoen kan ikke sendes fordi den er lenger enn {maxDuration}."
   },
   "icu:unableToLoadAttachment": {
     "messageformat": "Kunne ikke laste valgt vedlegg."
@@ -781,6 +853,9 @@
   },
   "icu:checkNetworkConnection": {
     "messageformat": "Kontroller nettverkstilkoblingen."
+  },
+  "icu:clockSkewDetected": {
+    "messageformat": "Datoen på enheten stemmer ikke. Still inn klokken og prøv på nytt. Datoen og tidspunktet på enheten er:"
   },
   "icu:submitDebugLog": {
     "messageformat": "Feilsøkingslogg"
@@ -908,24 +983,6 @@
   "icu:sendMessageToContact": {
     "messageformat": "Send Melding"
   },
-  "icu:home": {
-    "messageformat": "hjem"
-  },
-  "icu:work": {
-    "messageformat": "jobb"
-  },
-  "icu:mobile": {
-    "messageformat": "mobil"
-  },
-  "icu:email": {
-    "messageformat": "e-post"
-  },
-  "icu:phone": {
-    "messageformat": "telefon"
-  },
-  "icu:address": {
-    "messageformat": "adresse"
-  },
   "icu:poBox": {
     "messageformat": "Postboks"
   },
@@ -983,6 +1040,9 @@
   "icu:videoCallingPermissionNeeded": {
     "messageformat": "For å gjøre videosamtaler må du gi Signal desktop tilgang til ditt kamera."
   },
+  "icu:cameraPermissionNeeded": {
+    "messageformat": "Gi Signal Desktop tilgang til kameraet."
+  },
   "icu:allowAccess": {
     "messageformat": "Tillat Tilgang"
   },
@@ -1003,6 +1063,9 @@
   },
   "icu:mute": {
     "messageformat": "Demp"
+  },
+  "icu:muted": {
+    "messageformat": "Dempet"
   },
   "icu:cannotUpdateDetail-v2": {
     "messageformat": "Signal kunne ikke oppdateres. <retryUpdateButton>Prøv på nytt</retryUpdateButton>, eller gå til {url} for å installere oppdateringen manuelt. Etterpå kan du <contactSupportLink>gi Signals brukerstøtte beskjed</contactSupportLink> om problemet."
@@ -1334,9 +1397,6 @@
   "icu:PinMessageDisappearingMessagesWarningDialog__Description": {
     "messageformat": "Tidsbegrensede meldinger løsnes automatisk når de utløper, og forsvinner fra samtalen."
   },
-  "icu:PinMessageDisappearingMessagesWarningDialog__Okay": {
-    "messageformat": "Greit"
-  },
   "icu:PinnedMessagesBar__AccessibilityLabel": {
     "messageformat": "{pinsCount, plural, one {Festet melding} other {Festede meldinger}}"
   },
@@ -1465,6 +1525,9 @@
   },
   "icu:ConversationMerge--learn-more": {
     "messageformat": "Les mer"
+  },
+  "icu:ConversationMerge--explainer-dialog--label": {
+    "messageformat": "Meldingsloggene ble slått sammen"
   },
   "icu:ConversationMerge--explainer-dialog--line-1": {
     "messageformat": "Du fant ut at dette nummeret tilhører {conversationTitle} etter å ha pratet med {obsoleteConversationTitle}. Vedkommendes telefonnummer er privat."
@@ -1622,9 +1685,6 @@
   "icu:Preferences__EmojiSkinToneDefaultSetting__Label": {
     "messageformat": "Emoji-hudtone"
   },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__Title": {
-    "messageformat": "Samtalemapper"
-  },
   "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Title": {
     "messageformat": "Legg til en samtalemappe"
   },
@@ -1636,12 +1696,6 @@
   },
   "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Description--WithChatFolders": {
     "messageformat": "{chatFoldersCount, plural, one {{chatFoldersCount,number} mappe} other {{chatFoldersCount,number} mapper}}"
-  },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Button": {
-    "messageformat": "Konfigurer"
-  },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Button--WithChatFolders": {
-    "messageformat": "Administrer"
   },
   "icu:Preferences__ChatsPage__ChatFoldersSection__ChatFolderItem__ContextMenu__EditFolder": {
     "messageformat": "Rediger mappe"
@@ -1736,6 +1790,9 @@
   "icu:Preferences__EditChatFolderPage__SelectChatsDialog__Search__Placeholder": {
     "messageformat": "Søk"
   },
+  "icu:Preferences__EditChatFolderPage__SelectChatsDialog__NoChats": {
+    "messageformat": "Ingen samtaler"
+  },
   "icu:Preferences__EditChatFolderPage__SelectChatsDialog__ChatTypesSection__Title": {
     "messageformat": "Samtaletyper"
   },
@@ -1798,6 +1855,15 @@
   },
   "icu:Preferences__EditChatFolderPage__CancelButton": {
     "messageformat": "Avbryt"
+  },
+  "icu:Preferences__PrivacyPage__SealedSender": {
+    "messageformat": "Forseglet avsender"
+  },
+  "icu:Preferences__PrivacyPage__AllowFromAnyone__Label": {
+    "messageformat": "Tillat fra alle"
+  },
+  "icu:Preferences__PrivacyPage__AllowFromAnyone__Description": {
+    "messageformat": "Slå på forseglet avsender for innkommende meldinger fra ikke-kontakter og folk du ikke har delt profilen din med. <learnMoreLink>Les mer</learnMoreLink>."
   },
   "icu:Preferences__PrivacyPage__ShowStatusIcon__Label": {
     "messageformat": "Vis statusikon"
@@ -2228,6 +2294,24 @@
   "icu:deleteAccountDialogBody": {
     "messageformat": "Dette sletter kontoinformasjonen din, profilen din og alle meldingene dine. Du fjernes også fra alle Signal-grupper. Appen lukkes når prosessen er fullført."
   },
+  "icu:DeleteAccountConfirmDialog--Title": {
+    "messageformat": "Slett kontoen"
+  },
+  "icu:DeleteAccountConfirmDialog--Description": {
+    "messageformat": "Dette sletter kontoinformasjonen din, profilen din og alle meldingene dine. Du fjernes også fra alle Signal-grupper."
+  },
+  "icu:DeleteAccountConfirmDialog--ConfirmNumber": {
+    "messageformat": "Bekreft telefonnummeret ditt"
+  },
+  "icu:DeleteAccountConfirmDialog--CountryCodePlaceholder": {
+    "messageformat": "Landskode"
+  },
+  "icu:DeleteAccountConfirmDialog--NumberPlaceholder": {
+    "messageformat": "Telefonnummer"
+  },
+  "icu:DeleteAccountConfirmDialog--DeleteButton": {
+    "messageformat": "Slett"
+  },
   "icu:deleteOldIndexedDBData": {
     "messageformat": "Du har foreldede data fra en tidligere installasjon av Signal Desktop. Hvis du velger å fortsette, blir den slettet, og du vil starte med blank konfigurasjon."
   },
@@ -2254,6 +2338,24 @@
   },
   "icu:notificationPollVoteMessage": {
     "messageformat": "{sender} stemte i avstemningen «{pollQuestion}»"
+  },
+  "icu:notification--YouLinkedDevice--title": {
+    "messageformat": "You linked a new device"
+  },
+  "icu:notification--YouLinkedDevice--body": {
+    "messageformat": "A new device was linked to your account at {time}. Click to view."
+  },
+  "icu:megaphone--YouLinkedDevice--body": {
+    "messageformat": "A new device was linked to your account at {time}"
+  },
+  "icu:notification--YouLinkedDevice--view-button": {
+    "messageformat": "View device"
+  },
+  "icu:notification--YouLinkedDevice--DeviceMissingDialog--title": {
+    "messageformat": "Device unlinked"
+  },
+  "icu:notification--YouLinkedDevice--DeviceMissingDialog--description": {
+    "messageformat": "The device that was linked on {day} at {time} is no longer linked."
   },
   "icu:sendFailed": {
     "messageformat": "Sending feilet"
@@ -2381,9 +2483,6 @@
   "icu:callRingtoneNotificationDescription": {
     "messageformat": "Spill ringelyder"
   },
-  "icu:callSystemNotificationDescription": {
-    "messageformat": "Vis varsler om anrop"
-  },
   "icu:incomingCallNotificationDescription": {
     "messageformat": "Aktiver innkommende anrop"
   },
@@ -2395,9 +2494,6 @@
   },
   "icu:SafetyNumberModal__title": {
     "messageformat": "Bekreft sikkerhetsnummer"
-  },
-  "icu:safetyNumberChanged": {
-    "messageformat": "Sikkerhetsnummer er endret"
   },
   "icu:safetyNumberChanges": {
     "messageformat": "Endringer av sikkerhetsnummer"
@@ -2419,6 +2515,9 @@
   },
   "icu:ConversationDetails__GroupTerminatedBanner": {
     "messageformat": "Gruppen er stengt"
+  },
+  "icu:ConversationDetails__NoLongerMemberBanner": {
+    "messageformat": "Du er ikke medlem av denne gruppen lenger"
   },
   "icu:SafetyNumberNotification__viewSafetyNumber": {
     "messageformat": "Vis sikkerhetsnummer"
@@ -2813,6 +2912,15 @@
   "icu:stickers--StickerManager--ReceivedPacksDescription": {
     "messageformat": "Når du får tilsendt et klistremerke, dukker klistremerkepakken opp her."
   },
+  "icu:stickers--StickerManager--HiddenPacks": {
+    "messageformat": "Skjulte klistremerkepakker"
+  },
+  "icu:stickers--StickerManager--ShowHiddenPacks": {
+    "messageformat": "Vis skjulte klistremerkepakker"
+  },
+  "icu:stickers--StickerManager--HideHiddenPacks": {
+    "messageformat": "Skjul skjulte klistremerkepakker"
+  },
   "icu:stickers--StickerManager--Install": {
     "messageformat": "Installer"
   },
@@ -2825,17 +2933,44 @@
   "icu:stickers--StickerManager--UninstallWarning": {
     "messageformat": "Du vil kanskje ikke kunne installere denne klistremerkepakken på nytt hvis du ikke lenger har kildemeldingen."
   },
+  "icu:stickers--StickerManager--UninstallWarning--Title": {
+    "messageformat": "Vil du fjerne klistremerkepakken?"
+  },
+  "icu:stickers--StickerManager--UninstallWarning--Body": {
+    "messageformat": "Klistremerkepakken fjernes. Du kan legge den til igjen via en lenke eller en melding med et klistremerke."
+  },
+  "icu:stickers--StickerManager--UninstallWarning--Remove": {
+    "messageformat": "Fjern"
+  },
   "icu:stickers--StickerManagerHeader--All": {
     "messageformat": "Alle"
   },
   "icu:stickers--StickerManagerHeader--MyStickers": {
     "messageformat": "Mine klistremerker"
   },
+  "icu:stickers--StickerManagerHidePackDialog--Title": {
+    "messageformat": "Vil du skjule klistremerkepakken?"
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Body": {
+    "messageformat": "Klistremerkepakken fjernes. Du kan legge den til igjen via en lenke eller en melding med et klistremerke."
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Body-2": {
+    "messageformat": "Klistremerkepakken skjules fra pakkene dine."
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Hide": {
+    "messageformat": "Skjul"
+  },
   "icu:stickers--StickerManagerPackContextMenu--Add": {
     "messageformat": "Legg til"
   },
   "icu:stickers--StickerManagerPackContextMenu--Remove": {
     "messageformat": "Fjern"
+  },
+  "icu:stickers--StickerManagerPackContextMenu--Hide": {
+    "messageformat": "Skjul"
+  },
+  "icu:stickers--StickerManagerPackContextMenu--Unhide": {
+    "messageformat": "Vis"
   },
   "icu:stickers--StickerManagerPackDragHandle--Label": {
     "messageformat": "Dra for å endre rekkefølgen på klistremerkepakkene"
@@ -2873,8 +3008,41 @@
   "icu:stickers--StickerPreview--StickerNoEmojiAriaLabel": {
     "messageformat": "Klistremerke uten emoji"
   },
+  "icu:stickers--StickerPreview--SeeStickerDetails": {
+    "messageformat": "Se klistremerkeinfo"
+  },
+  "icu:stickers--StickerPreview--StickerDetailsTitle": {
+    "messageformat": "Klistremerkeinfo"
+  },
+  "icu:stickers--StickerPreview--AddFavorite": {
+    "messageformat": "Legg til som favoritt"
+  },
+  "icu:stickers--StickerPreview--RemoveFavorite": {
+    "messageformat": "Fjern som favoritt"
+  },
   "icu:stickers--StickerPackLinkPreviewDescription": {
     "messageformat": "Klistremerkepakke fra {author}"
+  },
+  "icu:stickers--Toast--StickerFavoriteAdded": {
+    "messageformat": "Klistremerket ble lagt til som favoritt"
+  },
+  "icu:stickers--Toast--StickerFavoriteRemoved": {
+    "messageformat": "Klistremerket ble fjernet som favoritt"
+  },
+  "icu:stickers--Toast--StickerFavoritesHint": {
+    "messageformat": "Høyreklikk på et klistremerke for å legge det til som favoritt"
+  },
+  "icu:stickers--Toast--StickerFavoritesTooMany": {
+    "messageformat": "{count, plural, one {Du kan kun legge til {count,number} klistremerke som favoritt} other {Du kan kun legge til {count,number} klistremerker som favoritt}}"
+  },
+  "icu:stickers--Toast--StickerPackHidden": {
+    "messageformat": "Klistremerkepakken er skjult"
+  },
+  "icu:stickers--Toast--StickerPackHidden--Undo": {
+    "messageformat": "Angre"
+  },
+  "icu:stickers--Toast--StickerPackUnhidden": {
+    "messageformat": "Klistremerkepakken er nå synlig"
   },
   "icu:stickers--ViewPack": {
     "messageformat": "Vis pakke"
@@ -2984,6 +3152,9 @@
   "icu:FunPanelSticker__SubNavLabel": {
     "messageformat": "Klistremerkepakker"
   },
+  "icu:FunPanelStickers__SubNavCategoryLabel--Favorites": {
+    "messageformat": "Favoritter"
+  },
   "icu:FunPanelStickers__SubNavCategoryLabel--Recents": {
     "messageformat": "Nylig brukt"
   },
@@ -2996,11 +3167,20 @@
   "icu:FunPanelStickers__SectionTitle--Recents": {
     "messageformat": "Nylig brukt"
   },
+  "icu:FunPanelStickers__SectionTitle--Favorites": {
+    "messageformat": "Favoritter"
+  },
   "icu:FunPanelStickers__SectionTitle--Featured": {
     "messageformat": "Utvalgte"
   },
   "icu:FunPanelStickers__SearchResults__EmptyHeading": {
     "messageformat": "Ingen klistremerker funnet"
+  },
+  "icu:FunPanelStickers__StickerContextMenu--AddFavorite": {
+    "messageformat": "Legg til som favoritt"
+  },
+  "icu:FunPanelStickers__StickerContextMenu--RemoveFavorite": {
+    "messageformat": "Fjern som favoritt"
   },
   "icu:FunPanelStickers__LightboxDialog__Label": {
     "messageformat": "Forhåndsvisning av klistremerke"
@@ -3059,9 +3239,6 @@
   "icu:FunPanelGifs__GiphyAttribution__AccessibilityLabel": {
     "messageformat": "Drevet av GIPHY"
   },
-  "icu:FunSearch__ClearButtonLabel": {
-    "messageformat": "Fjern søk"
-  },
   "icu:FunSkinTones__List": {
     "messageformat": "Hudtone"
   },
@@ -3091,18 +3268,6 @@
   },
   "icu:FunButton__Label--StickerPicker": {
     "messageformat": "Legg til et klistremerke"
-  },
-  "icu:FunPicker__Label--StickerReply": {
-    "messageformat": "Svar"
-  },
-  "icu:FunPicker__Label--SendStickerReply": {
-    "messageformat": "Send"
-  },
-  "icu:FunPicker__Label--CancelStickerReply": {
-    "messageformat": "Avbryt"
-  },
-  "icu:FunPicker__Label--Sticker": {
-    "messageformat": "Klistremerke"
   },
   "icu:confirmation-dialog--Cancel": {
     "messageformat": "Avbryt"
@@ -3338,6 +3503,9 @@
   "icu:FormatMenu--guide--spoiler": {
     "messageformat": "Spoiler"
   },
+  "icu:FormatMenu__ToolbarLabel": {
+    "messageformat": "Tekstformatering"
+  },
   "icu:Keyboard--scroll-to-top": {
     "messageformat": "Skroll til toppen av listen"
   },
@@ -3418,6 +3586,9 @@
   },
   "icu:ReactionsViewer--all": {
     "messageformat": "Alle"
+  },
+  "icu:ReactionViewer__Label": {
+    "messageformat": "Reaksjoner"
   },
   "icu:SafetyTipsModal__Title-v2": {
     "messageformat": "Sikkerhetstips"
@@ -3509,6 +3680,9 @@
   "icu:MessageRequests--unblock-group-confirm-body": {
     "messageformat": "Gruppemedlemmer kan legge deg til denne gruppen igjen."
   },
+  "icu:MessageRequests--unblock-signal-confirm-body": {
+    "messageformat": "Du vil få oppdateringer fra Signal."
+  },
   "icu:MessageRequests--block-and-report-spam-success-toast": {
     "messageformat": "Rapportert som søppelpost og blokkért."
   },
@@ -3523,6 +3697,9 @@
   },
   "icu:MessageRequests--block-group-confirm-body": {
     "messageformat": "Du vil ikke lengre motta meldinger eller oppdateringer fra denne gruppen, og medlemmer vil ikke være i stand til å legge deg til i gruppen igjen."
+  },
+  "icu:MessageRequests--block-signal-confirm-body": {
+    "messageformat": "Du vil ikke få flere oppdateringer fra Signal."
   },
   "icu:MessageRequests--reportAndMaybeBlock": {
     "messageformat": "Rapporter …"
@@ -3848,8 +4025,8 @@
   "icu:CallControls__MenuItemRaiseHand--lower": {
     "messageformat": "Ta ned hånden"
   },
-  "icu:callingDeviceSelection__settings": {
-    "messageformat": "Innstillinger"
+  "icu:callingDeviceSelection__settings-v2": {
+    "messageformat": "Samtaleinnstillinger"
   },
   "icu:calling__participants--pluralized": {
     "messageformat": "{people, plural, one {{people,number} i samtalen} other {{people,number} i samtalen}}"
@@ -3878,38 +4055,29 @@
   "icu:calling__pip--off": {
     "messageformat": "Fullskjerm samtale"
   },
+  "icu:CallingPip__RegionLabel": {
+    "messageformat": "Samtale med {conversationTitle}"
+  },
   "icu:calling__preview--maximize": {
     "messageformat": "Se forhåndsvisning i fullskjerm"
   },
   "icu:calling__preview--minimize": {
     "messageformat": "Lukk forhåndsvisning"
   },
-  "icu:calling__change-view": {
-    "messageformat": "Bytt visning"
-  },
-  "icu:calling__view_mode--paginated": {
-    "messageformat": "Rutenett"
-  },
-  "icu:calling__view_mode--overflow": {
-    "messageformat": "Sidestolpe"
-  },
-  "icu:calling__view_mode--speaker": {
-    "messageformat": "Den som snakker"
-  },
   "icu:calling__view_mode--updated": {
     "messageformat": "Visning oppdatert"
   },
   "icu:calling__change-layout": {
-    "messageformat": "Change layout"
+    "messageformat": "Bytt visning"
   },
   "icu:calling__layout--paginated": {
-    "messageformat": "Grid"
+    "messageformat": "Rutenett"
   },
   "icu:calling__layout--overflow": {
-    "messageformat": "Sidebar"
+    "messageformat": "Sidestolpe"
   },
   "icu:calling__layout--speaker": {
-    "messageformat": "Speaker"
+    "messageformat": "Personen som snakker"
   },
   "icu:calling__SelectPresentingSourcesModal--title": {
     "messageformat": "Del skjermen din"
@@ -3965,8 +4133,14 @@
   "icu:callingDeviceSelection__select--no-device": {
     "messageformat": "Ingen enheter tilgjengelig"
   },
-  "icu:callingDeviceSelection__select--default": {
-    "messageformat": "Forvalgt"
+  "icu:callingDeviceSelection__select--default-nonwin": {
+    "messageformat": "Standard: {deviceName}"
+  },
+  "icu:callingDeviceSelection__select--default_console": {
+    "messageformat": "Standard: {deviceName}"
+  },
+  "icu:callingDeviceSelection__select--default_communications": {
+    "messageformat": "Standard kommunikasjonsenhet: {deviceName}"
   },
   "icu:muteNotificationsTitle": {
     "messageformat": "Ikke vis varsler"
@@ -3974,23 +4148,47 @@
   "icu:notMuted": {
     "messageformat": "Ikke dempet"
   },
-  "icu:muteHour": {
-    "messageformat": "Demp i én time"
-  },
-  "icu:muteEightHours": {
-    "messageformat": "Demp i åtte timer"
-  },
-  "icu:muteDay": {
-    "messageformat": "Demp i én dag"
-  },
-  "icu:muteWeek": {
-    "messageformat": "Demp i én uke"
-  },
-  "icu:muteAlways": {
-    "messageformat": "Demp for alltid"
-  },
   "icu:unmute": {
     "messageformat": "Vis varsler"
+  },
+  "icu:MuteMenu__label": {
+    "messageformat": "Demp samtalen i …"
+  },
+  "icu:MuteMenu__hour": {
+    "messageformat": "1 time"
+  },
+  "icu:MuteMenu__eightHours": {
+    "messageformat": "8 timer"
+  },
+  "icu:MuteMenu__day": {
+    "messageformat": "1 dag"
+  },
+  "icu:MuteMenu__week": {
+    "messageformat": "1 uke"
+  },
+  "icu:MuteMenu__until": {
+    "messageformat": "Frem til …"
+  },
+  "icu:MuteMenu__always": {
+    "messageformat": "For alltid"
+  },
+  "icu:DatePicker__popupTitle": {
+    "messageformat": "Velg en dato"
+  },
+  "icu:TimePicker__popupTitle": {
+    "messageformat": "Velg et klokkeslett"
+  },
+  "icu:MuteUntilDialog__title": {
+    "messageformat": "Deaktiver varsler for samtalen frem til …"
+  },
+  "icu:MuteUntilDialog__dateLabel": {
+    "messageformat": "Dato"
+  },
+  "icu:MuteUntilDialog__timeLabel": {
+    "messageformat": "Klokkeslett"
+  },
+  "icu:MuteUntilDialog__timeZoneNote": {
+    "messageformat": "Alle tider i {timeZone}"
   },
   "icu:muteExpirationLabelAlways": {
     "messageformat": "Dempet for alltid"
@@ -4012,9 +4210,6 @@
   },
   "icu:DebugLogErrorModal__SubmitDebugLog__Cancel": {
     "messageformat": "Nei takk"
-  },
-  "icu:Confirmation--confirm": {
-    "messageformat": "Greit"
   },
   "icu:MessageMaxEditsModal__Title": {
     "messageformat": "Meldingen kan ikke redigeres"
@@ -4304,17 +4499,26 @@
   "icu:GroupV2--member-remove--other--other": {
     "messageformat": "{adminName} fjernet {memberName}."
   },
+  "icu:GroupV2--member-super-remove--other--other": {
+    "messageformat": "{adminName} fjernet {memberName} og slettet gruppemeldingene fra enheten hens."
+  },
   "icu:GroupV2--member-remove--other--self": {
     "messageformat": "{memberName} forlot gruppen"
   },
   "icu:GroupV2--member-remove--other--you": {
     "messageformat": "Du fjernet {memberName}."
   },
+  "icu:GroupV2--member-remove-super--other--you": {
+    "messageformat": "Du fjernet {memberName} og slettet gruppemeldingene fra enheten hens."
+  },
   "icu:GroupV2--member-remove--other--unknown": {
     "messageformat": "Et medlem fjernet {memberName}."
   },
   "icu:GroupV2--member-remove--you--other": {
     "messageformat": "{adminName} fjernet deg."
+  },
+  "icu:GroupV2--member-remove-super--you--other": {
+    "messageformat": "{adminName} fjernet deg og slettet gruppemeldingene fra enheten din."
   },
   "icu:GroupV2--member-remove--you--you": {
     "messageformat": "Du forlot gruppen."
@@ -4553,8 +4757,14 @@
   "icu:GroupV2--terminated--you": {
     "messageformat": "Du stengte gruppen"
   },
+  "icu:GroupV2--terminated-super--you": {
+    "messageformat": "Du stengte gruppen og slettet gruppemeldingene."
+  },
   "icu:GroupV2--terminated--other": {
     "messageformat": "{memberName} stengte gruppen"
+  },
+  "icu:GroupV2--terminated-super--other": {
+    "messageformat": "{memberName} stengte gruppen og slettet gruppemeldingene."
   },
   "icu:GroupV2--terminated--unknown": {
     "messageformat": "Gruppen er stengt"
@@ -4568,23 +4778,14 @@
   "icu:GroupV1--Migration--learn-more": {
     "messageformat": "Les mer"
   },
-  "icu:GroupV1--Migration--migrate": {
-    "messageformat": "Oppdater"
-  },
   "icu:GroupV1--Migration--info--title": {
     "messageformat": "Hva er en \"ny\" gruppe?"
-  },
-  "icu:GroupV1--Migration--migrate--title": {
-    "messageformat": "Oppgrader til \"ny\" gruppe"
   },
   "icu:GroupV1--Migration--info--summary": {
     "messageformat": "Nye grupper har funksjoner som @-omtaler og gruppeadministratorer, og vil støtte enda flere i fremtiden."
   },
   "icu:GroupV1--Migration--info--keep-history": {
     "messageformat": "All meldingshistorikk og alle mediefiler fra før oppgradering har blitt tatt vare på."
-  },
-  "icu:GroupV1--Migration--migrate--keep-history": {
-    "messageformat": "All meldingshistorikk og alle mediefiler fra før oppgraderingen blir tatt vare på."
   },
   "icu:GroupV1--Migration--info--invited--you": {
     "messageformat": "Du må akseptere en invitasjon for å bli med i gruppen igjen, og vil ikke få gruppemeldinger før du har akseptert."
@@ -4597,15 +4798,6 @@
   },
   "icu:GroupV1--Migration--info--invited--count": {
     "messageformat": "{count, plural, one {{count,number} medlem må takke ja til invitasjonen om å bli med i gruppen igjen og vil ikke motta gruppemeldinger før dette er gjort.} other {{count,number} medlemmer må takke ja til invitasjonene om å bli med i gruppen igjen og vil ikke motta gruppemeldinger før dette er gjort.}}"
-  },
-  "icu:GroupV1--Migration--info--removed--before--many": {
-    "messageformat": "Disse medlemmene kan ikke bli med i nye grupper og er fjernet fra gruppen:"
-  },
-  "icu:GroupV1--Migration--info--removed--before--one": {
-    "messageformat": "Dette medlemmet kan ikke bli med i nye grupper og er fjernet fra gruppen:"
-  },
-  "icu:GroupV1--Migration--info--removed--before--count": {
-    "messageformat": "{count, plural, one {{count,number} medlem kan ikke bli med i nye grupper og fjernes fra denne gruppen.} other {{count,number} medlemmer kan ikke bli med i nye grupper og fjernes fra denne gruppen.}}"
   },
   "icu:GroupV1--Migration--info--removed--after--many": {
     "messageformat": "Disse medlemmene kunne ikke bli med i nye grupper og ble fjernet fra gruppen:"
@@ -4715,6 +4907,9 @@
   "icu:BackupMediaDownloadProgress__title-paused": {
     "messageformat": "Synkronisering satt på pause"
   },
+  "icu:BackupMediaDownloadProgress__title-paused-for-call": {
+    "messageformat": "Synkroniseringen er satt på pause under samtalen"
+  },
   "icu:BackupMediaDownloadProgress__title-idle": {
     "messageformat": "{currentSize} av {totalSize} gjenopprettet"
   },
@@ -4760,6 +4955,9 @@
   "icu:BackupMediaDownloadProgressSettings__paused--description": {
     "messageformat": "Klikk på «{resumeButtonText}» for å fortsette synkroniseringen."
   },
+  "icu:BackupMediaDownloadProgressSettings__paused-for-call--description": {
+    "messageformat": "Synkroniseringen gjenopptas etter samtalen"
+  },
   "icu:BackupMediaDownloadProgressSettings__button-resume": {
     "messageformat": "Fortsett"
   },
@@ -4796,6 +4994,69 @@
   "icu:CompositionArea__AttachMenu__Poll": {
     "messageformat": "Avstemning"
   },
+  "icu:CompositionArea__AttachMenu__Contact": {
+    "messageformat": "Kontakt"
+  },
+  "icu:ShareContactDialog__SelectContact__Title": {
+    "messageformat": "Velg kontakt"
+  },
+  "icu:ShareContactDialog__SelectContact__SearchPlaceholder": {
+    "messageformat": "Søk"
+  },
+  "icu:ShareContactDialog__SelectContact__EmptyState": {
+    "messageformat": "Ingen kontakter"
+  },
+  "icu:ShareContactDialog__SelectContact__NoResults": {
+    "messageformat": "«{searchQuery}» ga ingen resultater"
+  },
+  "icu:ShareContactDialog__ShareContact__Title": {
+    "messageformat": "Del kontakt"
+  },
+  "icu:ShareContactDialog__ShareContact__Description": {
+    "messageformat": "Alle du deler denne profilen med, kan sende meldinger til {name}."
+  },
+  "icu:ShareContactDialog__ShareContact__Send": {
+    "messageformat": "Send kontakten"
+  },
+  "icu:ShareContactDialog__ShareContact__EditName": {
+    "messageformat": "Rediger navn"
+  },
+  "icu:ShareContactDialog__EditName__Title": {
+    "messageformat": "Rediger navn"
+  },
+  "icu:ShareContactDialog__EditName__Prefix": {
+    "messageformat": "Prefiks"
+  },
+  "icu:ShareContactDialog__EditName__GivenName": {
+    "messageformat": "Fornavn"
+  },
+  "icu:ShareContactDialog__EditName__MiddleName": {
+    "messageformat": "Mellomnavn"
+  },
+  "icu:ShareContactDialog__EditName__FamilyName": {
+    "messageformat": "Etternavn"
+  },
+  "icu:ShareContactDialog__EditName__Suffix": {
+    "messageformat": "Suffiks"
+  },
+  "icu:ShareContactDialog__EditName__Organization": {
+    "messageformat": "Organisasjon"
+  },
+  "icu:ShareContactDialog__ShareContact__EditPhoto": {
+    "messageformat": "Rediger bildet"
+  },
+  "icu:ShareContactDialog__SelectPhoto__Title": {
+    "messageformat": "Velg et bilde"
+  },
+  "icu:ShareContactDialog__SelectPhoto__ContactPhoto": {
+    "messageformat": "Kontaktbilde"
+  },
+  "icu:ShareContactDialog__SelectPhoto__ProfilePhoto": {
+    "messageformat": "Profilbilde"
+  },
+  "icu:ShareContactDialog__SelectPhoto__DefaultAvatar": {
+    "messageformat": "Standardavatar"
+  },
   "icu:CompositionArea--attach-plus": {
     "messageformat": "Legg til vedlegg eller avstemning"
   },
@@ -4826,6 +5087,9 @@
   "icu:CompositionArea--group-terminated": {
     "messageformat": "Gruppen er stengt, så du kan ikke sende meldinger."
   },
+  "icu:CompositionArea--group-no-longer-member": {
+    "messageformat": "Du kan ikke sende meldinger fordi du ikke er medlem av denne gruppen lenger."
+  },
   "icu:CompositionArea--viewOnceToggle": {
     "messageformat": "Flyktig melding"
   },
@@ -4834,9 +5098,6 @@
   },
   "icu:CompositionInput__editing-message": {
     "messageformat": "Rediger melding"
-  },
-  "icu:countMutedConversationsDescription": {
-    "messageformat": "Tell med dempede samtaler i merke-antallet"
   },
   "icu:ContactModal--nickname": {
     "messageformat": "Kallenavn"
@@ -4897,9 +5158,6 @@
   },
   "icu:showConversationDetails--direct": {
     "messageformat": "Samtaleinnstillinger"
-  },
-  "icu:ConversationDetails__unmute--title": {
-    "messageformat": "Vil du dempe denne samtalen?"
   },
   "icu:ConversationDetails--group-link": {
     "messageformat": "Gruppelenke"
@@ -5037,10 +5295,28 @@
     "messageformat": "Vil du stenge «{groupName}»?"
   },
   "icu:ConversationDetailsActions--prompt-terminate-group-modal-content": {
-    "messageformat": "Medlemmene mister muligheten til å sende meldinger og foreta anrop i denne gruppen. De får beskjed om at du stengte gruppen, og har fremdeles tilgang til meldingsloggen."
+    "messageformat": "Medlemmene mister muligheten til å sende meldinger og foreta anrop i denne gruppen. De får beskjed om at du har stengt gruppen."
   },
   "icu:ConversationDetailsActions--terminate-group-modal-confirm": {
     "messageformat": "Steng gruppen"
+  },
+  "icu:ConversationDetailsActions--terminate-group-modal-end-and-delete": {
+    "messageformat": "Steng gruppen og slett meldingene"
+  },
+  "icu:ConversationDetailsActions--terminate-group-modal-end-and-delete-title": {
+    "messageformat": "Vil du stenge «{groupName}» og slette gruppemeldingene for alle?"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-confirm-modal-content": {
+    "messageformat": "Dette fører til at gruppens meldinger, anropslogger, storyer og medlemslister slettes for alle medlemmene. Alle vil fremdeles kunne se gruppenavnet og hvem som stengte gruppen."
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-title": {
+    "messageformat": "Meldingene kan ikke slettes for enkelte medlemmer"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-content": {
+    "messageformat": "Sletting av meldinger er ikke tilgjengelig for alle gruppemedlemmene. Vil du slette meldingene for alle andre?"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-delete": {
+    "messageformat": "Ja, slett meldingene"
   },
   "icu:ConversationDetailsActions--confirm-terminate-group-confirm-modal-content": {
     "messageformat": "Dette stenger gruppen for godt. Er du sikker på at du vil gå videre?"
@@ -5096,6 +5372,9 @@
   "icu:ConversationDetailsMembershipList--show-all": {
     "messageformat": "Se alle"
   },
+  "icu:ConversationDetailsMembershipList__Search__AccessibilityLabel": {
+    "messageformat": "Søk"
+  },
   "icu:ConversationDetailsGroups--title": {
     "messageformat": "{count, plural, one {{count,number} gruppe til felles} other {{count,number} grupper til felles}}"
   },
@@ -5132,17 +5411,110 @@
   "icu:EditNicknameAndNoteModal__Note__Placeholder": {
     "messageformat": "Notat"
   },
-  "icu:ConversationNotificationsSettings__mentions__label": {
-    "messageformat": "Omtaler"
+  "icu:WhileMuted__title": {
+    "messageformat": "Når varsler er deaktivert"
   },
-  "icu:ConversationNotificationsSettings__mentions__info": {
-    "messageformat": "Motta varsler når du blir nevnt i samtaler som er dempet"
+  "icu:WhileMuted__description": {
+    "messageformat": "Velg hvilke varsler som skal vises mens varsler for denne samtalen er deaktivert."
   },
-  "icu:ConversationNotificationsSettings__mentions__select__always-notify": {
-    "messageformat": "Alltid varsle meg"
+  "icu:WhileMuted__calls__title": {
+    "messageformat": "Anrop"
   },
-  "icu:ConversationNotificationsSettings__mentions__select__dont-notify-for-mentions-if-muted": {
-    "messageformat": "Ikke send varsler når dempet"
+  "icu:WhileMuted__calls__description": {
+    "messageformat": "Ring eller varsle når et nytt anrop starter mens varsler for denne samtalen er deaktivert."
+  },
+  "icu:WhileMuted__mentions__title": {
+    "messageformat": "Nevninger"
+  },
+  "icu:WhileMuted__mentions__description": {
+    "messageformat": "Få et varsel når du blir nevnt mens varsler for denne samtalen er deaktivert."
+  },
+  "icu:WhileMuted__replies__title": {
+    "messageformat": "Svar"
+  },
+  "icu:WhileMuted__replies__description": {
+    "messageformat": "Få et varsel når noen svarer på meldingen din mens varsler for denne samtalen er deaktivert."
+  },
+  "icu:WhileMuted__value--none": {
+    "messageformat": "Ingen"
+  },
+  "icu:WhileMuted__value--calls": {
+    "messageformat": "Anrop"
+  },
+  "icu:WhileMuted__value--mentions": {
+    "messageformat": "Nevninger"
+  },
+  "icu:WhileMuted__value--replies": {
+    "messageformat": "Svar"
+  },
+  "icu:WhileMuted__value--calls-mentions": {
+    "messageformat": "Nevninger, anrop"
+  },
+  "icu:WhileMuted__value--calls-replies": {
+    "messageformat": "Anrop, svar"
+  },
+  "icu:WhileMuted__value--mentions-replies": {
+    "messageformat": "Nevninger, svar"
+  },
+  "icu:WhileMuted__value--calls-mentions-replies": {
+    "messageformat": "Nevninger, anrop, svar"
+  },
+  "icu:Preferences__WhileMuted__description": {
+    "messageformat": "Velg hvilke varsler som skal vises i samtaler der varsler er deaktivert."
+  },
+  "icu:Preferences__WhileMuted__calls__description": {
+    "messageformat": "Ring eller varsle når et nytt anrop startes i samtaler der varsler er deaktivert."
+  },
+  "icu:Preferences__WhileMuted__mentions__description": {
+    "messageformat": "Få et varsel når du blir nevnt i samtaler der varsler er deaktivert."
+  },
+  "icu:Preferences__WhileMuted__replies__description": {
+    "messageformat": "Få et varsel når noen svarer på meldingene dine i samtaler der varsler er deaktivert."
+  },
+  "icu:UnreadReminders__title": {
+    "messageformat": "Uleste påminnelser"
+  },
+  "icu:UnreadReminders__description": {
+    "messageformat": "Varsle meg dersom det finnes uleste meldinger når varsler er deaktivert for denne samtalen."
+  },
+  "icu:Preferences__UnreadReminders__description": {
+    "messageformat": "Varsle meg når det finnes uleste meldinger i samtaler der varslene er deaktivert."
+  },
+  "icu:UnreadReminders__notification--messages--1": {
+    "messageformat": "{messageCount, plural, one {Du har {messageCount,number} ulest melding fra {person1}.} other {Du har {messageCount,number} uleste meldinger fra {person1}.}}"
+  },
+  "icu:UnreadReminders__notification--messages--2": {
+    "messageformat": "{messageCount, plural, one {Du har {messageCount,number} ulest melding fra {person1} og {person2}.} other {Du har {messageCount,number} uleste meldinger fra {person1} og {person2}.}}"
+  },
+  "icu:UnreadReminders__notification--messages--many": {
+    "messageformat": "{messageCount, plural, one {Du har {messageCount,number} ulest melding fra {person1}, {person2} og andre.} other {Du har {messageCount,number} uleste meldinger fra {person1}, {person2} og andre.}}"
+  },
+  "icu:UnreadReminders__notification--messages-including-mentions": {
+    "messageformat": "{messageCount, plural, one {Du har {messageCount,number} ulest melding og {mentionSummary}.} other {Du har {messageCount,number} uleste meldinger og {mentionSummary}.}}"
+  },
+  "icu:UnreadReminders__notification--messages-including-replies": {
+    "messageformat": "{messageCount, plural, one {Du har {messageCount,number} ulest melding og {replySummary}.} other {Du har {messageCount,number} uleste meldinger og {replySummary}.}}"
+  },
+  "icu:UnreadReminders__notification--counts--messages": {
+    "messageformat": "{messageCount, plural, one {Du har {messageCount,number} ulest melding.} other {Du har {messageCount,number} uleste meldinger.}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--1": {
+    "messageformat": "{mentionCount, plural, one {du ble nevnt av {person1}} other {du ble nevnt av {person1} {mentionCount,number} ganger}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--2": {
+    "messageformat": "{mentionCount, plural, one {Du ble nevnt {mentionCount,number} gang av {person1} og {person2}} other {Du ble nevnt {mentionCount,number} ganger av {person1} og {person2}}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--many": {
+    "messageformat": "{mentionCount, plural, one {Du ble nevnt {mentionCount,number} gang av {person1} og andre} other {Du ble nevnt {mentionCount,number} ganger av {person1} og andre}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--1": {
+    "messageformat": "{replyCount, plural, one {et svar fra {person1}} other {{replyCount,number} svar fra {person1}}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--2": {
+    "messageformat": "{replyCount, plural, one {{replyCount,number} svar fra {person1} og {person2}} other {{replyCount,number} svar fra {person1} og {person2}}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--many": {
+    "messageformat": "{replyCount, plural, one {{replyCount,number} svar fra {person1} og andre} other {{replyCount,number} svar fra {person1} og andre}}"
   },
   "icu:GroupLinkManagement--clipboard": {
     "messageformat": "Gruppelenke kopiert."
@@ -5164,6 +5536,48 @@
   },
   "icu:GroupLinkManagement__CopyGroupLinkButtonLabel": {
     "messageformat": "Kopier signal.group-lenken til utklippstavlen"
+  },
+  "icu:GroupMembersSearchDialog__DialogTitle": {
+    "messageformat": "Søk etter medlemmer"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder": {
+    "messageformat": "Søk"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder--FilteringByAdmins": {
+    "messageformat": "Søk etter administratorer"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder--FilteringBySystemContacts": {
+    "messageformat": "Søk etter kontakter"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__Label": {
+    "messageformat": "Filtre"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__AllMembers": {
+    "messageformat": "Alle medlemmer"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__Admins": {
+    "messageformat": "Administratorer"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__SystemContacts": {
+    "messageformat": "Kontakter"
+  },
+  "icu:GroupMembersSearchDialog__EmptyState__NoResults--WithoutSearchQuery": {
+    "messageformat": "Ingen treff"
+  },
+  "icu:GroupMembersSearchDialog__EmptyState__NoResults--WithSearchQuery": {
+    "messageformat": "«{searchQuery}» ga ingen resultater"
+  },
+  "icu:GroupMembersSearchDialog__MemberItem__Admin": {
+    "messageformat": "Administrator"
+  },
+  "icu:GroupMembersSearchDialog__SearchResults__Title": {
+    "messageformat": "Søkeresultater"
+  },
+  "icu:GroupMembersSearchDialog__BottomActions__AddMembers": {
+    "messageformat": "Legg til medlemmer"
+  },
+  "icu:GroupMembersSearchDialog__BottomActions__InviteViaGroupLink": {
+    "messageformat": "Inviter via gruppelenke"
   },
   "icu:PendingInvites--tab-requests": {
     "messageformat": "Forespørsler ({count,number})"
@@ -5282,9 +5696,6 @@
   },
   "icu:DeleteAttachmentModal__Delete": {
     "messageformat": "Slett"
-  },
-  "icu:DeleteAttachmentModal__Cancel": {
-    "messageformat": "Avbryt"
   },
   "icu:SelectModeActions__toast--TooManyMessagesToForward": {
     "messageformat": "Du kan videresende opptil 30 meldinger"
@@ -5434,13 +5845,34 @@
     "messageformat": "Endret nylig profilnavnet fra {oldName} til {newName}"
   },
   "icu:RemoveGroupMemberConfirmation__remove-button": {
-    "messageformat": "Fjern fra gruppen"
+    "messageformat": "Fjern"
+  },
+  "icu:RemoveGroupMemberConfirmation__remove-and-delete-data-button": {
+    "messageformat": "Fjern og slett meldingene"
+  },
+  "icu:RemoveGroupMemberConfirmation__super-remove-not-supported-text": {
+    "messageformat": "Sletting av meldinger er ikke tilgjengelig for denne brukeren."
   },
   "icu:RemoveGroupMemberConfirmation__description": {
     "messageformat": "Vil du fjerne «{name}» fra gruppen?"
   },
   "icu:RemoveGroupMemberConfirmation__description__with-link": {
     "messageformat": "Vil du fjerne {name} fra gruppen? Vedkommende vil ikke kunne spørre om å bli med i gruppen via gruppelenken igjen."
+  },
+  "icu:RemoveGroupMemberConfirmation__title": {
+    "messageformat": "Vil du fjerne {name} fra gruppen?"
+  },
+  "icu:RemoveGroupMemberConfirmation__title--super-remove": {
+    "messageformat": "Vil du fjerne {name} og slette gruppemeldingene fra enheten hens?"
+  },
+  "icu:RemoveGroupMemberConfirmation__description-2": {
+    "messageformat": "Vedkommende får beskjed om at du fjernet hen fra gruppen."
+  },
+  "icu:RemoveGroupMemberConfirmation__description--with-link": {
+    "messageformat": "Vedkommende får beskjed om at du fjernet hen fra gruppen, og personen kan ikke bli med igjen via gruppelenken."
+  },
+  "icu:RemoveGroupMemberConfirmation__description--super-remove": {
+    "messageformat": "Dette sletter alle meldinger, anropslogger, storyer og medlemslisten fra enheten til {groupName}. Vedkommende vil fremdeles kunne se gruppenavnet og hvem som fjernet hen."
   },
   "icu:CaptchaDialog__title": {
     "messageformat": "Verifiser for å fortsette å sende meldinger"
@@ -5450,6 +5882,9 @@
   },
   "icu:CaptchaDialog__second-paragraph": {
     "messageformat": "Etter verifisering kan du fortsette med meldingene. Meldinger satt på pause vil automatisk bli sendt."
+  },
+  "icu:CaptchaDialog__continue": {
+    "messageformat": "Fortsett"
   },
   "icu:CaptchaDialog--can-close__title": {
     "messageformat": "Fortsett uten å bekrefte?"
@@ -5917,6 +6352,18 @@
   "icu:Preferences__message-audio-description": {
     "messageformat": "Få et varsel om nye meldinger når du er inne i samtalen."
   },
+  "icu:Preferences__reaction-notifications-title": {
+    "messageformat": "Varsler om reaksjoner"
+  },
+  "icu:Preferences__reaction-notifications-description": {
+    "messageformat": "Få varsler når noen reagerer på meldingen din"
+  },
+  "icu:Preferences__button--account": {
+    "messageformat": "Konto"
+  },
+  "icu:Preferences__button--linked-devices": {
+    "messageformat": "Tilkoblede enheter"
+  },
   "icu:Preferences__button--general": {
     "messageformat": "Generelt"
   },
@@ -5986,6 +6433,234 @@
   "icu:Preferences--system": {
     "messageformat": "System"
   },
+  "icu:LinkDevice--OSPrompt--Mac": {
+    "messageformat": "koble til ny enhet"
+  },
+  "icu:LinkDevice--OSPrompt--Windows": {
+    "messageformat": "Bekreft identiteten din for å koble til en ny enhet."
+  },
+  "icu:LinkDevice--OSPrompt--description--Linux": {
+    "messageformat": "Koble til en enhet"
+  },
+  "icu:LinkDevice--OSPrompt--message--Linux": {
+    "messageformat": "Autentisering kreves for å koble til en ny enhet."
+  },
+  "icu:Preferences--LinkedDevices--title": {
+    "messageformat": "Tilkoblede enheter"
+  },
+  "icu:Preferences--LinkedDevices--description": {
+    "messageformat": "Bruk Signal på en annen enhet. Meldingene dine synkroniseres med de tilkoblede enhetene dine. <learnMore>Les mer</learnMore>."
+  },
+  "icu:Preferences--LinkedDevices--button": {
+    "messageformat": "Koble til ny enhet"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--title": {
+    "messageformat": "Tilkoblede enheter"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--defaultName": {
+    "messageformat": "Tilkoblet enhet"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--createdAt": {
+    "messageformat": "Koblet til {date}"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--lastSeenAt": {
+    "messageformat": "Sist aktiv {date}"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--openMenu": {
+    "messageformat": "Åpne menyen"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--Menu--rename": {
+    "messageformat": "Gi nytt navn"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--Menu--unlink": {
+    "messageformat": "Koble fra"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--footer": {
+    "messageformat": "Meldinger og samtaleinnhold beskyttes av ende-til-ende-kryptering på alle enheter."
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--title": {
+    "messageformat": "Signal på en tilkoblet enhet"
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet1": {
+    "messageformat": "Alle meldingene på de tilkoblede enhetene er private"
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet2": {
+    "messageformat": "Meldingene dine synkroniseres med Signal på den tilkoblede enheten."
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet3": {
+    "messageformat": "Gå til <linkToSignal>signal.org/download</linkToSignal> for å installere Signal på den andre enheten din."
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--title": {
+    "messageformat": "Rediger navnet på enheten"
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--ErrorDialog--title": {
+    "messageformat": "Navnet på enheten kunne ikke endres"
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--ErrorDialog--description": {
+    "messageformat": "Kan ikke endre navnet på enheten. Sjekk internettilkoblingen, og prøv på nytt."
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--title": {
+    "messageformat": "Koble fra «{name}»"
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--description": {
+    "messageformat": "Denne enheten kan ikke lengre sende eller motta meldinger hvis den er koblet fra."
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--unlinkButton": {
+    "messageformat": "Koble fra"
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--ErrorDialog--title": {
+    "messageformat": "Enheten kunne ikke kobles fra"
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--ErrorDialog--description": {
+    "messageformat": "Enheten kunne ikke kobles fra. Sjekk internettilkoblingen, og prøv på nytt."
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--title": {
+    "messageformat": "Skann QR-kode"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--description": {
+    "messageformat": "Skann QR-koden på Signal-enheten du vil koble denne enheten med"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--title": {
+    "messageformat": "Tilkobling av enhet mislyktes"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--description": {
+    "messageformat": "Sørg for at du bruker den nyeste versjonen av Signal, og at du skanner QR-koden fra Signal-appen og ikke en annen app."
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--retry-button": {
+    "messageformat": "Prøv på nytt"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--title": {
+    "messageformat": "Fullfør tilkobling"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--linkNSync--title": {
+    "messageformat": "Overfør meldingslogg"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--linkNSync--description": {
+    "messageformat": "Overfør alle meldingene dine samt mediefilene dine fra de siste 45 dagene"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--doNotTransfer--title": {
+    "messageformat": "Ikke overfør"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--doNotTransfer--description": {
+    "messageformat": "Ingen gamle meldinger og mediefiler overføres til den tilkoblede enheten"
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--title": {
+    "messageformat": "Synkroniserer meldingene …"
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--progress": {
+    "messageformat": "{percentage,number,percent} fullført"
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--do-not-close": {
+    "messageformat": "Ikke lukk Signal"
+  },
+  "icu:Preferences--LinkedDevices--LinkingDeviceDialog--title": {
+    "messageformat": "Kobler til enhet"
+  },
+  "icu:Preferences--LinkedDevices--LinkingDeviceDialog--progress": {
+    "messageformat": "Enheten kobles til …"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--title": {
+    "messageformat": "Tilkobling av enhet mislyktes"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--description": {
+    "messageformat": "Noe gikk galt! Sørg for at begge enhetene er koblet til internett, og prøv på nytt."
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--contact-support": {
+    "messageformat": "Kontakt brukerstøtten"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--learn-more": {
+    "messageformat": "Les mer"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--retry": {
+    "messageformat": "Prøv på nytt"
+  },
+  "icu:Preferences--LinkedDevices--NotEnoughSpaceDialog--title": {
+    "messageformat": "Ikke nok lagringsplass"
+  },
+  "icu:Preferences--LinkedDevices--NotEnoughSpaceDialog--description": {
+    "messageformat": "Du har ikke nok lagringsplass på enheten til å overføre meldingene dine. Du kan slette et par filer og prøve igjen, eller koble til enheten din uten å overføre meldingene."
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--title": {
+    "messageformat": "Synkroniseringen mislyktes"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--description": {
+    "messageformat": "Enheten ble koblet til, men meldingene dine kunne ikke overføres."
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--contact-support": {
+    "messageformat": "Kontakt brukerstøtten"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--learn-more": {
+    "messageformat": "Les mer"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--continue": {
+    "messageformat": "Fortsett"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--title": {
+    "messageformat": "Synkroniseringen mislyktes"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--description": {
+    "messageformat": "Meldingene kunne ikke overføres til den tilkoblede enheten. Du kan prøve å koble til og overføre på nytt, eller gå videre uten å overføre meldingsloggen din."
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--continue-no-transfer": {
+    "messageformat": "Gå videre uten overføring"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--retry": {
+    "messageformat": "Prøv på nytt"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--title": {
+    "messageformat": "Vil du legge ved feilsøkingsloggen?"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--description": {
+    "messageformat": "Feilsøkingsloggen gjør det lettere for oss å løse problemet. Den inneholder ikke opplysninger som kan brukes til å identifisere deg. Dette er helt frivillig."
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--include-log-checkbox": {
+    "messageformat": "Inkluder feilsøkingslogg"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--view": {
+    "messageformat": "Vis"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--no-thanks": {
+    "messageformat": "Nei takk"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--contact-support": {
+    "messageformat": "Kontakt brukerstøtten"
+  },
+  "icu:Preferences--signal-login": {
+    "messageformat": "Signal Login"
+  },
+  "icu:Preferences--signal-login-description": {
+    "messageformat": "Din Signal Login brukes til å gjenopprette kontoen din. Lagre disse kodene trygt i et passordverktøy du stoler på. <learnMoreLink>Les mer</learnMoreLink>."
+  },
+  "icu:Preferences--signal-login-description--learn-more": {
+    "messageformat": "Les mer"
+  },
+  "icu:Preferences__SignalAccount__label": {
+    "messageformat": "Konto og gjenoppretting"
+  },
+  "icu:Preferences__SignalAccount__description": {
+    "messageformat": "To koder"
+  },
+  "icu:Preferences__SignalAccountKeys__Title": {
+    "messageformat": "Din Signal Login"
+  },
+  "icu:Preferences__SignalAccountKeys__Description": {
+    "messageformat": "Lagre den på et trygt sted. Du trenger innloggingsinformasjonen din for å gjenopprette kontoen og dataene dine. Ikke del den med andre."
+  },
+  "icu:Preferences__SignalAccountKeys__AccountID": {
+    "messageformat": "Konto-ID"
+  },
+  "icu:Preferences__SignalAccountKeys__RecoveryKey": {
+    "messageformat": "Sikkerhetskode"
+  },
+  "icu:Preferences__SignalAccountKeys__Save": {
+    "messageformat": "Lagre"
+  },
+  "icu:Preferences__Account__LinkedDevice__label": {
+    "messageformat": "Dette er en tilkoblet enhet"
+  },
+  "icu:Preferences__Account__LinkedDevice__description": {
+    "messageformat": "Åpne Signal på hovedenheten din for å endre kontoinnstillingene."
+  },
   "icu:Preferences--zoom": {
     "messageformat": "Zoomnivå"
   },
@@ -6016,8 +6691,110 @@
   "icu:Preferences--advanced": {
     "messageformat": "Avansert"
   },
-  "icu:Preferences--notification-content": {
-    "messageformat": "Varslingsinnhold"
+  "icu:Preferences--change-signal-pin": {
+    "messageformat": "Endre PIN-koden"
+  },
+  "icu:Preferences--change-signal-pin-button": {
+    "messageformat": "Bytt"
+  },
+  "icu:Preferences--create-signal-pin": {
+    "messageformat": "Lag en PIN-kode"
+  },
+  "icu:Preferences--create-signal-pin-button": {
+    "messageformat": "Opprett"
+  },
+  "icu:Preferences--signal-pin": {
+    "messageformat": "Signal-PIN"
+  },
+  "icu:Preferences--signal-pin__footer": {
+    "messageformat": "PIN-koden holder informasjon lagret i Signal, kryptert slik at bare du har tilgang til den. PIN-koden din kan ikke gjenopprettes. Profilen din og innstillingene og kontaktene dine gjenopprettes når du installerer Signal på nytt. <learnMoreLink>Les mer</learnMoreLink>"
+  },
+  "icu:Preferences--signal-pin-advanced-settings": {
+    "messageformat": "Avanserte innstillinger for PIN-kode"
+  },
+  "icu:Preferences--disable-signal-pin": {
+    "messageformat": "Deaktiver PIN-koden"
+  },
+  "icu:Preferences--disable-signal-pin--button": {
+    "messageformat": "Deaktiver"
+  },
+  "icu:Preferences--disable-signal-pin--footer": {
+    "messageformat": "Hvis du deaktiverer PIN-koden vil du miste all data når du gjennomfører Signal-registrering på nytt, med mindre du manuelt tar en sikkerhetskopi og gjenoppretter innholdet. Du kan ikke skru på registreringslås mens PIN-koden er deaktivert."
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--title": {
+    "messageformat": "PIN-koden kunne ikke deaktiveres på grunn av registreringslåsen"
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--body": {
+    "messageformat": "Du må deaktivere registreringslåsen før du kan deaktivere PIN-koden."
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--ok": {
+    "messageformat": "OK"
+  },
+  "icu:DisableSignalPinErrorDialog--backups--title": {
+    "messageformat": "PIN-koden kunne ikke deaktiveres på grunn av sikkerhetskopiering"
+  },
+  "icu:DisableSignalPinErrorDialog--backups--body": {
+    "messageformat": "Du må deaktivere sikkerhetskopiering før du deaktiverer PIN-koden."
+  },
+  "icu:Preferences--enable-signal-pin": {
+    "messageformat": "Aktiver PIN-kode"
+  },
+  "icu:Preferences--enable-signal-pin--button": {
+    "messageformat": "Slå på"
+  },
+  "icu:Preferences--pin-reminders--header": {
+    "messageformat": "Påminnelser om PIN-kode"
+  },
+  "icu:Preferences--registration-lock__label": {
+    "messageformat": "Registreringslås"
+  },
+  "icu:Preferences--registration-lock__footer": {
+    "messageformat": "Krev Signal-PIN for å registrere telefonnummeret på nytt hos Signal."
+  },
+  "icu:Preferences__Chats__TextInputSection__Title": {
+    "messageformat": "Tekstfelt"
+  },
+  "icu:Preferences__Chats__ChatFoldersSection__Title": {
+    "messageformat": "Samtalemapper"
+  },
+  "icu:Preferences__Notifications__Show__Label": {
+    "messageformat": "Vis"
+  },
+  "icu:Preferences__Notifications__SoundsSection__Title": {
+    "messageformat": "Lyder"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__Title-v2": {
+    "messageformat": "Ulest-merker"
+  },
+  "icu:Preferences__Notifications__Reset__title": {
+    "messageformat": "Tilbakestill innstillingene til standard, inkludert de egendefinerte innstillingene for samtalene dine."
+  },
+  "icu:Preferences__Notifications__Reset__button": {
+    "messageformat": "Tilbakestill"
+  },
+  "icu:Preferences__Notifications__Reset__modal--body": {
+    "messageformat": "Vil du tilbakestille innstillingene for varsler for alle samtaler?"
+  },
+  "icu:Preferences__Notifications__Reset__modal--confirm": {
+    "messageformat": "Tilbakestill"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__Label": {
+    "messageformat": "Antall varsler"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__Description": {
+    "messageformat": "Velg om antall varsler skal vise antallet uleste meldinger eller antall uleste samtaler."
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__UnreadMessages": {
+    "messageformat": "Uleste meldinger"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__UnreadChats": {
+    "messageformat": "Uleste samtaler"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__MutedChats": {
+    "messageformat": "Inkluder samtaler med deaktiverte varsler i appmerket"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__MutedChats__description": {
+    "messageformat": "Merker for samtalemapper inkluderer alltid samtaler med deaktiverte varsler"
   },
   "icu:PlaintextExport--PreferencesRow--Header": {
     "messageformat": "Eksportere samtalelogg"
@@ -6169,9 +6946,6 @@
   "icu:NotificationProfiles--setting": {
     "messageformat": "Varslingsprofiler"
   },
-  "icu:NotificationProfiles--setup": {
-    "messageformat": "Konfigurer"
-  },
   "icu:NotificationProfiles--title": {
     "messageformat": "Varslingsprofiler"
   },
@@ -6183,9 +6957,6 @@
   },
   "icu:NotificationProfiles--manage-description": {
     "messageformat": "Legg til eller rediger varslingsprofiler"
-  },
-  "icu:NotificationProfiles--manage-profiles": {
-    "messageformat": "{profileCount, plural, one {Én profil} other {{profileCount,number} profiler}}"
   },
   "icu:NotificationProfiles--create": {
     "messageformat": "Opprett ny profil"
@@ -6370,11 +7141,23 @@
   "icu:Preferences--blocked-users--description": {
     "messageformat": "Blokkerte brukere kan ikke ringe til deg eller sende deg meldinger"
   },
+  "icu:Preferences--add-blocked": {
+    "messageformat": "Legg til blokkert bruker eller gruppe"
+  },
   "icu:Preferences--blocked-users": {
     "messageformat": "Blokkerte brukere"
   },
   "icu:Preferences--blocked-groups": {
     "messageformat": "Blokkerte grupper"
+  },
+  "icu:Preferences--blocked--blocked-on": {
+    "messageformat": "Blokkert {blockedAt}"
+  },
+  "icu:Preferences--BlockChooser--Done": {
+    "messageformat": "Ferdig"
+  },
+  "icu:Preferences--BlockChooser--Search--Placeholder": {
+    "messageformat": "Søk"
   },
   "icu:Preferences--signal-backups": {
     "messageformat": "Sikre sikkerhetskopier på Signal"
@@ -6583,9 +7366,6 @@
   "icu:Preferences__pnp__row--body": {
     "messageformat": "Velg hvem som kan se telefonnummeret ditt og bruke det til å komme i kontakt med deg på Signal."
   },
-  "icu:Preferences__pnp__row--button": {
-    "messageformat": "Velg"
-  },
   "icu:Preferences__pnp__sharing--title": {
     "messageformat": "Hvem kan se telefonnummeret mitt?"
   },
@@ -6634,14 +7414,11 @@
   "icu:Preferences--read-receipts": {
     "messageformat": "Lesebekreftelser"
   },
-  "icu:Preferences--read-receipts--description": {
-    "messageformat": "Hvis du slår av dette, kan du ikke se lesebekreftelser fra andre."
-  },
   "icu:Preferences--typing-indicators": {
     "messageformat": "Skriveindikatorer"
   },
-  "icu:Preferences--typing-indicators--description": {
-    "messageformat": "Hvis du slår av dette, kan du ikke se skrivetegn fra andre."
+  "icu:Preferences--messaging-help": {
+    "messageformat": "Se og del at meldinger blir lest og skrevet. Dersom dette er deaktivert, ser du verken lesebekreftelser eller skrivetegn."
   },
   "icu:Preferences--updates": {
     "messageformat": "Oppdateringer"
@@ -6694,6 +7471,18 @@
   "icu:Preferences__LanguageModal__Restart__Button": {
     "messageformat": "Omstart"
   },
+  "icu:Preferences__TimeFormat__Label": {
+    "messageformat": "Time format"
+  },
+  "icu:Preferences__TimeFormat__System": {
+    "messageformat": "System"
+  },
+  "icu:Preferences__TimeFormat__12Hour": {
+    "messageformat": "12-hour"
+  },
+  "icu:Preferences__TimeFormat__24Hour": {
+    "messageformat": "24-hour"
+  },
   "icu:Preferences__Privacy__Application": {
     "messageformat": "Program"
   },
@@ -6745,11 +7534,23 @@
   "icu:InstallScreenUpdateDialog--update-required__title": {
     "messageformat": "Oppdatering kreves"
   },
+  "icu:InstallScreenUpdateDialog--checking-for-updates": {
+    "messageformat": "Ser etter oppdateringer"
+  },
+  "icu:InstallScreenUpdateDialog--updating-signal": {
+    "messageformat": "Oppdaterer Signal"
+  },
+  "icu:InstallScreenUpdateDialog--download-progress": {
+    "messageformat": "Laster ned {currentBytes} av {totalBytes} ({percentage,number,percent}) …"
+  },
   "icu:InstallScreenUpdateDialog--update-required__body": {
-    "messageformat": "Du må oppdatere Signal Desktop for å synkronisere meldingene dine."
+    "messageformat": "Oppdater Signal Desktop for å gå videre."
   },
   "icu:InstallScreenUpdateDialog--update-required__action-update": {
     "messageformat": "Oppdater"
+  },
+  "icu:InstallScreenUpdateDialog--update-required__action-update__mas": {
+    "messageformat": "Gå til App Store"
   },
   "icu:InstallScreenUpdateDialog--unsupported-os__title": {
     "messageformat": "Oppdatering kreves"
@@ -6765,6 +7566,37 @@
   },
   "icu:InstallScreenUpdateDialog--cannot-update__body": {
     "messageformat": "Signal Desktop kunne ikke oppgraderes, med det finnes en ny versjon tilgjengelig. Gå til {downloadUrl} og installer den nyeste versjonen manuelt, og gi gjerne beskjed til brukerstøtte eller send inn en rapport om dette problemet."
+  },
+  "icu:EntryPoint--signal-logo": {
+    "messageformat": "Signal-logo"
+  },
+  "icu:EntryPoint--Title--Line1": {
+    "messageformat": "Vær deg selv i alle meldinger."
+  },
+  "icu:EntryPoint--Title--Line2": {
+    "messageformat": "Med personvern i hånden."
+  },
+  "icu:EntryPoint--link-button": {
+    "messageformat": "Koble til kontoen din",
+    "limit": 32
+  },
+  "icu:EntryPoint--more-options-button": {
+    "messageformat": "Flere muligheter"
+  },
+  "icu:EntryPoint--nonprofit": {
+    "messageformat": "Signal er en ideell organisasjon"
+  },
+  "icu:EntryPoint--terms": {
+    "messageformat": "Vilkår og personvernerklæring"
+  },
+  "icu:EntryPoint--MoreOptions--Title": {
+    "messageformat": "Flere muligheter"
+  },
+  "icu:EntryPoint--MoreOptions--RegistrationButton--Title": {
+    "messageformat": "Opprett en ny konto"
+  },
+  "icu:EntryPoint--MoreOptions--RegistrationButton--Description": {
+    "messageformat": "Opprett en ny Signal-konto med telefonnummeret ditt."
   },
   "icu:StandaloneRegistration--signal-logo": {
     "messageformat": "Signal-logo"
@@ -6783,6 +7615,9 @@
   },
   "icu:StandaloneRegistration--PhoneNumber--waiting": {
     "messageformat": "Prøv igjen om {duration}"
+  },
+  "icu:StandaloneRegistration--PhoneNumber--RegionCodeSelector--Label": {
+    "messageformat": "Velg landskode"
   },
   "icu:StandaloneRegistration--PhoneNumber--placeholder": {
     "messageformat": "Telefonnummer"
@@ -6958,6 +7793,21 @@
   "icu:StandaloneRegistration--VerificationCode--CannotSendCodeTemporary--ok-button": {
     "messageformat": "OK"
   },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Title": {
+    "messageformat": "Har du problemer med å registrere deg?"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet1": {
+    "messageformat": "Pass på at telefonen din har dekning og kan motta SMS og anrop."
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet2": {
+    "messageformat": "Sjekk om du kan bli oppringt på telefonnummeret."
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet3": {
+    "messageformat": "Sjekk om du har oppgitt riktig telefonnummer."
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Footer": {
+    "messageformat": "Dersom du får problemer med registreringen, kan du følge <troubleshootingLink>denne feilsøkingsveiledningen</troubleshootingLink> eller <contactSupportLink>ta kontakt med brukerstøtten vår</contactSupportLink>."
+  },
   "icu:StandaloneRegistration--ProfileEntry--header": {
     "messageformat": "Konfigurer profilen din"
   },
@@ -7097,7 +7947,7 @@
     "messageformat": "Advarsel"
   },
   "icu:StandaloneRegistration--CreatePIN--DisableWarning--description": {
-    "messageformat": "Hvis du deaktiverer PIN-koden mister du all informasjon når du registrerer Signal på nytt, med mindre du manuelt tar en sikkerhetskopi og gjenoppretter innholdet. Du kan ikke slå på registreringslås mens PIN-koden er deaktivert."
+    "messageformat": "Hvis du deaktiverer PIN-koden, mister du alle data når du gjennomfører Signal-registreringen på nytt. Du kan ikke slå på registreringslåsen mens PIN-koden er deaktivert."
   },
   "icu:StandaloneRegistration--CreatePIN--DisableWarning--disable-button": {
     "messageformat": "Deaktiver PIN-koden"
@@ -7305,6 +8155,12 @@
   },
   "icu:MediaPermissionsModal__step-2": {
     "messageformat": "Aktiver Signal."
+  },
+  "icu:MediaPermissionsModal__step-2--windows--microphone": {
+    "messageformat": "Gi Signal tilgang til mikrofonen"
+  },
+  "icu:MediaPermissionsModal__step-2--windows--camera": {
+    "messageformat": "Gi Signal tilgang til kameraet"
   },
   "icu:MediaPermissionsModal__open": {
     "messageformat": "Gå til innstillinger"
@@ -7687,6 +8543,9 @@
   "icu:StoryDetailsModal__download-attachment": {
     "messageformat": "Last ned Vedlegg"
   },
+  "icu:StoryDetailsModal__more-actions": {
+    "messageformat": "Flere handlinger"
+  },
   "icu:StoryViewsNRepliesModal__read-receipts-off": {
     "messageformat": "Aktiver visningsbekreftelser for å finne ut hvem som har sett storyene dine. Åpne Signal på mobilenheten din og gå til Innstillinger > Storyer."
   },
@@ -7843,14 +8702,17 @@
   "icu:Quote__story-unavailable": {
     "messageformat": "Ikke lenger tilgjengelig"
   },
-  "icu:ContextMenu--button": {
-    "messageformat": "Kontekstmeny"
+  "icu:EditUsernameModalBody__username-label": {
+    "messageformat": "Brukernavn"
   },
   "icu:EditUsernameModalBody__username-placeholder": {
     "messageformat": "Brukernavn"
   },
   "icu:EditUsernameModalBody__username-helper": {
     "messageformat": "Alle brukernavn består av bokstaver og en tallrekke."
+  },
+  "icu:EditUsernameModalBody__discriminator-label": {
+    "messageformat": "Brukernavn-tall"
   },
   "icu:EditUsernameModalBody__learn-more": {
     "messageformat": "Les mer"
@@ -7949,14 +8811,83 @@
   "icu:UsernameMegaphone__dismiss": {
     "messageformat": "Avbryt"
   },
+  "icu:PinReminderMegaphone__title": {
+    "messageformat": "Bekreft Signal-PIN-kode"
+  },
+  "icu:PinReminderMegaphone__body": {
+    "messageformat": "Vi ber deg noen ganger om å bekrefte PIN-koden din slik at du husker den."
+  },
+  "icu:PinReminderMegaphone__verify": {
+    "messageformat": "Bekreft"
+  },
+  "icu:PinReminderMegaphone__not-now": {
+    "messageformat": "Ikke nå"
+  },
+  "icu:PinReminderModal__title": {
+    "messageformat": "Skriv inn Signal-PIN"
+  },
+  "icu:PinReminderModal__body": {
+    "messageformat": "For å hjelpe deg med å huske PIN-koden din ber vi deg om å oppgi den med jevne mellomrom. Vi spør deg sjeldnere etter hvert."
+  },
+  "icu:PinReminderModal__pin-input-placeholder": {
+    "messageformat": "Skriv inn PIN-koden din"
+  },
+  "icu:PinReminderModal__pin-input-error": {
+    "messageformat": "Feil PIN-kode. Prøv på nytt."
+  },
+  "icu:PinReminderModal__forgot": {
+    "messageformat": "Glemt PIN-koden?"
+  },
+  "icu:PinReminderModal__confirm": {
+    "messageformat": "Bekreft"
+  },
+  "icu:PinReminderCompletedToast": {
+    "messageformat": "PIN-koden stemmer. Vi sender deg en ny påminnelse senere."
+  },
+  "icu:PinChangeModal__title--create": {
+    "messageformat": "Endre Signal-PIN"
+  },
+  "icu:PinChangeModal__title--create--without-pin": {
+    "messageformat": "Opprett en Signal-PIN"
+  },
+  "icu:PinChangeModal__body--create": {
+    "messageformat": "Du kan endre PIN-koden din så lenge denne enheten er registrert. <learnMoreLink>Les mer</learnMoreLink>"
+  },
+  "icu:PinChangeModal__body--create--without-pin": {
+    "messageformat": "PIN-koden holder informasjon lagret i Signal, kryptert slik at bare du har tilgang til den. Profilen din og innstillingene og kontaktene dine gjenopprettes når du installerer Signal på nytt. Du trenger ikke PIN-koden for å åpne appen. <learnMoreLink>Les mer</learnMoreLink>"
+  },
+  "icu:PinChangeModal__title--confirm": {
+    "messageformat": "Bekreft Signal-PIN"
+  },
+  "icu:PinChangeModal__body--confirm": {
+    "messageformat": "Tast inn PIN-koden du nylig opprettet."
+  },
+  "icu:PinChangeModal__pin-input-placeholder--create": {
+    "messageformat": "Skriv inn en ny PIN-kode"
+  },
+  "icu:PinChangeModal__pin-input-placeholder--confirm": {
+    "messageformat": "Bekreft PIN-koden"
+  },
+  "icu:PinChangeModal__cancel": {
+    "messageformat": "Avbryt"
+  },
+  "icu:PinChangeModal__continue": {
+    "messageformat": "Fortsett"
+  },
+  "icu:PinChangeModal__confirm": {
+    "messageformat": "Bekreft"
+  },
+  "icu:PinChangeCompletedToast": {
+    "messageformat": "Den nye PIN-koden ble opprettet."
+  },
   "icu:UnsupportedOSWarningDialog__body": {
-    "messageformat": "Signal Desktop vil snart ikke fungere på denne versjonen av {OS} på datamaskinen din. Du må oppdatere operativsystemet innen {expirationDate} for å fortsette å bruke Signal. <learnMoreLink>Les mer</learnMoreLink>"
+    "messageformat": "Signal Desktop støtter snart ikke lenger denne versjonen av {OS} på datamaskinen din. Du må oppdatere operativsystemet innen {expirationDate} for å fortsette å bruke Signal. <learnMoreLink>Les mer</learnMoreLink>"
   },
   "icu:UnsupportedOSErrorDialog__body": {
-    "messageformat": "Signal Desktop fungerer ikke lenger på denne datamaskinen. Du må oppdatere til en nyere versjon av {OS} for å kunne bruke Signal igjen. <learnMoreLink>Les mer</learnMoreLink>"
+    "messageformat": "Signal Desktop fungerer ikke lenger på denne datamaskinen. Du må oppdatere til en nyere versjon av {OS} for å kunne bruke Signal Desktop igjen. <learnMoreLink>Les mer</learnMoreLink>"
   },
   "icu:UnsupportedOSErrorToast": {
-    "messageformat": "Signal Desktop fungerer ikke lenger på denne datamaskinen. Du må oppdatere til en nyere versjon av {OS} for å kunne bruke Signal igjen."
+    "messageformat": "Signal Desktop fungerer ikke lenger på denne datamaskinen. Du må oppdatere til en nyere versjon av {OS} for å kunne bruke Signal Desktop igjen."
   },
   "icu:MessageMetadata__edited": {
     "messageformat": "Redigert"
@@ -8165,12 +9096,6 @@
   "icu:CallLinkPendingParticipantModal__DenyButtonLabel": {
     "messageformat": "Ikke slipp inn"
   },
-  "icu:CallLinkRestrictionsSelect__Option--Off": {
-    "messageformat": "Av"
-  },
-  "icu:CallLinkRestrictionsSelect__Option--On": {
-    "messageformat": "På"
-  },
   "icu:CallLinkAddNameModal__Title": {
     "messageformat": "Gi samtalen et navn"
   },
@@ -8218,6 +9143,54 @@
   },
   "icu:SaveMultiDialog__title": {
     "messageformat": "Lagre vedlegg"
+  },
+  "icu:EmbeddedContact__message": {
+    "messageformat": "Melding"
+  },
+  "icu:ContactDetail__message": {
+    "messageformat": "Melding"
+  },
+  "icu:ContactDetail__add-to-group": {
+    "messageformat": "Legg til i en gruppe"
+  },
+  "icu:ContactDetail__nickname": {
+    "messageformat": "Kallenavn"
+  },
+  "icu:ContactDetail__note": {
+    "messageformat": "Notater"
+  },
+  "icu:email-v2": {
+    "messageformat": "E-post"
+  },
+  "icu:home-v2": {
+    "messageformat": "Hjem"
+  },
+  "icu:mobile-v2": {
+    "messageformat": "Mobil"
+  },
+  "icu:work-v2": {
+    "messageformat": "Jobb"
+  },
+  "icu:phone-v2": {
+    "messageformat": "Telefon"
+  },
+  "icu:address-v2": {
+    "messageformat": "Adresse"
+  },
+  "icu:Quote__unknown-group": {
+    "messageformat": "Ukjent gruppe"
+  },
+  "icu:Quote__original-message-and-group-not-found": {
+    "messageformat": "Fant ikke den opprinnelige meldingen og gruppen"
+  },
+  "icu:MessageContextMenu__reply-privately": {
+    "messageformat": "Svar privat"
+  },
+  "icu:Toast--PrivateReplyNotSupported": {
+    "messageformat": "Denne personen bruker en versjon av Signal som ikke støtter direktesvar"
+  },
+  "icu:MessageContextMenu__reply-directly": {
+    "messageformat": "Svar direkte"
   },
   "icu:WhatsNew__modal-title": {
     "messageformat": "Siste nytt"
@@ -8381,11 +9354,11 @@
   "icu:DonationReceipt__type-value--one-time": {
     "messageformat": "Én gang"
   },
-  "icu:DonationReceipt__footer-text": {
-    "messageformat": "Takk for at du støtter Signal. Bidraget ditt hjelper oss i kampen for å utvikle personvernteknologi med åpen kilde som gjør det mulig å kommunisere fritt og trygt for millioner av mennesker over hele verden. Ta vare på denne kvitteringen for skatteoppgjøret ditt hvis du har adresse i USA. Signal Technology Foundation er en ideell organisasjon som er fritatt skatt i USA under avsnitt 501c3 i den amerikanske skatteloven. Vårt nasjonale skattenummer er 82-4506840."
-  },
   "icu:DonationReceipt__footer-text-v2": {
     "messageformat": "Takk for at du støtter Signal. Bidraget ditt hjelper oss med å utvikle åpen kildekode-teknologi for personvern som muliggjør fri og trygg kommunikasjon for millioner av mennesker over hele verden. Hvis du er bosatt i USA, må du ta vare på denne kvitteringen til skatteoppgjøret ditt. Signal Technology Foundation er en ideell organisasjon som er fritatt skatt i USA under avsnitt 501c3 i den amerikanske skatteloven. Vårt nasjonale skattenummer er 82-4506840. Signal har ikke levert noen varer eller tjenester som vederlag for bidraget ditt."
+  },
+  "icu:MessageCta__Donate": {
+    "messageformat": "Gi penger nå"
   },
   "icu:Donations__OfflineTooltip": {
     "messageformat": "Du er ikke på nett. Koble deg til internett for å gi en pengegave."
@@ -8585,6 +9558,9 @@
   "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__AccessibilityLabel": {
     "messageformat": "Beskriv problemet her"
   },
+  "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__Placeholder": {
+    "messageformat": "Beskriv problemet"
+  },
   "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__HelpText": {
     "messageformat": "Gi oss så detaljert informasjon som mulig. Alt du deler, holdes privat og blir kun brukt til å gjøre anropene på Signal bedre."
   },
@@ -8694,16 +9670,10 @@
     "messageformat": "Noen små justeringer, feilrettinger og ytelsesforbedringer. Takk for at du bruker Signal!",
     "ignoreUnused": true
   },
-  "icu:WhatsNew__8.18--0": {
-    "messageformat": "Nå kan du også lage avstemninger i en-til-en-samtaler."
+  "icu:WhatsNew__8.36--0": {
+    "messageformat": "Your top stickers now have a place to remain stuck. Add any sticker pack to your list of favorites so it's easy to stick with the ones you love."
   },
-  "icu:WhatsNew__8.19--0": {
-    "messageformat": "Gruppeadministratorer kan nå sette punktum for grupper med den nye «Steng gruppe»-funksjonen. Dersom en gruppe stenges, mister alle medlemmene muligheten til å sende meldinger og holde videosamtaler i gruppechatten, samt til å invitere nye medlemmer."
-  },
-  "icu:WhatsNew__8.20--0": {
-    "messageformat": "Vi lanserer tidsbegrensede samtalehendelser: tapte, utgående og inngående anrop som skjer etter at du installerer denne oppdateringen, forsvinner nå automatisk i alle samtaler der tidsbegrenset melding-innstillingen er aktivert."
-  },
-  "icu:WhatsNew__8.20--1": {
-    "messageformat": "Nå kan du endre rekkefølgen på installerte klistremerkepakker, slik at de nye favorittene dine ikke havner bakerst i køen."
+  "icu:WhatsNew__8.36--0--fix": {
+    "messageformat": "Nå kan du legge til klistremerker som favoritter, slik at det blir lettere å finne dem."
   }
 }

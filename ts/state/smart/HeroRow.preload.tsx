@@ -4,10 +4,10 @@ import { memo, useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { PanelType } from '../../types/Panels.std.ts';
 import { ConversationHero } from '../../components/conversation/ConversationHero.dom.tsx';
-import { getPreferredBadgeSelector } from '../selectors/badges.preload.ts';
+import { getPreferredBadgeSelector } from '../selectors/badges.std.ts';
 import { getIntl, getTheme } from '../selectors/user.std.ts';
 import { getHasStoriesSelector } from '../selectors/stories2.dom.ts';
-import { isSignalConversation } from '../../util/isSignalConversation.dom.ts';
+import { isSignalConversation } from '../../util/isReservedConversation.dom.ts';
 import {
   getConversationByServiceIdSelector,
   getConversationSelector,
@@ -17,9 +17,9 @@ import { useSharedGroupNamesOnMount } from '../../util/sharedGroupNames.dom.ts';
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
 import { useGlobalModalActions } from '../ducks/globalModals.preload.ts';
 import { useStoriesActions } from '../ducks/stories.preload.ts';
-import { getGroupMemberships } from '../../util/getGroupMemberships.dom.ts';
+import { getGroupMemberships } from '../../util/getGroupMemberships.std.ts';
 import { useNavActions } from '../ducks/nav.std.ts';
-import { tw } from '../../axo/tw.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
 import { isInSystemContacts } from '../../util/isInSystemContacts.std.ts';
 import { computeGroupNameHash } from '../../util/Conversation.preload.ts';
 
@@ -58,7 +58,7 @@ export const SmartHeroRow = memo(function SmartHeroRow({
   const { toggleAboutContactModal, toggleProfileNameWarningModal } =
     useGlobalModalActions();
   const openConversationDetails = useCallback(() => {
-    pushPanelForConversation({ type: PanelType.ConversationDetails });
+    void pushPanelForConversation({ type: PanelType.ConversationDetails });
   }, [pushPanelForConversation]);
   const { viewUserStories } = useStoriesActions();
   const {
@@ -91,7 +91,14 @@ export const SmartHeroRow = memo(function SmartHeroRow({
     }
 
     return computeGroupNameHash(titleNoDefault) === groupVerifiedNameHash;
-  }, [groupVerifiedNameHash, titleNoDefault, type]);
+  }, [
+    // oxlint-disable-next-line react/preserve-manual-memoization
+    groupVerifiedNameHash,
+    // oxlint-disable-next-line react/preserve-manual-memoization
+    titleNoDefault,
+    // oxlint-disable-next-line react/preserve-manual-memoization
+    type,
+  ]);
 
   return (
     <div className={tw('mt-10 flex justify-center')}>

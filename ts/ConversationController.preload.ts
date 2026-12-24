@@ -4,11 +4,12 @@
 import lodash from 'lodash';
 import PQueue from 'p-queue';
 import { v4 as generateUuid } from 'uuid';
+import { MuteExpiration } from '@signalapp/types';
 
-import { DataReader, DataWriter } from './sql/Client.preload.ts';
+import { DataReader, DataWriter } from './sql/Client.dom.ts';
 import { createLogger } from './logging/log.std.ts';
 import * as Errors from './types/errors.std.ts';
-import { getAuthorId } from './messages/sources.preload.ts';
+import { getAuthorId } from './messages/sources.dom.ts';
 import { maybeDeriveGroupV2Id } from './groups.preload.ts';
 import { assertDev, strictAssert } from './util/assert.std.ts';
 import { drop } from './util/drop.std.ts';
@@ -33,17 +34,22 @@ import { isNotNil } from './util/isNotNil.std.ts';
 import { MINUTE, SECOND } from './util/durations/index.std.ts';
 import { getServiceIdsForE164s } from './util/getServiceIdsForE164s.dom.ts';
 import {
+  DELETED_ACI,
   SIGNAL_ACI,
   SIGNAL_AVATAR_PATH,
-} from './types/SignalConversation.std.ts';
-import { getTitleNoDefault } from './util/getTitle.preload.ts';
+} from './types/ReservedConversations.std.ts';
+import { getTitleNoDefault } from './util/getTitle.dom.ts';
 import * as StorageService from './services/storage.preload.ts';
 import { cdsLookup } from './textsecure/WebAPI.preload.ts';
 import type { ConversationPropsForUnreadStats } from './util/countUnreadStats.std.ts';
-import { countAllConversationsUnreadStats } from './util/countUnreadStats.std.ts';
+import {
+  countAllConversationsUnreadStats,
+  getUnreadCountForBadge,
+} from './util/countUnreadStats.std.ts';
+import { STORAGE_KEY_DEFAULTS } from './types/StorageKeys.std.ts';
 import { isTestOrMockEnvironment } from './environment.std.ts';
-import { isConversationAccepted } from './util/isConversationAccepted.preload.ts';
-import { areWePending } from './util/groupMembershipUtils.preload.ts';
+import { isConversationAccepted } from './util/isConversationAccepted.dom.ts';
+import { areWePending } from './util/groupMembershipUtils.dom.ts';
 import { conversationJobQueue } from './jobs/conversationJobQueue.preload.ts';
 import { createBatcher } from './util/batcher.std.ts';
 import { validateConversation } from './util/validateConversation.dom.ts';
@@ -58,15 +64,19 @@ import type {
   ConversationAttributesTypeType,
   ConversationRenderInfoType,
   SettableConversationAttributesType,
-} from './model-types.d.ts';
+} from './model-types.std.ts';
 import type {
   ServiceIdString,
   AciString,
   PniString,
 } from './types/ServiceId.std.ts';
-import { itemStorage } from './textsecure/Storage.preload.ts';
+import { itemStorage } from './textsecure/Storage.dom.ts';
 import { getSelectedConversationId } from './state/selectors/nav.std.ts';
 import { unencodeNumber } from './util/unencodeNumber.std.ts';
+import {
+  getConversationBubbleColor,
+  toConversationBubbleColorAttributes,
+} from './util/conversationBubbleColor.std.ts';
 
 const { debounce, pick, uniq, without } = lodash;
 
@@ -175,7 +185,8 @@ export class ConversationController {
   readonly #_conversationOpenStart = new Map<string, number>();
   #_hasQueueEmptied = false;
   readonly #_combineConversationsQueue = new PQueue({ concurrency: 1 });
-  #_signalConversationId: undefined | string;
+  #signalConversationId: undefined | string;
+  #deletedConversationId: undefined | string;
 
   #delayBeforeUpdatingRedux: (() => number) | undefined;
   #isAppStillLoading: (() => boolean) | undefined;
@@ -242,14 +253,6 @@ export class ConversationController {
     maxSize: Infinity,
   });
 
-  constructor() {
-    // A few things can cause us to update the app-level unread count
-    window.Whisper.events.on(
-      'updateUnreadCount',
-      this.#debouncedUpdateUnreadCount
-    );
-  }
-
   registerDelayBeforeUpdatingRedux(
     delayBeforeUpdatingRedux: () => number
   ): void {
@@ -272,9 +275,6 @@ export class ConversationController {
 
     const existing = this.get(conversation.id);
     if (!existing) {
-      log.warn(
-        `conversationChanged: Rejecting change from ${conversation.idForLogging()}, not in lookups`
-      );
       return;
     }
 
@@ -382,6 +382,10 @@ export class ConversationController {
     this.#convoUpdateBatcher.add({ type: 'remove', id });
   }
 
+  queueUnreadCountUpdate(): void {
+    this.#debouncedUpdateUnreadCount();
+  }
+
   updateUnreadCount(): void {
     if (!this.#_hasQueueEmptied) {
       return;
@@ -389,6 +393,9 @@ export class ConversationController {
 
     const badgeCountMutedConversationsSetting =
       itemStorage.get('badge-count-muted-conversations') || false;
+    const unreadCountBadgeType =
+      itemStorage.get('unreadCountBadgeType') ??
+      STORAGE_KEY_DEFAULTS.unreadCountBadgeType;
     const { activeProfile } = window.reduxStore.getState().notificationProfiles;
 
     const unreadStats = countAllConversationsUnreadStats(
@@ -402,6 +409,8 @@ export class ConversationController {
             type: conversation.get('type') === 'private' ? 'direct' : 'group',
             activeAt: conversation.get('active_at') ?? undefined,
             isArchived: conversation.get('isArchived'),
+            isBlocked: conversation.isBlocked(),
+            left: conversation.get('left'),
             markedUnread: conversation.get('markedUnread'),
             muteExpiresAt: conversation.get('muteExpiresAt'),
             unreadCount: conversation.get('unreadCount'),
@@ -419,22 +428,12 @@ export class ConversationController {
 
     drop(itemStorage.put('unreadCount', unreadStats.unreadCount));
 
-    if (unreadStats.unreadCount > 0) {
-      const total =
-        unreadStats.unreadCount + unreadStats.readChatsMarkedUnreadCount;
-      window.IPC.setBadge(total);
-      window.IPC.updateTrayIcon(total);
-      window.document.title = `${window.getTitle()} (${total})`;
-    } else if (unreadStats.readChatsMarkedUnreadCount > 0) {
-      const total = unreadStats.readChatsMarkedUnreadCount;
-      window.IPC.setBadge(total);
-      window.IPC.updateTrayIcon(total);
-      window.document.title = `${window.getTitle()} (${total})`;
-    } else {
-      window.IPC.setBadge(0);
-      window.IPC.updateTrayIcon(0);
-      window.document.title = window.getTitle();
-    }
+    const total = getUnreadCountForBadge(unreadStats, unreadCountBadgeType);
+
+    window.IPC.setBadgeCount(total);
+    window.IPC.updateTrayIcon(total);
+    window.document.title =
+      total > 0 ? `${window.getTitle()} (${total})` : window.getTitle();
   }
 
   onEmpty(): void {
@@ -588,7 +587,7 @@ export class ConversationController {
         // own (that we create on link), it might need to be uploaded to storage
         // service.
         if (conversation.attributes.storageID == null) {
-          StorageService.storageServiceUploadJob({
+          StorageService.runStorageServiceUploadJob({
             reason: 'new conversation',
           });
         }
@@ -597,8 +596,7 @@ export class ConversationController {
       } catch (error) {
         log.error(
           'Conversation save failed! ',
-          identifier,
-          type,
+          conversation.idForLogging(),
           'Error:',
           Errors.toLogFormat(error)
         );
@@ -645,9 +643,9 @@ export class ConversationController {
   }
 
   getOurConversationId(): string | undefined {
-    const e164 = itemStorage.user.getNumber();
+    const e164 = itemStorage.user.getOptionalNumber();
     const aci = itemStorage.user.getAci();
-    const pni = itemStorage.user.getPni();
+    const pni = itemStorage.user.getOptionalPni();
 
     if (!e164 && !aci && !pni) {
       return undefined;
@@ -691,7 +689,7 @@ export class ConversationController {
 
   async getOrCreateSignalConversation(): Promise<ConversationModel> {
     const conversation = await this.getOrCreateAndWait(SIGNAL_ACI, 'private', {
-      muteExpiresAt: Number.MAX_SAFE_INTEGER,
+      muteExpiresAt: MuteExpiration.ALWAYS,
       profileAvatar: { path: SIGNAL_AVATAR_PATH },
       profileName: 'Signal',
       profileSharing: true,
@@ -709,13 +707,33 @@ export class ConversationController {
       await updateConversation(conversation.attributes);
     }
 
-    this.#_signalConversationId = conversation.id;
+    this.#signalConversationId = conversation.id;
 
     return conversation;
   }
 
+  async ensureReservedConversations(): Promise<void> {
+    await this.getOrCreateSignalConversation();
+
+    const deleted = await this.getOrCreateAndWait(DELETED_ACI, 'private', {
+      muteExpiresAt: MuteExpiration.ALWAYS,
+    });
+    this.#deletedConversationId = deleted.id;
+  }
+
+  isReservedConversationId(conversationId: string): boolean {
+    return (
+      this.isSignalConversationId(conversationId) ||
+      this.isDeletedConversationId(conversationId)
+    );
+  }
+
   isSignalConversationId(conversationId: string): boolean {
-    return this.#_signalConversationId === conversationId;
+    return this.#signalConversationId === conversationId;
+  }
+
+  isDeletedConversationId(conversationId: string): boolean {
+    return this.#deletedConversationId === conversationId;
   }
 
   areWePrimaryDevice(): boolean {
@@ -725,7 +743,9 @@ export class ConversationController {
   }
 
   doWeHaveOtherDevices(): boolean {
-    return !this.areWePrimaryDevice();
+    const devices = window.reduxStore?.getState().linkedDevices.devices;
+
+    return !this.areWePrimaryDevice() || Boolean(devices && devices.length > 0);
   }
 
   // Note: If you don't know what kind of serviceId it is, put it in the 'aci' param.
@@ -736,6 +756,7 @@ export class ConversationController {
     reason,
     fromPniSignature = false,
     mergeOldAndNew = safeCombineConversations,
+    additionalInitialProps,
   }: {
     aci?: AciString;
     e164?: string;
@@ -743,10 +764,40 @@ export class ConversationController {
     reason: string;
     fromPniSignature?: boolean;
     mergeOldAndNew?: (options: SafeCombineConversationsParams) => Promise<void>;
+    additionalInitialProps?: Partial<SettableConversationAttributesType>;
   }): {
     conversation: ConversationModel;
     mergePromises: Array<Promise<void>>;
   } {
+    const aci = providedAci
+      ? normalizeAci(providedAci, 'maybeMergeContacts.aci')
+      : undefined;
+    let pni = providedPni
+      ? normalizePni(providedPni, 'maybeMergeContacts.pni')
+      : undefined;
+
+    if (this.areWePrimaryDevice()) {
+      const ourE164 = itemStorage.user.getOptionalNumber();
+      const ourAci = itemStorage.user.getAci();
+      const ourPni = itemStorage.user.getOptionalPni();
+
+      if (aci && ourAci !== aci) {
+        if (e164 && ourE164 === e164) {
+          log.info(
+            `maybeMergeContacts: ACI did not match, but e164 did. Clearing e164 for merge.`
+          );
+          // oxlint-disable-next-line no-param-reassign
+          e164 = undefined;
+        }
+        if (pni && ourPni === pni) {
+          log.info(
+            `maybeMergeContacts: ACI did not match, but PNI did. Clearing PNI for merge.`
+          );
+          pni = undefined;
+        }
+      }
+    }
+
     const dataProvided = [];
     if (providedAci) {
       dataProvided.push(`aci=${providedAci}`);
@@ -754,15 +805,15 @@ export class ConversationController {
       if (e164) {
         dataProvided.push('e164');
       }
-      if (providedPni) {
+      if (pni) {
         dataProvided.push('pni');
       }
     } else {
       if (e164) {
         dataProvided.push(`e164=${e164}`);
       }
-      if (providedPni) {
-        dataProvided.push(`pni=${providedPni}`);
+      if (pni) {
+        dataProvided.push(`pni=${pni}`);
       }
     }
     if (fromPniSignature) {
@@ -770,12 +821,6 @@ export class ConversationController {
     }
     const logId = `maybeMergeContacts/${reason}/${dataProvided.join(',')}`;
 
-    const aci = providedAci
-      ? normalizeAci(providedAci, 'maybeMergeContacts.aci')
-      : undefined;
-    const pni = providedPni
-      ? normalizePni(providedPni, 'maybeMergeContacts.pni')
-      : undefined;
     const mergePromises: Array<Promise<void>> = [];
 
     const pniSignatureVerified = aci != null && pni != null && fromPniSignature;
@@ -1015,7 +1060,11 @@ export class ConversationController {
     strictAssert(identifier, `${logId}: identifier must be truthy!`);
 
     return {
-      conversation: this.getOrCreate(identifier, 'private', { e164, pni }),
+      conversation: this.getOrCreate(identifier, 'private', {
+        ...additionalInitialProps,
+        e164,
+        pni,
+      }),
       mergePromises,
     };
   }
@@ -1251,7 +1300,7 @@ export class ConversationController {
             ? ' (derived from a GV1 group ID)'
             : '';
           log.warn(
-            `checkForConflicts: Found conflict with group V2 ID ${groupV2Id}${logParenthetical}`
+            `checkForConflicts: Found conflict with groupv2(${groupV2Id})${logParenthetical}`
           );
 
           // Prefer the GV2 group.
@@ -1294,6 +1343,16 @@ export class ConversationController {
   }: CombineConversationsParams): Promise<void> {
     const logId = `combineConversations/${obsolete.id}->${current.id}`;
 
+    if (this.areWePrimaryDevice()) {
+      const me = this.getOurConversation();
+      if (me && (current === me || obsolete === me)) {
+        log.error(
+          'doCombineConversations: Cannot merge our own conversation when we are primary device'
+        );
+        return;
+      }
+    }
+
     const conversationType = current.get('type');
 
     if (!this.get(obsolete.id)) {
@@ -1332,6 +1391,22 @@ export class ConversationController {
       ),
     });
 
+    if (obsolete.isBlocked()) {
+      const e164 = obsolete.get('e164');
+      const e164Block = e164
+        ? itemStorage.blocked.getBlockedNumbers().get(e164)
+        : undefined;
+
+      const serviceId = obsolete.get('serviceId');
+      const serviceIdBlock = serviceId
+        ? itemStorage.blocked.getBlockedServiceIds().get(serviceId)
+        : undefined;
+
+      const timestamp = serviceIdBlock?.blockedAt ?? e164Block?.blockedAt;
+
+      current.block({ viaStorageServiceSync: false, timestamp });
+    }
+
     const obsoleteExpireTimer = obsolete.get('expireTimer');
     const currentExpireTimer = current.get('expireTimer');
     if (
@@ -1343,12 +1418,17 @@ export class ConversationController {
 
     const currentHadMessages = (current.get('messageCount') ?? 0) > 0;
 
+    const obsoleteBubbleColor = getConversationBubbleColor(obsolete.attributes);
+    if (
+      getConversationBubbleColor(current.attributes) == null &&
+      obsoleteBubbleColor != null
+    ) {
+      current.set(toConversationBubbleColorAttributes(obsoleteBubbleColor));
+    }
+
     const dataToCopy: Partial<ConversationAttributesType> = pick(
       obsolete.attributes,
       [
-        'conversationColor',
-        'customColor',
-        'customColorId',
         'draftAttachments',
         'draftBodyRanges',
         'draftTimestamp',
@@ -1931,10 +2011,19 @@ export class ConversationController {
       return;
     }
 
+    // Usernames are case-insensitive
+    const normalizedUsername = username.toLowerCase();
     const otherConversationsWithThisUsername = this.getAll().filter(
-      conversation =>
-        conversation !== conversationModel &&
-        conversation.get('username') === username
+      conversation => {
+        if (conversation === conversationModel) {
+          return false;
+        }
+        const otherUsername = conversation.get('username');
+        if (otherUsername == null) {
+          return false;
+        }
+        return otherUsername.toLowerCase() === normalizedUsername;
+      }
     );
 
     if (otherConversationsWithThisUsername.length === 0) {

@@ -7,25 +7,29 @@ import * as durations from '../../util/durations/index.std.ts';
 import type { LocalizerType } from '../../types/Util.std.ts';
 import { formatDate } from '../../util/formatTimestamp.dom.ts';
 import { Time } from '../Time.dom.tsx';
-import { tw } from '../../axo/tw.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
 
 export function TimelineDateHeader({
   i18n,
   timestamp,
   isSignalConversation,
+  noPaddingTop,
 }: Readonly<{
   i18n: LocalizerType;
   timestamp: number;
   isSignalConversation?: boolean;
+  noPaddingTop?: boolean;
 }>): ReactElement {
   return (
-    <div className={tw('flex justify-center p-5')}>
+    <div className={tw('flex justify-center p-5', noPaddingTop && 'pt-0')}>
       <div
         className={tw(
           'type-body-medium text-secondary',
           isSignalConversation
-            ? 'rounded-3xl border border-secondary bg-(--axo-color-legacy-signal-conversation-bg) px-2.5 py-1 ' +
+            ? tw(
+                'rounded-3xl border border-secondary bg-(--axo-color-legacy-signal-conversation-bg) px-2.5 py-1',
                 'type-body-small font-medium dark:text-secondary-oncolor'
+              )
             : null
         )}
       >

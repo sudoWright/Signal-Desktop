@@ -9,7 +9,7 @@ import type { App } from '../playwright.node.ts';
 import { Bootstrap } from '../bootstrap.node.ts';
 import { MINUTE } from '../../util/durations/index.std.ts';
 
-import { SIGNAL_ACI } from '../../types/SignalConversation.std.ts';
+import { SIGNAL_ACI } from '../../types/ReservedConversations.std.ts';
 import {
   clickOnConversationWithAci,
   getTimelineMessageWithText,
@@ -100,16 +100,13 @@ describe('release notes', function (this: Mocha.Suite) {
     );
 
     const spoilerBodyRange = timelineMessage
-      .locator('.MessageTextRenderer__formatting--spoiler')
+      .locator('[data-spoiler]')
       .getByText('the', { exact: true });
 
-    assert.isTrue(
-      (await spoilerBodyRange.count()) > 0,
-      'expected message to have spoiler text'
-    );
+    await expect(spoilerBodyRange).not.toHaveCount(0);
 
     const monospaceBodyRange = timelineMessage
-      .locator('span.MessageTextRenderer__formatting--monospace')
+      .locator('[data-monospace]')
       .getByText('missing', { exact: true });
 
     assert.isTrue(
@@ -127,13 +124,48 @@ describe('release notes', function (this: Mocha.Suite) {
     const boldCallBodyRanges = secondTimelineMessage.locator('span > strong');
 
     // 1 for the title
-    assert.isTrue((await boldCallBodyRanges.count()) === 1);
+    await expect(boldCallBodyRanges).toHaveCount(1);
 
     const italicBodyRanges = secondTimelineMessage.locator('span > em');
 
+    await expect(italicBodyRanges).toHaveCount(1);
+  });
+
+  it('handles note with donate cta', async () => {
+    const firstWindow = await app.getWindow();
+
+    await app.waitForReleaseNoteAndMegaphoneFetcher();
+    await firstWindow.evaluate(
+      'window.SignalCI.resetReleaseNoteAndMegaphoneFetcher()'
+    );
+
+    await app.close();
+
+    nextApp = await bootstrap.startApp();
+
+    const secondWindow = await nextApp.getWindow();
+
+    const leftPane = secondWindow.locator('#LeftPane');
+    const releaseNoteConversation = leftPane.getByTestId(SIGNAL_ACI);
+    await releaseNoteConversation.waitFor();
+
+    await expect(releaseNoteConversation).toBeVisible();
+
+    await clickOnConversationWithAci(secondWindow, SIGNAL_ACI);
+
+    const timelineMessage = getTimelineMessageWithText(
+      secondWindow,
+      'Donating'
+    );
+    await expect(timelineMessage).toBeVisible();
+
+    const ctaButton = timelineMessage
+      .locator('button')
+      .getByText('Donate Now Test', { exact: true });
+
     assert.isTrue(
-      (await italicBodyRanges.count()) === 1,
-      'expected message to have italic text'
+      await ctaButton.isVisible(),
+      'expected message to have button'
     );
   });
 });

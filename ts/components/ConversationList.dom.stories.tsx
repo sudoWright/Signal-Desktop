@@ -1,9 +1,11 @@
 // Copyright 2021 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useContext, type JSX } from 'react';
+import { useContext, useState, type JSX } from 'react';
+import { Emoji } from '@signalapp/emoji';
 import lodash from 'lodash';
 import { v4 as generateUuid } from 'uuid';
+import { MuteExpiration } from '@signalapp/types';
 import { action } from '@storybook/addon-actions';
 import type { Meta } from '@storybook/react';
 import type { Row, PropsType } from './ConversationList.dom.tsx';
@@ -16,7 +18,6 @@ import { getDefaultConversation } from '../test-helpers/getDefaultConversation.s
 import { ThemeType } from '../types/Util.std.ts';
 import { StorybookThemeContext } from '../../.storybook/StorybookThemeContext.std.ts';
 import { makeFakeLookupConversationWithoutServiceId } from '../test-helpers/fakeLookupConversationWithoutServiceId.std.ts';
-import { Emoji } from '../axo/emoji.std.ts';
 
 const { times, omit } = lodash;
 
@@ -351,7 +352,7 @@ export const ConversationWithDraft = (): JSX.Element =>
     shouldShowDraft: true,
     draftPreview: {
       text: "I'm in the middle of typing this...",
-      prefix: Emoji.MICROPHONE,
+      prefix: Emoji.assertVariant('🎤'),
       bodyRanges: [],
     },
   });
@@ -457,12 +458,14 @@ Line 4, well.`,
 }
 
 export function ConversationsVariousTimes(): JSX.Element {
-  const pairs: Array<[number, string]> = [
-    [Date.now() - 5 * 60 * 60 * 1000, 'Five hours ago'],
-    [Date.now() - 24 * 60 * 60 * 1000, 'One day ago'],
-    [Date.now() - 7 * 24 * 60 * 60 * 1000, 'One week ago'],
-    [Date.now() - 365 * 24 * 60 * 60 * 1000, 'One year ago'],
-  ];
+  const [pairs] = useState((): Array<[number, string]> => {
+    return [
+      [Date.now() - 5 * 60 * 60 * 1000, 'Five hours ago'],
+      [Date.now() - 24 * 60 * 60 * 1000, 'One day ago'],
+      [Date.now() - 7 * 24 * 60 * 60 * 1000, 'One week ago'],
+      [Date.now() - 365 * 24 * 60 * 60 * 1000, 'One year ago'],
+    ];
+  });
 
   return (
     <Wrapper
@@ -510,7 +513,7 @@ export const ConversationMissingText = (): JSX.Element =>
 
 export const ConversationMutedConversation = (): JSX.Element =>
   renderConversation({
-    muteExpiresAt: Date.now() + 1000 * 60 * 60,
+    muteExpiresAt: MuteExpiration.fromNumber(Date.now() + 1000 * 60 * 60),
   });
 
 export const ConversationAtMention = (): JSX.Element =>

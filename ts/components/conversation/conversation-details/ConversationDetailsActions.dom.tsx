@@ -2,22 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { ReactNode, JSX } from 'react';
-import { useState } from 'react';
-import classNames from 'classnames';
+import { useCallback, useMemo, useState } from 'react';
 import type { LocalizerType } from '../../../types/Util.std.ts';
-import { Tooltip, TooltipPlacement } from '../../Tooltip.dom.tsx';
-import { PanelRow } from './PanelRow.dom.tsx';
-import { PanelSection } from './PanelSection.dom.tsx';
-import {
-  ConversationDetailsIcon,
-  IconType,
-} from './ConversationDetailsIcon.dom.tsx';
 import { DeleteMessagesConfirmationDialog } from '../../DeleteMessagesConfirmationDialog.dom.tsx';
-import { AxoConfirmDialog } from '../../../axo/AxoConfirmDialog.dom.tsx';
+import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
+import { AxoList } from '@signalapp/axo/AxoList';
+import { AxoItem } from '@signalapp/axo/AxoItem';
+import { AxoClickableItem } from '@signalapp/axo/AxoClickableItem';
+import type { GroupV2Membership } from './ConversationDetailsMembershipList.dom.tsx';
+import { AxoDialog } from '@signalapp/axo/AxoDialog';
+import { AxoContactList } from '@signalapp/axo/AxoContactList';
+import { Avatar, AvatarSize } from '../../Avatar.dom.tsx';
+import { UserText } from '../../UserText.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
 
 export type Props = {
   acceptConversation: (id: string) => void;
   blockConversation: (id: string) => void;
+  canSuperRemoveGroup: boolean;
   canTerminateGroup: boolean;
   cannotLeaveBecauseYouAreLastAdmin: boolean;
   conversationId: string;
@@ -26,22 +28,25 @@ export type Props = {
   isArchived: boolean;
   isBlocked: boolean;
   isGroup: boolean;
+  isGroupDataDeleted: boolean;
   isGroupTerminated: boolean;
-  isSignalConversation: boolean;
+  isReservedConversation: boolean;
   left: boolean;
+  memberships: ReadonlyArray<GroupV2Membership>;
   onArchive: () => void;
   onDelete: () => void;
   onUnarchive: () => void;
   onLeave: () => void;
   onReportSpam: () => void;
   onReportSpamAndBlock: () => void;
-  onTerminateGroup: () => void;
+  onTerminateGroup: (options?: { deleteData: boolean }) => void;
 };
 
 export function ConversationDetailsActions({
   acceptConversation,
   blockConversation,
   cannotLeaveBecauseYouAreLastAdmin,
+  canSuperRemoveGroup,
   canTerminateGroup,
   conversationId,
   conversationTitle,
@@ -49,9 +54,11 @@ export function ConversationDetailsActions({
   isArchived,
   isBlocked,
   isGroup,
+  isGroupDataDeleted,
   isGroupTerminated,
-  isSignalConversation,
+  isReservedConversation,
   left,
+  memberships,
   onArchive,
   onDelete,
   onUnarchive,
@@ -70,141 +77,125 @@ export function ConversationDetailsActions({
     useState<boolean>(false);
   const [confirmTerminateGroup, gConfirmTerminateGroup] =
     useState<boolean>(false);
+  const [confirmSuperRemoveGroup, gConfirmSuperRemoveGroup] =
+    useState<boolean>(false);
+  const [
+    confirmSuperRemoveGroupNoCapability,
+    gConfirmSuperRemoveGroupNoCapability,
+  ] = useState<boolean>(false);
   const [confirmGroupDelete, gGroupDelete] = useState<boolean>(false);
+
+  const membershipsWithoutSuperRemove = useMemo<
+    ReadonlyArray<GroupV2Membership>
+  >(
+    () =>
+      memberships
+        .filter(
+          ({ member }) => member.capabilities?.adminRemoveAndDelete !== true
+        )
+        .sort(({ member: memberA }, { member: memberB }) =>
+          // oxlint-disable-next-line no-nested-ternary
+          memberA.isMe !== memberB.isMe
+            ? memberA.isMe
+              ? -1
+              : 1
+            : memberA.title.localeCompare(memberB.title)
+        ),
+    [memberships]
+  );
+
+  const onConfirmSuperRemoveGroup = useCallback(() => {
+    if (membershipsWithoutSuperRemove.length === 0) {
+      return onTerminateGroup({ deleteData: true });
+    }
+
+    gConfirmSuperRemoveGroupNoCapability(true);
+  }, [
+    membershipsWithoutSuperRemove,
+    onTerminateGroup,
+    gConfirmSuperRemoveGroupNoCapability,
+  ]);
+
+  const onConfirmSuperRemoveNoCapability = useCallback(() => {
+    gConfirmSuperRemoveGroupNoCapability(false);
+    onTerminateGroup({ deleteData: true });
+  }, [gConfirmSuperRemoveGroupNoCapability, onTerminateGroup]);
+
+  const onCancelSuperRemoveNoCapability = useCallback(() => {
+    gConfirmSuperRemoveGroupNoCapability(false);
+    gPromptTerminateGroup(true);
+  }, [gConfirmSuperRemoveGroupNoCapability, gPromptTerminateGroup]);
 
   let leaveGroupNode: ReactNode;
   if (isGroup && !left && !isGroupTerminated) {
     leaveGroupNode = (
-      <PanelRow
+      <AxoClickableItem.Root
+        variant="destructive"
+        symbol="leave"
+        label={i18n('icu:ConversationDetailsActions--leave-group')}
+        tooltip={
+          cannotLeaveBecauseYouAreLastAdmin
+            ? i18n(
+                'icu:ConversationDetailsActions--leave-group-must-choose-new-admin'
+              )
+            : null
+        }
         disabled={cannotLeaveBecauseYouAreLastAdmin}
         onClick={() => gLeave(true)}
-        icon={
-          <ConversationDetailsIcon
-            ariaLabel={i18n('icu:ConversationDetailsActions--leave-group')}
-            disabled={cannotLeaveBecauseYouAreLastAdmin}
-            icon={IconType.leave}
-          />
-        }
-        label={
-          <div
-            className={classNames(
-              'ConversationDetails__leave-group',
-              cannotLeaveBecauseYouAreLastAdmin &&
-                'ConversationDetails__leave-group--disabled'
-            )}
-          >
-            {i18n('icu:ConversationDetailsActions--leave-group')}
-          </div>
-        }
       />
     );
-    if (cannotLeaveBecauseYouAreLastAdmin) {
-      leaveGroupNode = (
-        <Tooltip
-          content={i18n(
-            'icu:ConversationDetailsActions--leave-group-must-choose-new-admin'
-          )}
-          direction={TooltipPlacement.Top}
-        >
-          {leaveGroupNode}
-        </Tooltip>
-      );
-    }
   }
 
   let blockNode: ReactNode;
   if (isGroup && !isBlocked && !isGroupTerminated) {
     blockNode = (
-      <PanelRow
+      <AxoClickableItem.Root
+        variant="destructive"
+        symbol="block"
+        label={i18n('icu:ConversationDetailsActions--block-group')}
         disabled={cannotLeaveBecauseYouAreLastAdmin}
+        tooltip={
+          cannotLeaveBecauseYouAreLastAdmin
+            ? i18n(
+                'icu:ConversationDetailsActions--leave-group-must-choose-new-admin'
+              )
+            : null
+        }
         onClick={() => gGroupBlock(true)}
-        icon={
-          <ConversationDetailsIcon
-            ariaLabel={i18n('icu:ConversationDetailsActions--block-group')}
-            icon={IconType.block}
-          />
-        }
-        label={
-          <div className="ConversationDetails__block-group">
-            {i18n('icu:ConversationDetailsActions--block-group')}
-          </div>
-        }
       />
     );
   } else if (isGroup && isBlocked && !isGroupTerminated) {
     blockNode = (
-      <PanelRow
+      <AxoClickableItem.Root
+        variant="destructive"
+        symbol="block"
+        label={i18n('icu:ConversationDetailsActions--unblock-group')}
         onClick={() => gGroupUnblock(true)}
-        icon={
-          <ConversationDetailsIcon
-            ariaLabel={i18n('icu:ConversationDetailsActions--unblock-group')}
-            icon={IconType.unblock}
-          />
-        }
-        label={
-          <div className="ConversationDetails__unblock-group">
-            {i18n('icu:ConversationDetailsActions--unblock-group')}
-          </div>
-        }
       />
     );
   } else if (!isGroup) {
-    const label = isBlocked
-      ? i18n('icu:MessageRequests--unblock')
-      : i18n('icu:MessageRequests--block');
     blockNode = (
-      <PanelRow
-        onClick={() => (isBlocked ? gDirectUnblock(true) : gDirectBlock(true))}
-        icon={
-          <ConversationDetailsIcon
-            ariaLabel={label}
-            icon={isBlocked ? IconType.unblock : IconType.block}
-          />
-        }
+      <AxoClickableItem.Root
+        variant="destructive"
+        symbol="block"
         label={
-          <div
-            className={
-              isBlocked
-                ? 'ConversationDetails__unblock-group'
-                : 'ConversationDetails__block-group'
-            }
-          >
-            {label}
-          </div>
+          isBlocked
+            ? i18n('icu:MessageRequests--unblock')
+            : i18n('icu:MessageRequests--block')
         }
+        onClick={() => (isBlocked ? gDirectUnblock(true) : gDirectBlock(true))}
       />
-    );
-  }
-
-  if (cannotLeaveBecauseYouAreLastAdmin) {
-    blockNode = (
-      <Tooltip
-        content={i18n(
-          'icu:ConversationDetailsActions--leave-group-must-choose-new-admin'
-        )}
-        direction={TooltipPlacement.Top}
-      >
-        {blockNode}
-      </Tooltip>
     );
   }
 
   let reportSpamNode: ReactNode;
-  if (!isSignalConversation) {
+  if (!isReservedConversation) {
     reportSpamNode = (
-      <PanelRow
+      <AxoClickableItem.Root
+        variant="destructive"
+        symbol="error-octagon"
+        label={i18n('icu:ConversationDetailsActions--report-spam')}
         onClick={() => gConfirmReportSpam(true)}
-        icon={
-          <ConversationDetailsIcon
-            ariaLabel={i18n('icu:ConversationDetailsActions--report-spam')}
-            icon={IconType.spam}
-          />
-        }
-        label={
-          <div className="ConversationDetails__report-spam">
-            {i18n('icu:ConversationDetailsActions--report-spam')}
-          </div>
-        }
       />
     );
   }
@@ -212,89 +203,59 @@ export function ConversationDetailsActions({
   let terminateGroupNode: ReactNode;
   if (canTerminateGroup) {
     terminateGroupNode = (
-      <PanelRow
+      <AxoClickableItem.Root
+        variant="destructive"
+        symbol="x-circle"
+        label={i18n('icu:ConversationDetailsActions--terminate-group')}
         onClick={() => gPromptTerminateGroup(true)}
-        icon={
-          <ConversationDetailsIcon
-            ariaLabel={i18n('icu:ConversationDetailsActions--terminate-group')}
-            icon={IconType.terminate}
-          />
-        }
-        label={
-          <div className={classNames('ConversationDetails__terminate-group')}>
-            {i18n('icu:ConversationDetailsActions--terminate-group')}
-          </div>
-        }
       />
     );
   }
 
   let archiveNode: ReactNode;
-  if (isGroupTerminated) {
+  if (isGroupTerminated || isGroupDataDeleted) {
     if (isArchived) {
       archiveNode = (
-        <PanelRow
+        <AxoClickableItem.Root
+          symbol="archive"
+          label={i18n('icu:ConversationDetailsActions--unarchive')}
           onClick={onUnarchive}
-          icon={
-            <ConversationDetailsIcon
-              ariaLabel={i18n('icu:ConversationDetailsActions--unarchive')}
-              icon={IconType.archive}
-            />
-          }
-          label={
-            <div className={classNames('ConversationDetails__unarchive')}>
-              {i18n('icu:ConversationDetailsActions--unarchive')}
-            </div>
-          }
         />
       );
     } else {
       archiveNode = (
-        <PanelRow
+        <AxoClickableItem.Root
+          symbol="archive"
+          label={i18n('icu:ConversationDetailsActions--archive')}
           onClick={onArchive}
-          icon={
-            <ConversationDetailsIcon
-              ariaLabel={i18n('icu:ConversationDetailsActions--archive')}
-              icon={IconType.archive}
-            />
-          }
-          label={
-            <div className={classNames('ConversationDetails__archive')}>
-              {i18n('icu:ConversationDetailsActions--archive')}
-            </div>
-          }
         />
       );
     }
   }
 
-  const deleteNode = isGroupTerminated ? (
-    <PanelRow
+  const deleteNode = (isGroupTerminated || isGroupDataDeleted) && (
+    <AxoClickableItem.Root
+      variant="destructive"
+      symbol="trash"
+      label={i18n('icu:ConversationDetailsActions--delete')}
       onClick={() => gGroupDelete(true)}
-      icon={
-        <ConversationDetailsIcon
-          ariaLabel={i18n('icu:ConversationDetailsActions--delete')}
-          icon={IconType.delete}
-        />
-      }
-      label={
-        <div className={classNames('ConversationDetails__delete')}>
-          {i18n('icu:ConversationDetailsActions--delete')}
-        </div>
-      }
     />
-  ) : null;
+  );
 
   return (
     <>
-      <PanelSection>
+      {(archiveNode || deleteNode) && (
+        <List>
+          {archiveNode}
+          {deleteNode}
+        </List>
+      )}
+      <List>
         {leaveGroupNode}
         {blockNode}
-        {archiveNode}
-        {deleteNode}
         {reportSpamNode}
-      </PanelSection>
-      {terminateGroupNode && <PanelSection>{terminateGroupNode}</PanelSection>}
+      </List>
+      {terminateGroupNode && <List>{terminateGroupNode}</List>}
       <AxoConfirmDialog.Root
         open={confirmLeave}
         onOpenChange={gLeave}
@@ -433,8 +394,18 @@ export function ConversationDetailsActions({
         )}
       >
         <AxoConfirmDialog.Cancel />
+        {canSuperRemoveGroup && (
+          <AxoConfirmDialog.Action
+            variant="subtle-destructive"
+            onClick={() => gConfirmSuperRemoveGroup(true)}
+          >
+            {i18n(
+              'icu:ConversationDetailsActions--terminate-group-modal-end-and-delete'
+            )}
+          </AxoConfirmDialog.Action>
+        )}
         <AxoConfirmDialog.Action
-          variant="strong-destructive"
+          variant="subtle-destructive"
           onClick={() => gConfirmTerminateGroup(true)}
         >
           {i18n(
@@ -446,22 +417,111 @@ export function ConversationDetailsActions({
       <AxoConfirmDialog.Root
         open={confirmTerminateGroup}
         onOpenChange={gConfirmTerminateGroup}
-        // @ts-expect-error ConfirmationDialog migration: Needs title
-        title={null}
+        title={i18n(
+          'icu:ConversationDetailsActions--prompt-terminate-group-modal-title',
+          {
+            groupName: conversationTitle,
+          }
+        )}
         description={i18n(
           'icu:ConversationDetailsActions--confirm-terminate-group-confirm-modal-content'
         )}
       >
         <AxoConfirmDialog.Cancel />
         <AxoConfirmDialog.Action
-          variant="strong-destructive"
-          onClick={onTerminateGroup}
+          variant="subtle-destructive"
+          onClick={() => onTerminateGroup()}
         >
           {i18n(
             'icu:ConversationDetailsActions--terminate-group-modal-confirm'
           )}
         </AxoConfirmDialog.Action>
       </AxoConfirmDialog.Root>
+
+      <AxoConfirmDialog.Root
+        open={confirmSuperRemoveGroup}
+        onOpenChange={gConfirmSuperRemoveGroup}
+        title={i18n(
+          'icu:ConversationDetailsActions--terminate-group-modal-end-and-delete-title',
+          {
+            groupName: conversationTitle,
+          }
+        )}
+        description={i18n(
+          'icu:ConversationDetailsActions--super-remove-group-confirm-modal-content'
+        )}
+      >
+        <AxoConfirmDialog.Cancel />
+        <AxoConfirmDialog.Action
+          variant="subtle-destructive"
+          onClick={onConfirmSuperRemoveGroup}
+        >
+          {i18n(
+            'icu:ConversationDetailsActions--terminate-group-modal-end-and-delete'
+          )}
+        </AxoConfirmDialog.Action>
+      </AxoConfirmDialog.Root>
+
+      <AxoDialog.Root
+        open={confirmSuperRemoveGroupNoCapability}
+        onOpenChange={gConfirmSuperRemoveGroupNoCapability}
+      >
+        <AxoDialog.Content escape="cancel-is-destructive" size="md">
+          <AxoDialog.Body>
+            <AxoDialog.Title>
+              {i18n(
+                'icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-title'
+              )}
+            </AxoDialog.Title>
+            <AxoDialog.Description>
+              {i18n(
+                'icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-content'
+              )}
+            </AxoDialog.Description>
+            <div className={tw('p-2')} />
+            <AxoContactList.Root>
+              {membershipsWithoutSuperRemove.map(({ member }) => (
+                <AxoContactList.Item
+                  key={member.id}
+                  avatar={
+                    <Avatar
+                      conversationType="direct"
+                      badge={undefined}
+                      i18n={i18n}
+                      size={AvatarSize.THIRTY_SIX}
+                      {...member}
+                    />
+                  }
+                  title={
+                    <UserText
+                      text={member.isMe ? i18n('icu:you') : member.title}
+                    />
+                  }
+                />
+              ))}
+            </AxoContactList.Root>
+            <div className={tw('p-1')} />
+          </AxoDialog.Body>
+          <AxoDialog.Footer>
+            <AxoDialog.Actions>
+              <AxoDialog.Action
+                variant="subtle-secondary"
+                onClick={onCancelSuperRemoveNoCapability}
+              >
+                {i18n('icu:AxoAlertDialog.Cancel')}
+              </AxoDialog.Action>
+              <AxoDialog.Action
+                variant="subtle-destructive"
+                onClick={onConfirmSuperRemoveNoCapability}
+              >
+                {i18n(
+                  'icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-delete'
+                )}
+              </AxoDialog.Action>
+            </AxoDialog.Actions>
+          </AxoDialog.Footer>
+        </AxoDialog.Content>
+      </AxoDialog.Root>
 
       {confirmGroupDelete && (
         <DeleteMessagesConfirmationDialog
@@ -477,5 +537,25 @@ export function ConversationDetailsActions({
         />
       )}
     </>
+  );
+}
+
+type ListProps = Readonly<{
+  label?: string;
+  children: ReactNode;
+}>;
+
+function List(props: ListProps): ReactNode {
+  return (
+    <AxoList.Root>
+      {props.label != null && (
+        <AxoList.Header>
+          <AxoList.Label>{props.label}</AxoList.Label>
+        </AxoList.Header>
+      )}
+      <AxoList.Body>
+        <AxoItem.Group>{props.children}</AxoItem.Group>
+      </AxoList.Body>
+    </AxoList.Root>
   );
 }

@@ -7,12 +7,18 @@ import type {
   MouseEvent as ReactMouseEvent,
   KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import classNames from 'classnames';
 import { createPortal } from 'react-dom';
 import lodash from 'lodash';
 import { useSpring, animated, to } from '@react-spring/web';
-
+import { tinykeys } from 'tinykeys';
 import type { ReadonlyDeep } from 'type-fest';
 import type {
   ConversationType,
@@ -32,7 +38,6 @@ import { useRestoreFocus } from '../hooks/useRestoreFocus.dom.ts';
 import { usePreviousDeprecated } from '../hooks/usePrevious.std.ts';
 import { arrow } from '../util/keyboard.dom.ts';
 import { drop } from '../util/drop.std.ts';
-import { isCmdOrCtrl } from '../hooks/useKeyboardShortcuts.dom.tsx';
 import type { ForwardMessagesPayload } from '../state/ducks/globalModals.preload.ts';
 import { ForwardMessagesModalType } from './ForwardMessagesModal.dom.tsx';
 import { useReducedMotion } from '../hooks/useReducedMotion.dom.ts';
@@ -41,7 +46,7 @@ import { SECOND } from '../util/durations/index.std.ts';
 import { Toast } from './Toast.dom.tsx';
 import { isAbortError } from '../util/isAbortError.std.ts';
 import { strictAssert } from '../util/assert.std.ts';
-import { AxoTheme } from '../axo/AxoTheme.dom.tsx';
+import { AxoTheme } from '@signalapp/axo/AxoTheme';
 
 const { noop } = lodash;
 
@@ -161,7 +166,7 @@ export function Lightbox({
   const incrementalUrl = attachment?.incrementalUrl;
   const contentType = attachment?.contentType;
 
-  const isAttachmentGIF = isGIF(attachment ? [attachment] : undefined);
+  const isAttachmentGIF = isGIF(attachment);
   const isDownloading =
     attachment &&
     isIncremental(attachment) &&
@@ -272,37 +277,43 @@ export function Lightbox({
     });
   };
 
-  const onKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      switch (event.key) {
-        case 'Escape': {
-          closeLightbox();
+  const onEscapeShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    closeLightbox();
+  });
 
-          event.preventDefault();
-          event.stopPropagation();
+  const onPreviousShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onPrevious(event);
+  });
 
-          break;
-        }
+  const onNextShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onNext(event);
+  });
 
-        case arrow('start'):
-          onPrevious(event);
-          break;
+  const onSaveShortcut = useEffectEvent((event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    handleSave(event);
+  });
 
-        case arrow('end'):
-          onNext(event);
-          break;
+  useEffect(() => {
+    return tinykeys(document, {
+      Escape: onEscapeShortcut,
+    });
+  }, []);
 
-        case 's':
-          if (isCmdOrCtrl(event)) {
-            handleSave(event);
-          }
-          break;
-
-        default:
-      }
-    },
-    [closeLightbox, onNext, onPrevious, handleSave]
-  );
+  useEffect(() => {
+    return tinykeys(window, {
+      [arrow('start')]: onPreviousShortcut,
+      [arrow('end')]: onNextShortcut,
+      '$mod+S': onSaveShortcut,
+    });
+  }, []);
 
   const onClose = (event: ReactMouseEvent<HTMLElement>) => {
     event.stopPropagation();
@@ -349,15 +360,6 @@ export function Lightbox({
       setRoot(undefined);
     };
   }, []);
-
-  useEffect(() => {
-    const useCapture = true;
-    document.addEventListener('keydown', onKeyDown, useCapture);
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown, useCapture);
-    };
-  }, [onKeyDown]);
 
   useEffect(() => {
     playVideo();
@@ -603,11 +605,10 @@ export function Lightbox({
     content = <>{children}</>;
   } else {
     const isImageTypeSupported = GoogleChrome.isImageTypeSupported(contentType);
-    const isVideoTypeSupported = GoogleChrome.isVideoTypeSupported(contentType);
+    const isVideoTypePlayable = GoogleChrome.isVideoTypePlayable(contentType);
     const isUnsupportedImageType =
       !isImageTypeSupported && isImage(contentType);
-    const isUnsupportedVideoType =
-      !isVideoTypeSupported && isVideo(contentType);
+    const isUnsupportedVideoType = !isVideoTypePlayable && isVideo(contentType);
 
     if (isImageTypeSupported) {
       if (url) {
@@ -618,10 +619,12 @@ export function Lightbox({
               onClick={zoomButtonHandler}
               type="button"
             >
+              {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
               <img
                 alt={i18n('icu:lightboxImageAlt')}
                 className="Lightbox__object"
                 data-testid={attachment.cdnKey}
+                draggable={isViewOnce ? false : undefined}
                 onContextMenu={(ev: ReactMouseEvent<HTMLImageElement>) => {
                   // These are the only image types supported by Electron's NativeImage
                   if (
@@ -652,12 +655,10 @@ export function Lightbox({
           />
         );
       }
-    } else if (isVideoTypeSupported) {
+    } else if (isVideoTypePlayable) {
       const shouldLoop = isAttachmentGIF || isViewOnce;
 
       content = (
-        // FIXME
-        // oxlint-disable-next-line jsx-a11y/control-has-associated-label
         <video
           className="Lightbox__object Lightbox__object--video"
           controls={!shouldLoop}
@@ -706,7 +707,8 @@ export function Lightbox({
     ? createPortal(
         <AxoTheme.Override theme="force-dark">
           <div
-            className={classNames('Lightbox Lightbox__container', {
+            id="lightbox"
+            className={classNames('Lightbox__container', {
               'Lightbox__container--zoom': isZoomed,
             })}
             onClick={(event: ReactMouseEvent<HTMLDivElement>) => {
@@ -890,6 +892,7 @@ function LightboxHeader({
   const { message } = item;
   const conversation = getConversation(message.conversationId);
 
+  // oxlint-disable-next-line react/purity
   const now = Date.now();
 
   return (
@@ -909,7 +912,7 @@ function LightboxHeader({
           title={conversation.title}
         />
       </div>
-      <div className="Lightbox__header--content">
+      <div>
         <div className="Lightbox__header--name">{conversation.title}</div>
         <div className="Lightbox__header--timestamp">
           {formatDateTimeForAttachment(i18n, message.sentAt ?? now)}

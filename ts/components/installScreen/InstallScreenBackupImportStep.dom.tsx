@@ -4,9 +4,8 @@
 import { useState, useCallback, type JSX } from 'react';
 
 import type { LocalizerType } from '../../types/Util.std.ts';
-import type { UpdatesStateType } from '../../state/ducks/updates.preload.ts';
+import type { UpdatesStateType } from '../../state/ducks/updates.dom.ts';
 import {
-  InstallScreenStep,
   InstallScreenBackupStep,
   InstallScreenBackupError,
 } from '../../types/InstallScreen.std.ts';
@@ -19,7 +18,7 @@ import { missingCaseError } from '../../util/missingCaseError.std.ts';
 import { SYNCING_MESSAGES_SECURITY_URL } from '../../types/support.std.ts';
 import { I18n } from '../I18n.dom.tsx';
 import { InstallScreenUpdateDialog } from './InstallScreenUpdateDialog.dom.tsx';
-import { AxoConfirmDialog } from '../../axo/AxoConfirmDialog.dom.tsx';
+import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
 
 // We can't always use destructuring assignment because of the complexity of this props
 //   type.
@@ -37,7 +36,7 @@ export type PropsType = Readonly<
     currentVersion: string;
     OS: string;
     startUpdate: () => void;
-    forceUpdate: () => void;
+    forceCheck: () => void;
   } & (
     | {
         backupStep: InstallScreenBackupStep.WaitForBackup;
@@ -63,7 +62,7 @@ export function InstallScreenBackupImportStep(props: PropsType): JSX.Element {
     currentVersion,
     OS,
     startUpdate,
-    forceUpdate,
+    forceCheck,
   } = props;
 
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
@@ -92,13 +91,12 @@ export function InstallScreenBackupImportStep(props: PropsType): JSX.Element {
   if (error == null || error === InstallScreenBackupError.Canceled) {
     // no-op
   } else if (error === InstallScreenBackupError.UnsupportedVersion) {
-    errorElem = (
+    return (
       <InstallScreenUpdateDialog
         i18n={i18n}
         {...updates}
-        step={InstallScreenStep.BackupImport}
         startUpdate={startUpdate}
-        forceUpdate={forceUpdate}
+        forceCheck={forceCheck}
         currentVersion={currentVersion}
         onClose={confirmCancel}
         OS={OS}
@@ -109,7 +107,7 @@ export function InstallScreenBackupImportStep(props: PropsType): JSX.Element {
       errorElem = (
         <AxoConfirmDialog.Root
           open
-          onOpenChange={confirmCancel}
+          onCancel={confirmCancel}
           title={i18n('icu:BackupImportScreen__error__title')}
           description={i18n('icu:BackupImportScreen__error__body')}
         >
@@ -122,7 +120,6 @@ export function InstallScreenBackupImportStep(props: PropsType): JSX.Element {
           >
             {i18n('icu:BackupImportScreen__error__confirm')}
           </AxoConfirmDialog.Action>
-          .
         </AxoConfirmDialog.Root>
       );
     }

@@ -3,7 +3,7 @@
 import type { ChangeEvent, JSX } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type { ConversationType } from '../../state/ducks/conversations.preload.ts';
-import type { PreferredBadgeSelectorType } from '../../state/selectors/badges.preload.ts';
+import type { PreferredBadgeSelectorType } from '../../state/selectors/badges.std.ts';
 import type { LocalizerType } from '../../types/I18N.std.ts';
 import type { ThemeType } from '../../types/Util.std.ts';
 import { filterAndSortConversations } from '../../util/filterAndSortConversations.std.ts';
@@ -22,8 +22,8 @@ import {
 } from '../ConversationList.dom.tsx';
 import type { GetConversationByIdType } from '../../state/selectors/conversations.dom.ts';
 import { SizeObserver } from '../../hooks/useSizeObserver.dom.tsx';
-import { tw } from '../../axo/tw.dom.tsx';
-import { AxoDialog } from '../../axo/AxoDialog.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
+import { AxoDialog } from '@signalapp/axo/AxoDialog';
 
 export type ChatFolderSelection = Readonly<{
   selectedRecipientIds: ReadonlyArray<string>;
@@ -161,7 +161,9 @@ export function PreferencesSelectChatsDialog(
     if (filteredConversations.length === 0) {
       result.push({
         type: RowType.EmptyResults,
-        message: 'No items',
+        message: i18n(
+          'icu:Preferences__EditChatFolderPage__SelectChatsDialog__NoChats'
+        ),
       });
     }
 
@@ -193,12 +195,16 @@ export function PreferencesSelectChatsDialog(
 
   return (
     <AxoDialog.Root open onOpenChange={handleClose}>
-      <AxoDialog.Content size="md" escape="cancel-is-destructive">
+      <AxoDialog.Content
+        size="md"
+        escape="cancel-is-destructive"
+        disableMissingAriaDescriptionWarning
+      >
         <AxoDialog.Header>
           <AxoDialog.Title>{props.title}</AxoDialog.Title>
           <AxoDialog.Close />
         </AxoDialog.Header>
-        <AxoDialog.ExperimentalSearch>
+        <AxoDialog.Search>
           <SearchInput
             i18n={i18n}
             placeholder={i18n(
@@ -208,8 +214,12 @@ export function PreferencesSelectChatsDialog(
             onChange={handleSearchInputChange}
             noMargin
           />
-        </AxoDialog.ExperimentalSearch>
-        <AxoDialog.Body scrollbarWidth="none" padding="only-scrollbar-gutter">
+        </AxoDialog.Search>
+        <AxoDialog.Body
+          scrollbarWidth="none"
+          // ConversationList has its own scroll container so we need to do this
+          padding="deprecated-only-scrollbar-gutter"
+        >
           {selectedRecipientIds.size > 0 && (
             <ContactPills>
               {Array.from(selectedRecipientIds, conversationId => {
@@ -219,7 +229,7 @@ export function PreferencesSelectChatsDialog(
                     key={conversationId}
                     avatarUrl={conversation.avatarUrl}
                     color={conversation.color}
-                    firstName={conversation.firstName}
+                    firstName={conversation.titleShortNoDefault}
                     hasAvatar={conversation.hasAvatar}
                     i18n={i18n}
                     id={conversation.id}
@@ -236,7 +246,7 @@ export function PreferencesSelectChatsDialog(
           <SizeObserver>
             {(ref, size) => {
               return (
-                <div ref={ref} className={tw('h-96 w-full')}>
+                <div ref={ref} className={tw('h-96 w-full text-primary')}>
                   {size != null && !size.hidden && (
                     <ConversationList
                       dimensions={size}

@@ -10,10 +10,10 @@ import { exponentialBackoffMaxAttempts } from '../util/exponentialBackoff.std.ts
 import type { ParsedJob, StoredJob } from './types.std.ts';
 import type { JOB_STATUS } from './JobQueue.std.ts';
 import { JobQueue } from './JobQueue.std.ts';
-import { jobQueueDatabaseStore } from './JobQueueDatabaseStore.preload.ts';
+import { jobQueueDatabaseStore } from './JobQueueDatabaseStore.dom.ts';
 import { DAY, SECOND } from '../util/durations/index.std.ts';
 import { commonShouldJobContinue } from './helpers/commonShouldJobContinue.preload.ts';
-import { DataReader, DataWriter } from '../sql/Client.preload.ts';
+import { DataReader, DataWriter } from '../sql/Client.dom.ts';
 import type {
   CallLinkType,
   PendingCallLinkType,
@@ -24,6 +24,8 @@ import { parseUnknown } from '../util/schemas.std.ts';
 import { getRoomIdFromRootKey } from '../util/callLinksRingrtc.node.ts';
 import { toCallHistoryFromUnusedCallLink } from '../util/callLinks.std.ts';
 import type { StorageServiceFieldsType } from '../sql/Interface.std.ts';
+import { defunctCallLinkCleanupService } from '../services/expiring/defunctCallLinkCleanupService.dom.ts';
+import { drop } from '../util/drop.std.ts';
 
 const globalLogger = createLogger('callLinkRefreshJobQueue');
 
@@ -137,10 +139,10 @@ class CallLinkRefreshJobQueue extends JobQueue<CallLinkRefreshJobData> {
   }
 
   protected getPendingCallLinkStorageFields(
-    storageID: string,
+    rootKey: string,
     jobData: CallLinkRefreshJobData
   ): StorageServiceFieldsType | undefined {
-    const storageFields = this.#pendingCallLinks.get(storageID);
+    const storageFields = this.#pendingCallLinks.get(rootKey);
     if (storageFields) {
       return {
         storageID: storageFields.storageID,
@@ -240,9 +242,15 @@ class CallLinkRefreshJobQueue extends JobQueue<CallLinkRefreshJobData> {
           roomId,
           rootKey,
           adminKey: data.adminKey ?? null,
+          addedAt: Date.now(),
           ...storageFields,
-          storageNeedsSync: false,
+          storageNeedsSync: true,
         });
+        drop(
+          defunctCallLinkCleanupService.trigger(
+            'callLinkRefreshJobQueue: added defunct call link'
+          )
+        );
       } else {
         log.info(
           `${logId}: Call link not found on server but present locally, ignoring`

@@ -18,11 +18,13 @@ import { ThemeType } from '../../../types/Util.std.ts';
 import { DurationInSeconds } from '../../../util/durations/index.std.ts';
 import { NavTab } from '../../../types/Nav.std.ts';
 import { getFakeCallHistoryGroup } from '../../../test-helpers/getFakeCallHistoryGroup.std.ts';
-import type { ContactNameColorType } from '../../../types/Colors.std.ts';
-import { ContactNameColors } from '../../../types/Colors.std.ts';
+import type { ContactNameColorType } from '../../../types/ContactNameColor.std.ts';
+import { ContactNameColors } from '../../../types/ContactNameColor.std.ts';
+import { DEFAULT_BUBBLE_COLOR } from '../../../types/ChatStyle.std.ts';
+import { getBubbleColorRenderDataBackground } from '../../../util/getCustomColorStyle.std.ts';
 import { isNotNil } from '../../../util/isNotNil.std.ts';
 import { strictAssert } from '../../../util/assert.std.ts';
-import { Emoji } from '../../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
 
 const { times } = lodash;
 
@@ -38,7 +40,7 @@ const conversation: ConversationType = getDefaultConversation({
   title: 'Some Conversation',
   groupDescription: 'Hello World!',
   type: 'group',
-  conversationColor: 'ultramarine' as const,
+  bubbleColor: { bubbleColorPreset: 'ultramarine' },
 });
 
 const allCandidateContacts = times(10, () => getDefaultConversation());
@@ -49,7 +51,7 @@ const createProps = (
 ): Props => {
   const memberships = times(32, i => ({
     isAdmin: i === 1,
-    labelEmoji: i % 6 === 0 ? Emoji.GREEN_CIRCLE : undefined,
+    labelEmoji: i % 6 === 0 ? Emoji.assertVariant('🟢') : undefined,
     labelString: i % 3 === 0 ? `Task Wrangler ${i}` : undefined,
     member: getDefaultConversation({
       isMe: i === 2,
@@ -74,6 +76,8 @@ const createProps = (
   );
 
   return {
+    bubbleColorBackground:
+      getBubbleColorRenderDataBackground(DEFAULT_BUBBLE_COLOR),
     acceptConversation: action('acceptConversation'),
     addMembersToGroup: async () => {
       action('addMembersToGroup');
@@ -99,6 +103,8 @@ const createProps = (
     isEditMemberLabelEnabled: true,
     isGroup: true,
     isSignalConversation: false,
+    isReservedConversation: false,
+    isGroupSuperRemoveEnabled: true,
     isTerminateGroupEnabled: true,
     leaveGroup: action('leaveGroup'),
     hasMedia: true,
@@ -126,8 +132,7 @@ const createProps = (
     deleteAvatarFromDisk: action('deleteAvatarFromDisk'),
     replaceAvatar: action('replaceAvatar'),
     saveAvatarToDisk: action('saveAvatarToDisk'),
-    setMuteDuration: action('setMuteDuration'),
-    showToast: action('showToast'),
+    setMuteExpiration: action('setMuteExpiration'),
     userAvatarData: [],
     reportSpam: action('reportSpam'),
     terminateGroup: action('terminateGroup'),
@@ -233,7 +238,7 @@ export function AsLastAdmin(): JSX.Element {
       isAdmin
       memberships={times(32, i => ({
         isAdmin: i === 2,
-        labelEmoji: i % 6 === 0 ? Emoji.GREEN_CIRCLE : undefined,
+        labelEmoji: i % 6 === 0 ? Emoji.assertVariant('🟢') : undefined,
         labelString: i % 3 === 0 ? `Last Admin ${i}` : undefined,
         member: getDefaultConversation({
           isMe: i === 2,

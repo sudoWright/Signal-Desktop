@@ -2,13 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { ReadonlyDeep } from 'type-fest';
-import { trigger } from '../../shims/events.dom.ts';
-import type { LocaleMessagesType } from '../../types/I18N.std.ts';
+import { requestManualConnect } from '../../textsecure/WebAPI.preload.ts';
+import type {
+  HourCycleOverride,
+  LocaleMessagesType,
+} from '../../types/I18N.std.ts';
+import { clearDateTimeFormatterCache } from '../../util/formatTimestamp.dom.ts';
+import { setupI18n } from '../../util/setupI18n.dom.tsx';
+import type { AsyncStateThunk } from '../types.std.ts';
 import type { LocalizerType } from '../../types/Util.std.ts';
 import type { MenuOptionsType } from '../../types/menu.std.ts';
 import { noopAction, type NoopActionType } from './noop.std.ts';
 import type { AciString, PniString } from '../../types/ServiceId.std.ts';
-import OS from '../../util/os/osMain.node.ts';
+import OS from '../../util/os/osPreload.dom.ts';
 import { ThemeType } from '../../types/Util.std.ts';
 import type { BoundActionCreatorsMapObject } from '../../hooks/useBoundActions.std.ts';
 import { useBoundActions } from '../../hooks/useBoundActions.std.ts';
@@ -17,9 +23,8 @@ import { useBoundActions } from '../../hooks/useBoundActions.std.ts';
 
 // oxlint-disable-next-line signal-desktop/enforce-type-alias-readonlydeep
 export type UserStateType = Readonly<{
-  attachmentsPath: string;
+  hourCycleOverride: HourCycleOverride;
   i18n: LocalizerType;
-  interactionMode: 'mouse' | 'keyboard';
   isMainWindowFullScreen: boolean;
   isMainWindowMaximized: boolean;
   localeMessages: LocaleMessagesType;
@@ -32,8 +37,6 @@ export type UserStateType = Readonly<{
   ourPni: PniString | undefined;
   platform: string;
   regionCode: string | undefined;
-  stickersPath: string;
-  tempPath: string;
   theme: ThemeType;
   version: string;
 }>;
@@ -49,7 +52,6 @@ type UserChangedActionType = ReadonlyDeep<{
     ourPni?: PniString;
     ourNumber?: string;
     regionCode?: string;
-    interactionMode?: 'mouse' | 'keyboard';
     theme?: ThemeType;
     isMainWindowMaximized?: boolean;
     isMainWindowFullScreen?: boolean;
@@ -62,14 +64,22 @@ export type EraseStorageServiceStateAction = ReadonlyDeep<{
   type: typeof ERASE_STORAGE_SERVICE;
 }>;
 
+type HourCycleOverrideChangedActionType = ReadonlyDeep<{
+  type: 'user/HOUR_CYCLE_OVERRIDE_CHANGED';
+  payload: { hourCycleOverride: HourCycleOverride };
+}>;
+
 export type UserActionType = ReadonlyDeep<
-  UserChangedActionType | EraseStorageServiceStateAction
+  | UserChangedActionType
+  | EraseStorageServiceStateAction
+  | HourCycleOverrideChangedActionType
 >;
 
 // Action Creators
 
 export const actions = {
   eraseStorageServiceState,
+  setHourCycleOverride,
   userChanged,
   manualReconnect,
 };
@@ -85,7 +95,6 @@ function eraseStorageServiceState(): EraseStorageServiceStateAction {
 }
 
 function userChanged(attributes: {
-  interactionMode?: 'mouse' | 'keyboard';
   ourConversationId?: string;
   ourDeviceId?: number;
   ourNumber?: string;
@@ -103,8 +112,24 @@ function userChanged(attributes: {
   };
 }
 
+function setHourCycleOverride(
+  hourCycleOverride: HourCycleOverride
+): AsyncStateThunk<HourCycleOverrideChangedActionType> {
+  return async dispatch => {
+    await window.SignalContext.Settings.hourCycleOverride.setValue(
+      hourCycleOverride
+    );
+    window.SignalContext.setHourCycleOverride(hourCycleOverride);
+    clearDateTimeFormatterCache();
+    dispatch({
+      type: 'user/HOUR_CYCLE_OVERRIDE_CHANGED',
+      payload: { hourCycleOverride },
+    });
+  };
+}
+
 function manualReconnect(): NoopActionType {
-  trigger('manualConnect');
+  requestManualConnect();
 
   return noopAction('manualReconnect');
 }
@@ -127,7 +152,7 @@ export function getEmptyState(): UserStateType {
   }
 
   return {
-    attachmentsPath: 'missing',
+    hourCycleOverride: null,
     i18n: Object.assign(intlNotSetup, {
       getLocale: intlNotSetup,
       getIntl: intlNotSetup,
@@ -137,7 +162,6 @@ export function getEmptyState(): UserStateType {
       trackUsage: intlNotSetup,
       stopTrackingUsage: intlNotSetup,
     }),
-    interactionMode: 'mouse',
     isMainWindowMaximized: false,
     isMainWindowFullScreen: false,
     localeMessages: {},
@@ -157,8 +181,6 @@ export function getEmptyState(): UserStateType {
     ourPni: undefined,
     platform: 'missing',
     regionCode: 'missing',
-    stickersPath: 'missing',
-    tempPath: 'missing',
     theme: ThemeType.light,
     version: '0.0.0',
   };
@@ -178,6 +200,15 @@ export function reducer(
     return {
       ...state,
       ...payload,
+    };
+  }
+
+  if (action.type === 'user/HOUR_CYCLE_OVERRIDE_CHANGED') {
+    return {
+      ...state,
+      hourCycleOverride: action.payload.hourCycleOverride,
+      // A new i18n object re-renders every component that formats times
+      i18n: setupI18n(state.i18n.getLocale(), state.localeMessages),
     };
   }
 

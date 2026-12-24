@@ -3,16 +3,22 @@
 
 import { createSelector } from 'reselect';
 
-import { type LocalizerType, ThemeType } from '../../types/Util.std.ts';
-import type { AciString, PniString } from '../../types/ServiceId.std.ts';
+import { getIsInFullScreenCall } from './isInFullScreenCall.std.ts';
+import { isNightly } from '../../util/version.std.ts';
+import { ThemeType } from '../../types/Util.std.ts';
 
+import type { LocalizerType } from '../../types/Util.std.ts';
+import type { HourCycleOverride } from '../../types/I18N.std.ts';
+import type { AciString, PniString } from '../../types/ServiceId.std.ts';
 import type { StateType } from '../reducer.preload.ts';
 import type { UserStateType } from '../ducks/user.preload.ts';
-import { getIsInFullScreenCall } from './isInFullScreenCall.std.ts';
-
-import { isNightly } from '../../util/version.std.ts';
 
 export const getUser = (state: StateType): UserStateType => state.user;
+
+export const getHourCycleOverride = createSelector(
+  getUser,
+  (state: UserStateType): HourCycleOverride => state.hourCycleOverride
+);
 
 export const getUserNumber = createSelector(
   getUser,
@@ -44,7 +50,7 @@ export const getUserPNI = createSelector(
   (state: UserStateType): PniString | undefined => state.ourPni
 );
 
-export const areWePrimaryDevice = createSelector(
+export const getAreWePrimaryDevice = createSelector(
   getUserDeviceId,
   (deviceId: number | undefined): boolean => deviceId === 1
 );
@@ -52,11 +58,6 @@ export const areWePrimaryDevice = createSelector(
 export const getIntl = createSelector(
   getUser,
   (state: UserStateType): LocalizerType => state.i18n
-);
-
-export const getInteractionMode = createSelector(
-  getUser,
-  (state: UserStateType) => state.interactionMode
 );
 
 export const getPlatform = createSelector(
@@ -93,9 +94,4 @@ export const getIsMainWindowMaximized = createSelector(
 export const getIsMainWindowFullScreen = createSelector(
   getUser,
   (state: UserStateType): boolean => state.isMainWindowFullScreen
-);
-
-export const getIsMacOS = createSelector(
-  getPlatform,
-  (platform: string): boolean => platform === 'darwin'
 );

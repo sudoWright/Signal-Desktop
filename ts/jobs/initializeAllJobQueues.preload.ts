@@ -1,25 +1,34 @@
 // Copyright 2021 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { reportMessage, isOnline } from '../textsecure/WebAPI.preload.ts';
+import type {
+  reportMessage,
+  isOnline,
+  onOnline,
+} from '../textsecure/WebAPI.preload.ts';
 import { drop } from '../util/drop.std.ts';
-import { CallLinkFinalizeDeleteManager } from './CallLinkFinalizeDeleteManager.preload.ts';
-import { chatFolderCleanupService } from '../services/expiring/chatFolderCleanupService.preload.ts';
-import { pinnedMessagesCleanupService } from '../services/expiring/pinnedMessagesCleanupService.preload.ts';
-import { callLinkRefreshJobQueue } from './callLinkRefreshJobQueue.preload.ts';
 import { conversationJobQueue } from './conversationJobQueue.preload.ts';
-import { deleteDownloadsJobQueue } from './deleteDownloadsJobQueue.preload.ts';
 import { groupAvatarJobQueue } from './groupAvatarJobQueue.preload.ts';
-import { readSyncJobQueue } from './readSyncJobQueue.preload.ts';
-import { removeStorageKeyJobQueue } from './removeStorageKeyJobQueue.preload.ts';
-import { reportSpamJobQueue } from './reportSpamJobQueue.preload.ts';
 import { singleProtoJobQueue } from './singleProtoJobQueue.preload.ts';
-import { viewOnceOpenJobQueue } from './viewOnceOpenJobQueue.preload.ts';
+import { readSyncJobQueue } from './readSyncJobQueue.preload.ts';
 import { viewSyncJobQueue } from './viewSyncJobQueue.preload.ts';
+import { viewOnceOpenJobQueue } from './viewOnceOpenJobQueue.preload.ts';
+import { deleteDownloadsJobQueue } from './deleteDownloadsJobQueue.preload.ts';
+import { registrationJobQueue } from './registrationJobQueue.preload.ts';
+import { removeStorageKeyJobQueue } from './removeStorageKeyJobQueue.dom.ts';
+import { reportSpamJobQueue } from './reportSpamJobQueue.preload.ts';
+import { callLinkRefreshJobQueue } from './callLinkRefreshJobQueue.preload.ts';
+import { attachmentBackfillResponseJobQueue } from './attachmentBackfillResponseJobQueue.preload.ts';
+import { callLinkCleanupService } from '../services/expiring/callLinkCleanupService.dom.ts';
+import { defunctCallLinkCleanupService } from '../services/expiring/defunctCallLinkCleanupService.dom.ts';
+import { chatFolderCleanupService } from '../services/expiring/chatFolderCleanupService.dom.ts';
+import { pinnedMessagesCleanupService } from '../services/expiring/pinnedMessagesCleanupService.preload.ts';
+import { deleteConversationMessagesJobQueue } from './deleteConversationMessagesJobQueue.preload.ts';
 
 type ServerType = {
   reportMessage: typeof reportMessage;
   isOnline: typeof isOnline;
+  onOnline: typeof onOnline;
 };
 
 /**
@@ -47,27 +56,36 @@ export function initializeAllJobQueues({
   drop(viewOnceOpenJobQueue.streamJobs());
 
   // Other queues
+  drop(deleteConversationMessagesJobQueue.streamJobs());
   drop(deleteDownloadsJobQueue.streamJobs());
+  drop(registrationJobQueue.streamJobs());
   drop(removeStorageKeyJobQueue.streamJobs());
   drop(reportSpamJobQueue.streamJobs());
   drop(callLinkRefreshJobQueue.streamJobs());
-  drop(CallLinkFinalizeDeleteManager.start());
+  drop(attachmentBackfillResponseJobQueue.streamJobs());
+  drop(callLinkCleanupService.start('initializeAllJobQueues'));
+  drop(defunctCallLinkCleanupService.start('initializeAllJobQueues'));
   drop(chatFolderCleanupService.start('initializeAllJobQueues'));
   drop(pinnedMessagesCleanupService.start('initializeAllJobQueues'));
 }
 
 export async function shutdownAllJobQueues(): Promise<void> {
   await Promise.allSettled([
-    callLinkRefreshJobQueue.shutdown(),
     conversationJobQueue.shutdown(),
     groupAvatarJobQueue.shutdown(),
     singleProtoJobQueue.shutdown(),
     readSyncJobQueue.shutdown(),
     viewSyncJobQueue.shutdown(),
     viewOnceOpenJobQueue.shutdown(),
+    deleteConversationMessagesJobQueue.shutdown(),
+    deleteDownloadsJobQueue.shutdown(),
+    registrationJobQueue.shutdown(),
     removeStorageKeyJobQueue.shutdown(),
     reportSpamJobQueue.shutdown(),
-    CallLinkFinalizeDeleteManager.stop(),
+    callLinkRefreshJobQueue.shutdown(),
+    attachmentBackfillResponseJobQueue.shutdown(),
+    callLinkCleanupService.stop('shutdownAllJobQueues'),
+    defunctCallLinkCleanupService.stop('shutdownAllJobQueues'),
     chatFolderCleanupService.stop('shutdownAllJobQueues'),
     pinnedMessagesCleanupService.stop('shutdownAllJobQueues'),
   ]);

@@ -4,7 +4,7 @@
 import { z } from 'zod';
 
 import { Environment } from '../environment.std.ts';
-import { HourCyclePreferenceSchema } from './I18N.std.ts';
+import { HourCyclePreference, HourCyclePreferenceSchema } from './I18N.std.ts';
 import { DNSFallbackSchema } from './DNSFallback.std.ts';
 import { themeSettingSchema } from '../util/theme.std.ts';
 
@@ -45,15 +45,19 @@ export const rendererConfigSchema = z.object({
   installPath: configRequiredStringSchema,
   osRelease: configRequiredStringSchema,
   osVersion: configRequiredStringSchema,
-  availableLocales: z.array(configRequiredStringSchema),
   resolvedTranslationsLocale: configRequiredStringSchema,
   resolvedTranslationsLocaleDirection: z.enum(['ltr', 'rtl']),
   hourCyclePreference: HourCyclePreferenceSchema,
+  osHourCyclePreference: HourCyclePreferenceSchema,
+  hourCycleOverride: z
+    .enum([HourCyclePreference.Prefer12, HourCyclePreference.Prefer24])
+    .nullable(),
   preferredSystemLocales: z.array(configRequiredStringSchema),
   localeOverride: z.string().nullable(),
   name: configRequiredStringSchema,
   nodeVersion: configRequiredStringSchema,
   proxyUrl: configOptionalStringSchema,
+  rendererLogFilePath: configRequiredStringSchema,
   reducedMotionSetting: z.boolean(),
   registrationChallengeUrl: configRequiredStringSchema,
   serverPublicParams: configRequiredStringSchema,
@@ -64,6 +68,7 @@ export const rendererConfigSchema = z.object({
   sfuUrl: configRequiredStringSchema,
   storageUrl: configRequiredStringSchema,
   stripePublishableKey: configRequiredStringSchema,
+  tempPath: configRequiredStringSchema,
   theme: themeSettingSchema,
   updatesUrl: configRequiredStringSchema,
   resourcesUrl: configRequiredStringSchema,

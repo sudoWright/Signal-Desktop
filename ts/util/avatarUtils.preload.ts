@@ -1,13 +1,13 @@
 // Copyright 2023 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { ConversationAttributesType } from '../model-types.d.ts';
+import type { ConversationAttributesType } from '../model-types.std.ts';
 import type { ContactAvatarType } from '../types/Avatar.std.ts';
 import { isMe } from './whatTypeOfConversation.dom.ts';
-import { isSignalConversation } from './isSignalConversation.dom.ts';
+import { isSignalConversation } from './isReservedConversation.dom.ts';
 import { getLocalAttachmentUrl } from './getLocalAttachmentUrl.std.ts';
 import { getAbsoluteAttachmentPath } from './migrations.preload.ts';
-import { itemStorage } from '../textsecure/Storage.preload.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
 
 export function hasAvatar(
   conversationAttrs: ConversationAttributesType

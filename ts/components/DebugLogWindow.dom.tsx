@@ -5,8 +5,8 @@ import type { MouseEvent, JSX } from 'react';
 import { useEffect, useState } from 'react';
 import type { LocalizerType } from '../types/Util.std.ts';
 import * as Errors from '../types/errors.std.ts';
-import type { AnyToast } from '../types/Toast.dom.tsx';
-import { ToastType } from '../types/Toast.dom.tsx';
+import type { AnyToast } from '../types/Toast.std.ts';
+import { ToastType } from '../types/Toast.std.ts';
 import { createLogger } from '../logging/log.std.ts';
 import { Button, ButtonVariant } from './Button.dom.tsx';
 import { Spinner } from './Spinner.dom.tsx';
@@ -53,6 +53,7 @@ export function DebugLogWindow({
   useEscapeHandling(closeWindow);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setLoadState(LoadState.Started);
 
     let shouldCancel = false;
@@ -134,8 +135,6 @@ export function DebugLogWindow({
           </p>
         </div>
         <div className="DebugLogWindow__container">
-          {/* FIXME */}
-          {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
           <input
             className="DebugLogWindow__link"
             readOnly
@@ -160,6 +159,7 @@ export function DebugLogWindow({
           i18n={i18n}
           onShowDebugLog={shouldNeverBeCalled}
           onUndoArchive={shouldNeverBeCalled}
+          onUndoHideStickerPack={shouldNeverBeCalled}
           retryCallQualitySurvey={shouldNeverBeCalled}
           openFileInFolder={shouldNeverBeCalled}
           saveHeapSnapshot={shouldNeverBeCalled}
@@ -168,6 +168,7 @@ export function DebugLogWindow({
           containerWidthBreakpoint={null}
           expandNarrowLeftPane={shouldNeverBeCalled}
           isInFullScreenCall={false}
+          systemPreferredLanguages={[]}
         />
       </div>
     );
@@ -228,6 +229,7 @@ export function DebugLogWindow({
         i18n={i18n}
         onShowDebugLog={shouldNeverBeCalled}
         onUndoArchive={shouldNeverBeCalled}
+        onUndoHideStickerPack={shouldNeverBeCalled}
         retryCallQualitySurvey={shouldNeverBeCalled}
         openFileInFolder={shouldNeverBeCalled}
         saveHeapSnapshot={shouldNeverBeCalled}
@@ -236,6 +238,7 @@ export function DebugLogWindow({
         containerWidthBreakpoint={null}
         expandNarrowLeftPane={shouldNeverBeCalled}
         isInFullScreenCall={false}
+        systemPreferredLanguages={[]}
       />
     </div>
   );

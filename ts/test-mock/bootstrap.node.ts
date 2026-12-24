@@ -6,27 +6,28 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import path, { join } from 'node:path';
 import os from 'node:os';
-import { PassThrough } from 'node:stream';
+import { Readable, PassThrough } from 'node:stream';
+import electronPath from 'electron';
 import createDebug from 'debug';
 import pTimeout from 'p-timeout';
 import normalizePath from 'normalize-path';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
-import type { Page } from 'playwright';
 import { v4 as uuid } from 'uuid';
-
-import type { Device, PrimaryDevice, Proto } from '@signalapp/mock-server';
+import { expect } from 'playwright/test';
 import {
   Server,
   ServiceIdKind,
   loadCertificates,
 } from '@signalapp/mock-server';
+
+import type { Page } from 'playwright';
+import type { Device, PrimaryDevice, Proto } from '@signalapp/mock-server';
+
 import { MAX_READ_KEYS as MAX_STORAGE_READ_KEYS } from '../services/storageConstants.std.ts';
 import { SECOND, MINUTE, WEEK, MONTH } from '../util/durations/index.std.ts';
 import { drop } from '../util/drop.std.ts';
 import { regress } from '../test-helpers/benchmarkStats.std.ts';
-import type { RendererConfigType } from '../types/RendererConfig.std.ts';
-import type { MIMEType } from '../types/MIME.std.ts';
 import { App } from './playwright.node.ts';
 import { CONTACT_COUNT } from './benchmarks/fixtures.node.ts';
 import { strictAssert } from '../util/assert.std.ts';
@@ -34,23 +35,24 @@ import {
   encryptAttachmentV2,
   generateAttachmentKeys,
 } from '../AttachmentCrypto.node.ts';
-import { isVideoTypeSupported } from '../util/GoogleChrome.std.ts';
+import { isVideoTypePlayable } from '../util/GoogleChrome.std.ts';
+import { isLogEntry } from '../logging/shared.std.ts';
+
+import type { RendererConfigType } from '../types/RendererConfig.std.ts';
+import type { MIMEType } from '../types/MIME.std.ts';
+import type { AciString } from '../types/ServiceId.std.ts';
 
 export { App };
 
 const debug = createDebug('mock:bootstrap');
 
-const ELECTRON = path.join(
-  __dirname,
-  '..',
-  '..',
-  'node_modules',
-  '.bin',
-  'electron'
-);
+// When imported in node, the default export of `electron` is the path to its binary
+const ELECTRON_BINARY_PATH = electronPath as unknown as string;
 const CI_SCRIPT = path.join(__dirname, '..', '..', 'ci.js');
 
 const CLOSE_TIMEOUT = 10 * 1000;
+
+const CI_APP_LOG_TAIL_LINES = 150;
 
 const CONTACT_FIRST_NAMES = [
   'Alice',
@@ -137,6 +139,7 @@ export type LinkOptionsType = Readonly<{
   extraConfig?: Partial<RendererConfigType>;
   ephemeralBackup?: EphemeralBackupType;
   localBackup?: string;
+  hasE164?: boolean;
 }>;
 
 type BootstrapInternalOptions = BootstrapOptions &
@@ -171,6 +174,14 @@ export type RegressionSample = Readonly<{
   metrics?: Record<string, number>;
 }>;
 
+export type StandaloneLinkData = Readonly<{
+  aci: AciString;
+  profileKey: Buffer<ArrayBuffer>;
+  recordIkm: Buffer<ArrayBuffer> | undefined;
+  startingStorageServiceVersion: bigint;
+  storageKey: Buffer<ArrayBuffer>;
+}>;
+
 function sanitizePathComponent(component: string): string {
   return normalizePath(component.replace(/[^a-z]+/gi, '-'));
 }
@@ -195,7 +206,38 @@ const DEFAULT_REMOTE_CONFIG = [
     { enabled: true },
   ],
   ['desktop.libsignalNet.grpc.AttachmentsGetUploadForm', { enabled: true }],
+  [
+    'desktop.libsignalNet.grpc.BackupsAnonymousGetUploadForm',
+    { enabled: true },
+  ],
+  [
+    'desktop.libsignalNet.grpc.AccountsAnonymousCheckAccountExistence.2',
+    { enabled: true },
+  ],
+  [
+    'desktop.libsignalNet.grpc.MessagesAnonymousSendSingleRecipientMessage',
+    { enabled: true },
+  ],
+  ['desktop.libsignalNet.grpc.MessagesSendMessage', { enabled: true }],
+  // TODO: move to gRPC
+  [
+    'desktop.libsignalNet.grpc.KeyTransparencyQueryServiceSearchV2',
+    { enabled: true, value: 'ws' },
+  ],
 ] as const;
+
+function formatAppLogLine(line: string): string {
+  let entry: unknown;
+  try {
+    entry = JSON.parse(line);
+  } catch {
+    return line;
+  }
+  if (!isLogEntry(entry)) {
+    return line;
+  }
+  return `${entry.time} ${entry.msg}`;
+}
 
 //
 // Bootstrap is a class that prepares mock server and desktop for running
@@ -273,8 +315,10 @@ export class Bootstrap {
 
   public async init({
     isStandalone,
+    hasE164 = !Bootstrap.WITHOUT_E164,
   }: {
     isStandalone?: boolean;
+    hasE164?: boolean;
   } = {}): Promise<void> {
     debug('initializing');
 
@@ -324,6 +368,7 @@ export class Bootstrap {
         profileName: 'Myself',
         contacts: this.contacts,
         contactsWithoutProfileKey: this.contactsWithoutProfileKey,
+        hasE164,
       });
       if (this.#options.useLegacyStorageEncryption) {
         this.#privPhone.storageRecordIkm = undefined;
@@ -340,6 +385,8 @@ export class Bootstrap {
 
     debug('setting storage path=%j', this.#storagePath);
   }
+
+  public static WITHOUT_E164 = !!process.env.MOCK_WITHOUT_E164;
 
   public static benchmark(
     fn: (bootstrap: Bootstrap) => Promise<void>,
@@ -375,6 +422,20 @@ export class Bootstrap {
 
   public eraseStorage(): Promise<void> {
     return this.#resetAppStorage();
+  }
+
+  async #saveFailedStartupLogs(attempt: number): Promise<void> {
+    const outDir = await this.#getArtifactsDir(`app-start-attempt-${attempt}`);
+    if (outDir == null) {
+      return;
+    }
+
+    try {
+      await fs.rename(this.logsDir, path.join(outDir, 'logs'));
+      debug(`Saved logs of failed app start to ${outDir}`);
+    } catch (error) {
+      debug('Failed to save logs of failed app start', error);
+    }
   }
 
   async #resetAppStorage(): Promise<void> {
@@ -424,6 +485,67 @@ export class Bootstrap {
     return app;
   }
 
+  /** Registers without driving the screens; registration_test covers the UI. */
+  public async doStandaloneRegistration({
+    aci: providedAci,
+    app,
+    e164,
+    pin,
+    verificationCode,
+  }: {
+    aci?: AciString;
+    app: App;
+    e164: string;
+    pin: string;
+    verificationCode: string;
+  }): Promise<StandaloneLinkData> {
+    const window = await app.getWindow();
+
+    let aci = providedAci;
+
+    if (aci) {
+      debug('doStandaloneRegistration: aci was provided');
+      this.server.setNextAci(aci);
+    } else {
+      debug('doStandaloneRegistration: aci was provided');
+      this.server.setNextAci(undefined);
+      aci = await this.server.generateAci();
+      this.server.setNextAci(aci);
+    }
+
+    debug('doStandaloneRegistration: registering without UI');
+    await app.registerStandalone({
+      e164,
+      verificationCode,
+      firstName: 'John',
+      pin,
+    });
+
+    {
+      debug('doStandaloneRegistration: COMPLETE');
+
+      await expect(window.getByText('Welcome to Signal')).toBeVisible();
+    }
+
+    const { version, storageKey, recordIkm } =
+      await app.waitForUploadManifest();
+    const { profileKey, reason } = await app.waitForSetProfileKey();
+
+    assert.strictEqual(
+      reason,
+      'AccountManager.doCreateAccount',
+      'Expect to get profileKey from account create'
+    );
+
+    return {
+      aci,
+      profileKey,
+      recordIkm: recordIkm ? Buffer.from(recordIkm) : undefined,
+      startingStorageServiceVersion: BigInt(version),
+      storageKey: Buffer.from(storageKey),
+    };
+  }
+
   public async link({
     extraConfig,
     ephemeralBackup,
@@ -449,10 +571,29 @@ export class Bootstrap {
           if (gotProvisionURL) {
             return;
           }
+          debug('clicking Relink button');
           await relinkButton.click();
           await window.getByRole('button', { name: "Don't transfer" }).click();
         } catch {
           // Ignore, provision will fail if QR code was never generated
+        }
+      })()
+    );
+
+    drop(
+      (async () => {
+        try {
+          const linkYourAccountButton = window.getByTestId(
+            'EntryPoint--link-button'
+          );
+          await linkYourAccountButton.waitFor();
+          if (gotProvisionURL) {
+            return;
+          }
+          debug('clicking Link your Account button');
+          await linkYourAccountButton.click();
+        } catch {
+          // Ignore; this is okay if we're attempting to relink
         }
       })()
     );
@@ -486,11 +627,30 @@ export class Bootstrap {
     await this.phone.addSingleUseKey(this.desktop, desktopKey);
 
     for (const contact of this.allContacts) {
-      for (const serviceIdKind of [ServiceIdKind.ACI, ServiceIdKind.PNI]) {
+      {
         // oxlint-disable-next-line no-await-in-loop
-        const contactKey = await this.desktop.popSingleUseKey(serviceIdKind);
+        const contactKey = await this.desktop.popSingleUseKey(
+          ServiceIdKind.ACI
+        );
         // oxlint-disable-next-line no-await-in-loop
-        await contact.addSingleUseKey(this.desktop, contactKey, serviceIdKind);
+        await contact.addSingleUseKey(
+          this.desktop,
+          contactKey,
+          ServiceIdKind.ACI
+        );
+      }
+
+      if (this.desktop.pni) {
+        // oxlint-disable-next-line no-await-in-loop
+        const contactKey = await this.desktop.popSingleUseKey(
+          ServiceIdKind.PNI
+        );
+        // oxlint-disable-next-line no-await-in-loop
+        await contact.addSingleUseKey(
+          this.desktop,
+          contactKey,
+          ServiceIdKind.PNI
+        );
       }
     }
 
@@ -536,7 +696,7 @@ export class Bootstrap {
       const config = await this.#generateConfig(port, extraConfig);
 
       const startedApp = new App({
-        main: ELECTRON,
+        main: ELECTRON_BINARY_PATH,
         args: [CI_SCRIPT],
         config,
       });
@@ -550,6 +710,9 @@ export class Bootstrap {
           `Failed to start the app, attempt ${startAttempts}, retrying`,
           error
         );
+
+        // oxlint-disable-next-line no-await-in-loop
+        await this.#saveFailedStartupLogs(startAttempts);
 
         // oxlint-disable-next-line no-await-in-loop
         await this.#resetAppStorage();
@@ -636,6 +799,8 @@ export class Bootstrap {
     // oxlint-disable-next-line no-console
     console.error(`Saving logs to ${outDir}`);
 
+    await this.#printAppLogTail(testName);
+
     const { logsDir } = this;
     await fs.rename(logsDir, path.join(outDir, 'logs'));
 
@@ -646,6 +811,34 @@ export class Bootstrap {
         .tracing.stop({ path: path.join(outDir, 'trace.zip') });
     }
     await this.screenshot(app, testName);
+  }
+
+  /** On CI, prints the end of `app.log` as a collapsed group in the job output */
+  async #printAppLogTail(testName?: string): Promise<void> {
+    if (!process.env.CI) {
+      return;
+    }
+
+    const logFile = path.join(this.logsDir, 'app.log');
+    let contents: string;
+    try {
+      contents = await fs.readFile(logFile, 'utf8');
+    } catch (error) {
+      debug(`Failed to read ${logFile}`, error);
+      return;
+    }
+
+    const tail = contents.trimEnd().split('\n').slice(-CI_APP_LOG_TAIL_LINES);
+    const output = [
+      `::group::Last ${tail.length} lines of app.log for ${testName ?? 'app'}`,
+    ];
+    for (const line of tail) {
+      output.push(formatAppLogLine(line));
+    }
+    output.push('::endgroup::');
+
+    // oxlint-disable-next-line no-console
+    console.error(output.join('\n'));
   }
 
   public async createScreenshotComparator(
@@ -664,7 +857,7 @@ export class Bootstrap {
       debug('creating screenshot');
       snapshots.push({
         name,
-        data: await window.screenshot(),
+        data: await window.screenshot({ animations: 'disabled' }),
       });
     });
 
@@ -679,7 +872,9 @@ export class Bootstrap {
         assert(before != null, 'No previous snapshot');
         assert.strictEqual(before.name, name, 'Wrong snapshot order');
         await anotherWindow.setViewportSize(viewportSize);
-        const after = await anotherWindow.screenshot();
+        const after = await anotherWindow.screenshot({
+          animations: 'disabled',
+        });
 
         const beforePng = PNG.sync.read(before.data);
         const afterPng = PNG.sync.read(after);
@@ -744,9 +939,10 @@ export class Bootstrap {
       encryptAttachmentV2({
         keys,
         plaintext: {
-          data,
+          stream: Readable.from([data]),
+          size: data.byteLength,
         },
-        needIncrementalMac: isVideoTypeSupported(contentType),
+        needIncrementalMac: isVideoTypePlayable(contentType),
         sink: passthrough,
       }),
       this.server.storeAttachmentOnCdn(cdnNumber, cdnKey, passthrough),

@@ -4,27 +4,29 @@
 import { createLogger } from '../logging/log.std.ts';
 
 import { isOutgoing } from './helpers.std.ts';
-import { getAuthor } from './sources.preload.ts';
+import { getAuthor } from './sources.dom.ts';
 
 import type { ConversationModel } from '../models/conversations.preload.ts';
 import { getActiveProfile } from '../state/selectors/notificationProfiles.dom.ts';
 import { shouldNotify as shouldNotifyDuringNotificationProfile } from '../types/NotificationProfile.std.ts';
 import { NotificationType } from '../types/notifications.std.ts';
 import { isMessageUnread } from '../util/isMessageUnread.std.ts';
+import { getNotifyWhileMutedForConversation } from '../util/notifyWhileMuted.dom.ts';
 import { isDirectConversation } from '../util/whatTypeOfConversation.dom.ts';
-import { isExpiringMessage } from '../types/Message2.preload.ts';
-import { notificationService } from '../services/notifications.preload.ts';
+import { isExpiringMessage } from '../types/Message2.dom.ts';
+import { notificationService } from '../services/notifications.dom.ts';
 import { getNotificationTextForMessage } from '../util/getNotificationTextForMessage.preload.ts';
-import type { MessageAttributesType } from '../model-types.d.ts';
+import type { MessageAttributesType } from '../model-types.std.ts';
 import type { ReactionAttributesType } from '../messageModifiers/Reactions.preload.ts';
 import {
   type PollVoteAttributesType,
   PollSource,
 } from '../messageModifiers/Polls.preload.ts';
-import { shouldStoryReplyNotifyUser } from '../util/shouldStoryReplyNotifyUser.preload.ts';
+import { shouldStoryReplyNotifyUser } from '../util/shouldStoryReplyNotifyUser.dom.ts';
 import { ReactionSource } from '../reactions/ReactionSource.std.ts';
-import { itemStorage } from '../textsecure/Storage.preload.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { missingCaseError } from '../util/missingCaseError.std.ts';
+import { strictAssert } from '../util/assert.std.ts';
 
 const log = createLogger('maybeNotify');
 
@@ -57,36 +59,44 @@ type NormalMessageNotifyData = Readonly<{
   message: Readonly<MessageAttributesType>;
 }>;
 
+type GroupUpdateNotifyData = Readonly<{
+  kind: 'groupUpdate';
+  message: Readonly<MessageAttributesType>;
+}>;
+
 type NotifyData =
   | ReactionNotifyData
   | PollVoteNotifyData
   | PollTerminateNotifyData
   | DeliveryIssueNotifyData
-  | NormalMessageNotifyData;
+  | NormalMessageNotifyData
+  | GroupUpdateNotifyData;
 
 type MaybeNotifyArgs = {
   conversation: ConversationModel;
 } & NotifyData;
 
-function isMentionOrReply(args: MaybeNotifyArgs): boolean {
-  if (
-    args.kind === 'reaction' ||
-    args.kind === 'pollVote' ||
-    args.kind === 'pollTerminate'
-  ) {
+function isMention(args: MaybeNotifyArgs): boolean {
+  if (args.kind !== 'normalMessage') {
     return false;
   }
 
-  if (args.message.mentionsMe) {
-    return true;
+  return Boolean(args.message.mentionsMe);
+}
+
+function isReplyToMe(args: MaybeNotifyArgs): boolean {
+  if (args.kind !== 'normalMessage') {
+    return false;
   }
 
   const quoteAuthorAci = args.message.quote?.authorAci;
-  if (quoteAuthorAci && itemStorage.user.isOurServiceId(quoteAuthorAci)) {
-    return true;
-  }
+  return Boolean(
+    quoteAuthorAci && itemStorage.user.isOurServiceId(quoteAuthorAci)
+  );
+}
 
-  return false;
+function isMentionOrReply(args: MaybeNotifyArgs): boolean {
+  return isMention(args) || isReplyToMe(args);
 }
 
 export async function maybeNotify(args: MaybeNotifyArgs): Promise<void> {
@@ -122,6 +132,10 @@ export async function maybeNotify(args: MaybeNotifyArgs): Promise<void> {
     warrantsNotification = await doesMessageWarrantNotification({
       message: args.message,
       conversation,
+    });
+  } else if (args.kind === 'groupUpdate') {
+    warrantsNotification = doesGroupUpdateWarrantNotification({
+      message: args.message,
     });
   } else {
     throw missingCaseError(args);
@@ -175,6 +189,9 @@ export async function maybeNotify(args: MaybeNotifyArgs): Promise<void> {
   } else if (args.kind === 'normalMessage') {
     sender = getAuthor(args.message);
     messageForNotification = args.message;
+  } else if (args.kind === 'groupUpdate') {
+    sender = getAuthor(args.message);
+    messageForNotification = args.message;
   } else {
     throw missingCaseError(args);
   }
@@ -186,19 +203,16 @@ export async function maybeNotify(args: MaybeNotifyArgs): Promise<void> {
         sender: senderName,
         group: conversation.getTitle(),
       });
-
-  const { url, absolutePath } = await conversation.getAvatarOrIdenticon();
-
+  const { url, tempPath } = await conversation.getAvatarOrIdenticon();
   const messageId = messageForNotification.id;
-
   notificationService.add({
     senderTitle,
     conversationId,
     storyId: isMessageInDirectConversation
       ? undefined
       : messageForNotification.storyId,
-    notificationIconUrl: url,
-    notificationIconAbsolutePath: absolutePath,
+    iconUrl: url,
+    iconTempPath: tempPath ?? null,
     isExpiringMessage: isExpiringMessage(messageForNotification),
     message: getNotificationTextForMessage(messageForNotification),
     messageId,
@@ -234,6 +248,7 @@ function doesReactionWarrantNotification({
   reaction: ReactionAttributesType;
 }): boolean {
   return (
+    itemStorage.get('reaction-notification', true) &&
     reaction.source === ReactionSource.FromSomeoneElse &&
     isOutgoing(targetMessage)
   );
@@ -284,6 +299,43 @@ async function doesMessageWarrantNotification({
   return true;
 }
 
+function doesGroupUpdateWarrantNotification({
+  message,
+}: {
+  message: MessageAttributesType;
+}): boolean {
+  if (message.type !== 'group-v2-change') {
+    return false;
+  }
+
+  const ourAci = itemStorage.user.getCheckedAci();
+  if (message.sourceServiceId === ourAci) {
+    return false;
+  }
+
+  const { groupV2Change } = message;
+  if (!groupV2Change) {
+    return false;
+  }
+
+  if (groupV2Change.details.length !== 1) {
+    return false;
+  }
+
+  const [first] = groupV2Change.details;
+  strictAssert(first, 'Missing first');
+
+  if (first.type === 'member-remove') {
+    return first.aci === ourAci;
+  }
+
+  if (first.type === 'terminated') {
+    return true;
+  }
+
+  return false;
+}
+
 function isAllowedByConversation(args: MaybeNotifyArgs): boolean {
   const { conversation } = args;
 
@@ -291,9 +343,21 @@ function isAllowedByConversation(args: MaybeNotifyArgs): boolean {
     return true;
   }
 
-  if (conversation.get('dontNotifyForMentionsIfMuted')) {
+  if (isDirectConversation(conversation.attributes)) {
     return false;
   }
 
-  return isMentionOrReply(args);
+  const notifyWhileMuted = getNotifyWhileMutedForConversation(
+    conversation.attributes
+  );
+
+  if (notifyWhileMuted.mentions && isMention(args)) {
+    return true;
+  }
+
+  if (notifyWhileMuted.replies && isReplyToMe(args)) {
+    return true;
+  }
+
+  return false;
 }

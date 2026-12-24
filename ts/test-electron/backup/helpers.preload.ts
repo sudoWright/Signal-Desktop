@@ -3,19 +3,21 @@
 
 import { assert } from 'chai';
 import path from 'node:path';
-import { tmpdir } from 'node:os';
 import lodash from 'lodash';
 import { createReadStream } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import * as sinon from 'sinon';
 import { BackupLevel } from '@signalapp/libsignal-client/zkgroup.js';
-import { AccountEntropyPool } from '@signalapp/libsignal-client/dist/AccountKeys.js';
+import {
+  AccountEntropyPool,
+  BackupKey,
+} from '@signalapp/libsignal-client/dist/AccountKeys.js';
 
 import type {
   EditHistoryType,
   MessageAttributesType,
   MessageReactionType,
-} from '../../model-types.d.ts';
+} from '../../model-types.std.ts';
 import type {
   SendStateByConversationId,
   SendState,
@@ -23,11 +25,11 @@ import type {
 
 import { backupsService } from '../../services/backups/index.preload.ts';
 import { isUnsupportedMessage } from '../../state/selectors/message.preload.ts';
-import { DataReader, DataWriter } from '../../sql/Client.preload.ts';
+import { DataReader, DataWriter } from '../../sql/Client.dom.ts';
 import { getRandomBytes } from '../../Crypto.node.ts';
 import * as Bytes from '../../Bytes.std.ts';
 import { postSaveUpdates } from '../../util/cleanup.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import {
   generateAci,
   generatePni,
@@ -202,6 +204,7 @@ function sortAndNormalize(
 
 type HarnessOptionsType = {
   backupLevel: BackupLevel;
+  exportType?: 'remote' | 'link-and-sync';
   comparator?: (
     msgBefore: MessageAttributesForComparisonType,
     msgAfter: MessageAttributesForComparisonType
@@ -230,7 +233,9 @@ export async function asymmetricRoundtripHarness(
   after: Array<MessageAttributesType>,
   options: HarnessOptionsType = { backupLevel: BackupLevel.Free }
 ): Promise<void> {
-  const outDir = await mkdtemp(path.join(tmpdir(), 'signal-temp-'));
+  const outDir = await mkdtemp(
+    path.join(window.SignalContext.config.tempPath, 'signal-temp-')
+  );
   const fetchAndSaveBackupCdnObjectMetadata = sinon.stub(
     backupsService,
     'fetchAndSaveBackupCdnObjectMetadata'
@@ -245,11 +250,20 @@ export async function asymmetricRoundtripHarness(
     });
     await itemStorage.put('backupTier', options.backupLevel);
 
-    await backupsService.exportToDisk(targetOutputFile, {
-      type: 'remote',
-      level: options.backupLevel,
-      abortSignal: new AbortController().signal,
-    });
+    const ephemeralBackupKey = BackupKey.generateRandom();
+    if (options.exportType === 'link-and-sync') {
+      await backupsService.exportForLinkAndSync({
+        path: targetOutputFile,
+        ephemeralBackupKey,
+        abortSignal: new AbortController().signal,
+      });
+    } else {
+      await backupsService.exportForRemote({
+        path: targetOutputFile,
+        level: options.backupLevel,
+        abortSignal: new AbortController().signal,
+      });
+    }
 
     await updateConvoIdToTitle();
 
@@ -257,7 +271,9 @@ export async function asymmetricRoundtripHarness(
 
     await backupsService.importBackup(
       () => createReadStream(targetOutputFile),
-      { type: 'remote' }
+      options.exportType === 'link-and-sync'
+        ? { type: 'link-and-sync', ephemeralBackupKey }
+        : { type: 'remote' }
     );
 
     const messagesFromDatabase = await DataReader._getAllMessages();
@@ -284,7 +300,7 @@ export async function asymmetricRoundtripHarness(
 
 export async function clearData(): Promise<void> {
   await DataWriter.removeAll();
-  await itemStorage.fetch();
+  await itemStorage.fetch({ DataReader, DataWriter });
   window.ConversationController.reset();
 
   await setupBasics();

@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom';
 import { v4 as uuid } from 'uuid';
 import { useIsMounted } from '../hooks/useIsMounted.std.ts';
 import { CallReactionBurstEmoji } from './CallReactionBurstEmoji.dom.tsx';
-import type { Emoji } from '../axo/emoji.std.ts';
+import type { Emoji } from '@signalapp/emoji';
 
 const LIFETIME = 3000;
 
@@ -121,6 +121,7 @@ export function CallReactionBurstProvider({
   const [container, setContainer] = useState(document.body);
   useLayoutEffect(() => {
     if (region?.current) {
+      // oxlint-disable-next-line react/set-state-in-effect
       setContainer(region.current);
     }
   }, [region]);

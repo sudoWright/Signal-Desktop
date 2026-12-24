@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { type JSX } from 'react';
-import { tw } from '../../axo/tw.dom.tsx';
-import { AxoSymbol } from '../../axo/AxoSymbol.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
+import { AxoSymbol } from '@signalapp/axo/AxoSymbol';
 
 export function OfficialChatInlineBadge(): JSX.Element {
   return (
@@ -17,7 +17,7 @@ export function OfficialChatInlineBadge(): JSX.Element {
         'bg-size-[50%_50%] bg-center bg-no-repeat'
       )}
     >
-      <AxoSymbol.InlineGlyph symbol="officialbadge-fill" label={null} />
+      <AxoSymbol.InlineGlyph symbol="seal-check-fill" label={null} />
     </span>
   );
 }

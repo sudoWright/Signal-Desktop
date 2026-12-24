@@ -1,14 +1,17 @@
 // Copyright 2024 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { memo, type JSX } from 'react';
+import { memo, useCallback, type JSX } from 'react';
 import { useSelector } from 'react-redux';
-import { getHeapSnapshot } from 'node:v8';
+import type { LanguageTag } from '@signalapp/types';
 
 import type { AnyActionableMegaphone } from '../../types/Megaphone.std.ts';
 import { MegaphoneType } from '../../types/Megaphone.std.ts';
-import { UsernameOnboardingState } from '../../types/globalModals.std.ts';
-import OS from '../../util/os/osMain.node.ts';
+import {
+  PinReminderState,
+  UsernameOnboardingState,
+} from '../../types/globalModals.std.ts';
+import OS from '../../util/os/osPreload.dom.ts';
 import { drop } from '../../util/drop.std.ts';
 import { getIntl } from '../selectors/user.std.ts';
 import {
@@ -24,22 +27,24 @@ import {
 import { getMe } from '../selectors/conversations.dom.ts';
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
 import { useCallingActions } from '../ducks/calling.preload.ts';
-import { useToastActions } from '../ducks/toast.preload.ts';
+import { useToastActions } from '../ducks/toast.dom.ts';
 import { useGlobalModalActions } from '../ducks/globalModals.preload.ts';
 import { useNavActions } from '../ducks/nav.std.ts';
-import { NavTab } from '../../types/Nav.std.ts';
+import { NavTab, SettingsPage } from '../../types/Nav.std.ts';
 import { getHasCompletedUsernameOnboarding } from '../selectors/items.dom.ts';
 import { ToastManager } from '../../components/ToastManager.dom.tsx';
 import type { WidthBreakpoint } from '../../components/_util.std.ts';
 import { getToast } from '../selectors/toast.std.ts';
 import { useDonationsActions } from '../ducks/donations.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
-import { getVisibleMegaphonesForDisplay } from '../selectors/megaphones.preload.ts';
-import { useMegaphonesActions } from '../ducks/megaphones.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
+import { getVisibleMegaphonesForDisplay } from '../selectors/megaphones.std.ts';
+import { useMegaphonesActions } from '../ducks/megaphones.dom.ts';
 import { shouldNeverBeCalled } from '../../util/shouldNeverBeCalled.std.ts';
-import { saveAttachmentToDisk } from '../../windows/main/attachments.preload.ts';
-import * as Bytes from '../../Bytes.std.ts';
 import { getIsInFullScreenCall } from '../selectors/isInFullScreenCall.std.ts';
+import { pinReminderService } from '../../services/pinReminder.dom.ts';
+import { useStickersActions } from '../ducks/stickers.preload.ts';
+import { getNewLinkedDeviceMegaphone } from '../selectors/linkedDevices.std.ts';
+import { useLinkedDevicesActions } from '../ducks/linkedDevices.preload.ts';
 
 export type SmartPropsType = Readonly<{
   disableMegaphone?: boolean;
@@ -51,19 +56,8 @@ function handleShowDebugLog() {
   window.IPC.showDebugLog();
 }
 
-async function saveHeapSnapshot() {
-  const stream = getHeapSnapshot();
-
-  const chunks = new Array<Uint8Array<ArrayBuffer>>();
-  for await (const chunk of stream) {
-    chunks.push(chunk);
-  }
-  const data = Bytes.concatenate(chunks);
-
-  await saveAttachmentToDisk({
-    data,
-    name: `signal-desktop-${Date.now()}.heapsnapshot`,
-  });
+function saveHeapSnapshot() {
+  drop(window.IPC.saveHeapSnapshot());
 }
 
 export function renderToastManagerWithoutMegaphone(props: {
@@ -97,19 +91,55 @@ export const SmartToastManager = memo(function SmartToastManager({
   const selectedNavTab = useSelector(getSelectedNavTab);
   const selectedConversationId = useSelector(getSelectedConversationId);
   const megaphones = useSelector(getVisibleMegaphonesForDisplay);
+  const newLinkedDeviceMegaphone = useSelector(getNewLinkedDeviceMegaphone);
 
   const { changeLocation } = useNavActions();
   const { setDidResume } = useDonationsActions();
+  const { clearNewLinkedDevice } = useLinkedDevicesActions();
 
   const { onUndoArchive } = useConversationsActions();
   const { retryCallQualitySurvey } = useCallingActions();
   const { openFileInFolder, hideToast } = useToastActions();
-  const { toggleUsernameOnboarding } = useGlobalModalActions();
+  const { togglePinReminder, toggleUsernameOnboarding } =
+    useGlobalModalActions();
   const { interactWithMegaphone } = useMegaphonesActions();
+  const { markStickerPackAsHidden } = useStickersActions();
+
+  const onUndoHideStickerPack = useCallback(
+    (packId: string) => {
+      drop(markStickerPackAsHidden(packId, false));
+    },
+    [markStickerPackAsHidden]
+  );
 
   let megaphone: AnyActionableMegaphone | undefined;
 
-  if (
+  if (newLinkedDeviceMegaphone) {
+    const { deviceId, createdAt } = newLinkedDeviceMegaphone;
+
+    megaphone = {
+      ...newLinkedDeviceMegaphone,
+      onViewDevice: () => {
+        drop(clearNewLinkedDevice({ deviceId, createdAt }));
+        drop(
+          changeLocation({
+            tab: NavTab.Settings,
+            details: {
+              page: SettingsPage.LinkedDevices,
+              showDevice: {
+                deviceId,
+                createdAt,
+              },
+            },
+          })
+        );
+      },
+      onDismiss: () => {
+        drop(clearNewLinkedDevice({ deviceId, createdAt }));
+      },
+    };
+    // Feels weird, but we could pop the notfication here...
+  } else if (
     !hasCompletedUsernameOnboarding &&
     !username &&
     globalModals.usernameOnboardingState === UsernameOnboardingState.NeverShown
@@ -128,6 +158,16 @@ export const SmartToastManager = memo(function SmartToastManager({
       type: MegaphoneType.Remote,
       onInteractWithMegaphone: interactWithMegaphone,
     };
+  } else if (globalModals.pinReminderState === PinReminderState.Megaphone) {
+    megaphone = {
+      type: MegaphoneType.PinReminder,
+      onShowModal: () => {
+        togglePinReminder(PinReminderState.Modal);
+      },
+      onDismiss: () => {
+        pinReminderService.handleSkipReminder();
+      },
+    };
   }
 
   const centerToast =
@@ -139,6 +179,9 @@ export const SmartToastManager = memo(function SmartToastManager({
   const isCompositionAreaVisible =
     selectedNavTab === NavTab.Chats && Boolean(selectedConversationId);
 
+  const systemPreferredLanguages =
+    window.SignalContext.getPreferredSystemLocales() as Array<LanguageTag>;
+
   return (
     <ToastManager
       changeLocation={changeLocation}
@@ -148,6 +191,7 @@ export const SmartToastManager = memo(function SmartToastManager({
       megaphone={disableMegaphone ? undefined : megaphone}
       onShowDebugLog={handleShowDebugLog}
       onUndoArchive={onUndoArchive}
+      onUndoHideStickerPack={onUndoHideStickerPack}
       retryCallQualitySurvey={retryCallQualitySurvey}
       openFileInFolder={openFileInFolder}
       saveHeapSnapshot={saveHeapSnapshot}
@@ -158,6 +202,7 @@ export const SmartToastManager = memo(function SmartToastManager({
       expandNarrowLeftPane={expandNarrowLeftPane}
       isCompositionAreaVisible={isCompositionAreaVisible}
       isInFullScreenCall={isInFullScreenCall}
+      systemPreferredLanguages={systemPreferredLanguages}
     />
   );
 });

@@ -3,24 +3,26 @@
 
 import { createSelector } from 'reselect';
 
-import { isCountryPpmCsvBucketEnabled } from '../../RemoteConfig.dom.ts';
-import type { ConfigKeyType, ConfigMapType } from '../../RemoteConfig.dom.ts';
+import type { ConfigKeyType, ConfigMapType } from '../../RemoteConfig.std.ts';
 import type { StateType } from '../reducer.preload.ts';
 import type { ItemsStateType } from '../ducks/items.preload.ts';
 import type {
-  ConversationColorType,
-  CustomColorType,
-} from '../../types/Colors.std.ts';
-import type { AciString } from '../../types/ServiceId.std.ts';
-import { DEFAULT_CONVERSATION_COLOR } from '../../types/Colors.std.ts';
+  BlockedGroup,
+  BlockedNumber,
+  BlockedServiceId,
+  UnreadCountBadgeType,
+} from '../../types/StorageKeys.std.ts';
+import { STORAGE_KEY_DEFAULTS } from '../../types/StorageKeys.std.ts';
 import { getPreferredReactionEmoji as getPreferredReactionEmojiFromStoredValue } from '../../reactions/preferredReactionEmoji.std.ts';
+import type { NotifyWhileMuted } from '../../util/notifyWhileMuted.std.ts';
+import { DEFAULT_NOTIFY_IF_MUTED } from '../../util/notifyWhileMuted.std.ts';
 import { DurationInSeconds } from '../../util/durations/index.std.ts';
-import * as Bytes from '../../Bytes.std.ts';
-import { contactByEncryptedUsernameRoute } from '../../util/signalRoutes.std.ts';
 import { isNotUpdatable } from '../../util/version.std.ts';
 import { BackupLevel } from '../../services/backups/types.std.ts';
 import type { StateSelector } from '../types.std.ts';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { isInCall } from './calling.std.ts';
+import { Emoji } from '@signalapp/emoji';
+import { DEFAULT_SHOW_UNREAD_REMINDERS } from '../../util/unreadReminders.std.ts';
 
 const DEFAULT_PREFERRED_LEFT_PANE_WIDTH = 320;
 
@@ -48,18 +50,6 @@ const isRemoteConfigFlagEnabled = (
   config: Readonly<ConfigMapType>,
   key: ConfigKeyType
 ): boolean => Boolean(config[key]?.enabled);
-
-// See isBucketValueEnabled in RemoteConfig.ts
-/** @knipignore Keep around for future features that might need it */
-export const isRemoteConfigBucketEnabled = (
-  config: Readonly<ConfigMapType>,
-  name: ConfigKeyType,
-  e164: string | undefined,
-  aci: AciString | undefined
-): boolean => {
-  const flagValue = config[name]?.value;
-  return isCountryPpmCsvBucketEnabled(name, flagValue, e164, aci);
-};
 
 export const getRemoteConfig = createSelector(
   getItems,
@@ -95,21 +85,15 @@ export const getUsernameLinkColor = createSelector(
 
 export const getUsernameLink = createSelector(
   getItems,
-  ({ usernameLink }: ItemsStateType): string | undefined => {
-    if (!usernameLink) {
-      return undefined;
-    }
-    const { entropy, serverId } = usernameLink;
-
-    if (!entropy.length || !serverId.length) {
-      return undefined;
-    }
-
-    const content = Bytes.concatenate([entropy, serverId]);
-
-    return contactByEncryptedUsernameRoute
-      .toWebUrl({ encryptedUsername: Bytes.toBase64url(content) })
-      .toString();
+  ({
+    usernameLink,
+  }: ItemsStateType):
+    | {
+        entropy: Uint8Array<ArrayBuffer>;
+        serverId: Uint8Array<ArrayBuffer>;
+      }
+    | undefined => {
+    return usernameLink;
   }
 );
 
@@ -129,25 +113,6 @@ export const getStoriesEnabled = createSelector(
 export const getKeyTransparencyEnabled = createSelector(
   getItems,
   (state: ItemsStateType): boolean => !state.hasKeyTransparencyDisabled
-);
-
-export const getDefaultConversationColor = createSelector(
-  getItems,
-  (
-    state: ItemsStateType
-  ): {
-    color: ConversationColorType;
-    customColorData?: {
-      id: string;
-      value: CustomColorType;
-    };
-  } => state.defaultConversationColor ?? DEFAULT_CONVERSATION_COLOR
-);
-
-export const getCustomColors = createSelector(
-  getItems,
-  (state: ItemsStateType): Record<string, CustomColorType> | undefined =>
-    state.customColors?.colors
 );
 
 export const getEmojiSkinToneDefault: StateSelector<Emoji.SkinTone | null> =
@@ -217,6 +182,31 @@ export const getBadgeCountMutedConversations = createSelector(
   }
 );
 
+export const getGlobalNotifyWhileMuted = createSelector(
+  getItems,
+  (state: ItemsStateType): NotifyWhileMuted => ({
+    calls: state.notifyForCallsIfMuted ?? DEFAULT_NOTIFY_IF_MUTED.calls,
+    mentions:
+      state.notifyForMentionsIfMuted ?? DEFAULT_NOTIFY_IF_MUTED.mentions,
+    replies: state.notifyForRepliesIfMuted ?? DEFAULT_NOTIFY_IF_MUTED.replies,
+  })
+);
+
+export const getGlobalShowUnreadReminders = createSelector(
+  getItems,
+  (state: ItemsStateType): boolean =>
+    state.showUnreadReminders ?? DEFAULT_SHOW_UNREAD_REMINDERS
+);
+
+export const getUnreadCountBadgeType = createSelector(
+  getItems,
+  (state: ItemsStateType): UnreadCountBadgeType => {
+    return (
+      state.unreadCountBadgeType ?? STORAGE_KEY_DEFAULTS.unreadCountBadgeType
+    );
+  }
+);
+
 export const getTextFormattingEnabled = createSelector(
   getItems,
   (state: ItemsStateType): boolean => state.textFormatting ?? true
@@ -227,10 +217,37 @@ export const getNavTabsCollapsed = createSelector(
   (state: ItemsStateType): boolean => state.navTabsCollapsed ?? false
 );
 
+export const getPreferredCameraId = createSelector(
+  getItems,
+  (state: ItemsStateType): string | undefined =>
+    state['preferred-video-input-device']
+);
+
 export const getShowStickerPickerHint = createSelector(
   getItems,
   (state: ItemsStateType): boolean => {
     return state.showStickerPickerHint ?? false;
+  }
+);
+
+export const getHasRegistrationLock = createSelector(
+  getItems,
+  (state: ItemsStateType): boolean => {
+    return state.registrationLock ?? false;
+  }
+);
+
+export const getHasSvrPin = createSelector(
+  getItems,
+  (state: ItemsStateType): boolean => {
+    return state.svrPin != null && (state.isSvrPinStored ?? false);
+  }
+);
+
+export const getIsSvrPinPending = createSelector(
+  getItems,
+  (state: ItemsStateType): boolean => {
+    return state.svrPin != null && !state.isSvrPinStored;
   }
 );
 
@@ -243,13 +260,16 @@ export const getHasUnidentifiedDeliveryIndicators = createSelector(
 
 export const getBackupMediaDownloadProgress = createSelector(
   getItems,
+  isInCall,
   (
-    state: ItemsStateType
+    state: ItemsStateType,
+    inCall: boolean
   ): {
     isBackupMediaEnabled: boolean;
     totalBytes: number;
     downloadedBytes: number;
     isPaused: boolean;
+    isPausedForCall: boolean;
     downloadBannerDismissed: boolean;
     isIdle: boolean;
   } => ({
@@ -257,6 +277,7 @@ export const getBackupMediaDownloadProgress = createSelector(
     totalBytes: state.backupMediaDownloadTotalBytes ?? 0,
     downloadedBytes: state.backupMediaDownloadCompletedBytes ?? 0,
     isPaused: state.backupMediaDownloadPaused ?? false,
+    isPausedForCall: inCall,
     isIdle: state.attachmentDownloadManagerIdled ?? false,
     downloadBannerDismissed: state.backupMediaDownloadBannerDismissed ?? false,
   })
@@ -288,3 +309,21 @@ export const getHasSeenAdminDeleteEducationDialog: StateSelector<boolean> =
     getItems,
     state => state.hasSeenAdminDeleteEducationDialog ?? false
   );
+
+export const getBlockedUuids: StateSelector<
+  ReadonlyArray<BlockedServiceId> | undefined
+> = createSelector(getItems, state => state['blocked-uuids']);
+
+export const getBlockedNumbers: StateSelector<
+  ReadonlyArray<BlockedNumber> | undefined
+> = createSelector(getItems, state => state.blocked);
+
+export const getBlockedGroups: StateSelector<
+  ReadonlyArray<BlockedGroup> | undefined
+> = createSelector(getItems, state => state['blocked-groups']);
+
+export const getReleaseNotesChatBlocked: StateSelector<boolean> =
+  createSelector(getItems, state => state.releaseNotesChatBlocked ?? false);
+
+export const getReleaseNotesChatBlockedAt: StateSelector<number | undefined> =
+  createSelector(getItems, state => state.releaseNotesChatBlockedAt);

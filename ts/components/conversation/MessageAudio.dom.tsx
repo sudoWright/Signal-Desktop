@@ -14,7 +14,7 @@ import type { PushPanelForConversationActionType } from '../../state/ducks/conve
 import { isDownloaded } from '../../util/Attachment.std.ts';
 import type { DirectionType } from './Message.dom.tsx';
 
-import type { ComputePeaksResult } from '../VoiceNotesPlaybackContext.dom.tsx';
+import type { ComputeWaveformResult } from '../VoiceNotesPlaybackContext.dom.tsx';
 import { MessageMetadata } from './MessageMetadata.dom.tsx';
 import { createLogger } from '../../logging/log.std.ts';
 import type { ActiveAudioPlayerStateType } from '../../state/ducks/audioPlayer.preload.ts';
@@ -25,6 +25,7 @@ import { useComputePeaks } from '../../hooks/useComputePeaks.dom.ts';
 import { durationToPlaybackText } from '../../util/durationToPlaybackText.std.ts';
 import { shouldNeverBeCalled } from '../../util/shouldNeverBeCalled.std.ts';
 import { formatFileSize } from '../../util/formatFileSize.std.ts';
+import { isValidDuration } from '../../util/isValidDuration.std.ts';
 
 const { noop } = lodash;
 
@@ -57,7 +58,7 @@ export type OwnProps = Readonly<{
   cancelAttachmentDownload: () => void;
   kickOffAttachmentDownload: () => void;
   onCorrupted: () => void;
-  computePeaks: (url: string, barCount: number) => Promise<ComputePeaksResult>;
+  computeWaveform: (url: string) => Promise<ComputeWaveformResult>;
   onPlayMessage: (id: string, position: number) => void;
 }>;
 
@@ -79,7 +80,6 @@ enum State {
 
 // Constants
 
-const CSS_BASE = 'module-message__audio-attachment';
 const BAR_COUNT = 47;
 const BAR_NOT_DOWNLOADED_HEIGHT = 2;
 const BAR_MIN_HEIGHT = 4;
@@ -124,8 +124,8 @@ function PlayedDot({
       style={animProps}
       aria-hidden="true"
       className={classNames(
-        `${CSS_BASE}__dot`,
-        `${CSS_BASE}__dot--${played ? 'played' : 'unplayed'}`
+        'module-message__audio-attachment__dot',
+        !played && 'module-message__audio-attachment__dot--unplayed'
       )}
     />
   );
@@ -184,6 +184,8 @@ export function MessageAudio(props: Props): JSX.Element {
     activeDuration: active?.duration,
     barCount: BAR_COUNT,
     onCorrupted,
+    waveform: attachment.audioWaveform,
+    duration: attachment.duration,
   });
 
   let state: State;
@@ -338,23 +340,26 @@ export function MessageAudio(props: Props): JSX.Element {
 
   const countDown = Math.max(0, duration - (active?.currentTime ?? 0));
   const fileSizeOrDuration =
-    state === State.NotDownloaded || state === State.Pending || duration < 1
+    state === State.NotDownloaded ||
+    state === State.Pending ||
+    duration < 1 ||
+    !isValidDuration(duration)
       ? formatFileSize(attachment.size)
       : durationToPlaybackText(countDown);
 
   const metadata = (
-    <div className={`${CSS_BASE}__metadata`}>
+    <div className="module-message__audio-attachment__metadata">
       <div
         aria-hidden="true"
         className={classNames(
-          `${CSS_BASE}__countdown`,
-          `${CSS_BASE}__countdown--${played ? 'played' : 'unplayed'}`
+          'module-message__audio-attachment__countdown',
+          !played && 'module-message__audio-attachment__countdown--unplayed'
         )}
       >
         {fileSizeOrDuration}
       </div>
 
-      <div className={`${CSS_BASE}__controls`}>
+      <div className="module-message__audio-attachment__controls">
         <PlayedDot
           played={played}
           onHide={() => setIsPlayedDotVisible(false)}
@@ -401,13 +406,20 @@ export function MessageAudio(props: Props): JSX.Element {
   return (
     <div
       className={classNames(
-        CSS_BASE,
-        `${CSS_BASE}--${direction}`,
-        withContentBelow ? `${CSS_BASE}--with-content-below` : null,
-        withContentAbove ? `${CSS_BASE}--with-content-above` : null
+        'module-message__audio-attachment',
+        direction === 'incoming' &&
+          'module-message__audio-attachment--incoming',
+        direction === 'outgoing' &&
+          'module-message__audio-attachment--outgoing',
+        withContentBelow
+          ? 'module-message__audio-attachment--with-content-below'
+          : null,
+        withContentAbove
+          ? 'module-message__audio-attachment--with-content-above'
+          : null
       )}
     >
-      <div className={`${CSS_BASE}__button-and-waveform`}>
+      <div className="module-message__audio-attachment__button-and-waveform">
         {button}
         {waveform}
       </div>

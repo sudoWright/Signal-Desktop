@@ -13,17 +13,17 @@ import type { WidthBreakpoint } from '../../components/_util.std.ts';
 import {
   getGroupSizeHardLimit,
   getGroupSizeRecommendedLimit,
-} from '../../groups/limits.dom.ts';
+} from '../../groups/limits.std.ts';
 import { LeftPaneMode } from '../../types/leftPane.std.ts';
-import { getUsernameFromSearch } from '../../util/Username.dom.ts';
+import { getUsernameFromSearch } from '../../util/Username.std.ts';
 import { getCountryDataForLocale } from '../../util/getCountryData.dom.ts';
 import { lookupConversationWithoutServiceId } from '../../util/lookupConversationWithoutServiceId.preload.ts';
 import { missingCaseError } from '../../util/missingCaseError.std.ts';
-import { isDone as isRegistrationDone } from '../../util/registration.preload.ts';
+import { isDone as isRegistrationDone } from '../../util/registration.dom.ts';
 import { drop } from '../../util/drop.std.ts';
 import type { ServerAlertsType } from '../../types/ServerAlert.std.ts';
-import { getServerAlertToShow } from '../../util/handleServerAlerts.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { getServerAlertToShow } from '../../util/handleServerAlerts.dom.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import { useCallingActions } from '../ducks/calling.preload.ts';
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
 import {
@@ -35,7 +35,7 @@ import { useItemsActions } from '../ducks/items.preload.ts';
 import { useNetworkActions } from '../ducks/network.dom.ts';
 import { useSearchActions } from '../ducks/search.preload.ts';
 import { useUsernameActions } from '../ducks/username.preload.ts';
-import { getPreferredBadgeSelector } from '../selectors/badges.preload.ts';
+import { getPreferredBadgeSelector } from '../selectors/badges.std.ts';
 import {
   getComposeAvatarData,
   getComposeGroupAvatar,
@@ -76,8 +76,9 @@ import {
 import {
   getChallengeStatus,
   hasNetworkDialog as getHasNetworkDialog,
+  getIsClockSkewTooMuch,
   getNetworkIsOnline,
-} from '../selectors/network.preload.ts';
+} from '../selectors/network.dom.ts';
 import {
   getFilterByUnread,
   getHasSearchQuery,
@@ -94,14 +95,9 @@ import {
   isOSUnsupported,
   isUpdateDialogVisible,
 } from '../selectors/updates.std.ts';
-import {
-  getIntl,
-  getIsMacOS,
-  getRegionCode,
-  getTheme,
-} from '../selectors/user.std.ts';
-import { SmartCaptchaDialog } from './CaptchaDialog.preload.tsx';
-import { SmartCrashReportDialog } from './CrashReportDialog.preload.tsx';
+import { getIntl, getRegionCode, getTheme } from '../selectors/user.std.ts';
+import { SmartCaptchaDialog } from './CaptchaDialog.dom.tsx';
+import { SmartCrashReportDialog } from './CrashReportDialog.dom.tsx';
 import { SmartMessageSearchResult } from './MessageSearchResult.preload.tsx';
 import { SmartNetworkStatus } from './NetworkStatus.preload.tsx';
 import { SmartRelinkDialog } from './RelinkDialog.preload.tsx';
@@ -110,16 +106,16 @@ import {
   SmartToastManager,
 } from './ToastManager.preload.tsx';
 import type { SmartPropsType as SmartToastManagerPropsType } from './ToastManager.preload.tsx';
-import type { PropsType as SmartUnsupportedOSDialogPropsType } from './UnsupportedOSDialog.preload.tsx';
-import { SmartUnsupportedOSDialog } from './UnsupportedOSDialog.preload.tsx';
-import { SmartUpdateDialog } from './UpdateDialog.preload.tsx';
+import type { PropsType as SmartUnsupportedOSDialogPropsType } from './UnsupportedOSDialog.dom.tsx';
+import { SmartUnsupportedOSDialog } from './UnsupportedOSDialog.dom.tsx';
+import { SmartUpdateDialog } from './UpdateDialog.dom.tsx';
 import {
   cancelBackupMediaDownload,
   dismissBackupMediaDownloadBanner,
   pauseBackupMediaDownload,
   resumeBackupMediaDownload,
 } from '../../util/backupMediaDownload.preload.ts';
-import OS from '../../util/os/osPreload.preload.ts';
+import OS from '../../util/os/osPreload.dom.ts';
 import { useNavActions } from '../ducks/nav.std.ts';
 import { SmartLeftPaneChatFolders } from './LeftPaneChatFolders.preload.tsx';
 import { SmartLeftPaneConversationListItemContextMenu } from './LeftPaneConversationListItemContextMenu.preload.tsx';
@@ -132,6 +128,10 @@ import { NavTab, SettingsPage } from '../../types/Nav.std.ts';
 import { SmartNotificationProfilesMenu } from './NotificationProfilesMenu.preload.tsx';
 import { getActiveProfile } from '../selectors/notificationProfiles.dom.ts';
 import type { StateSelector } from '../types.std.ts';
+import {
+  DialogClockSkew,
+  type PropsType as DialogClockSkewPropsType,
+} from '../../components/DialogClockSkew.dom.tsx';
 
 function renderMessageSearchResult(id: string): JSX.Element {
   return <SmartMessageSearchResult id={id} />;
@@ -155,6 +155,9 @@ function renderUpdateDialog(
   props: Readonly<{ containerWidthBreakpoint: WidthBreakpoint }>
 ): JSX.Element {
   return <SmartUpdateDialog {...props} />;
+}
+function renderClockSkewDialog(props: DialogClockSkewPropsType): JSX.Element {
+  return <DialogClockSkew {...props} />;
 }
 function renderCaptchaDialog({ onSkip }: { onSkip: () => void }): JSX.Element {
   return <SmartCaptchaDialog onSkip={onSkip} />;
@@ -308,7 +311,7 @@ async function saveAlerts(alerts: ServerAlertsType): Promise<void> {
 export const SmartLeftPane = memo(function SmartLeftPane({
   hasFailedStorySends,
   hasPendingUpdate,
-  otherTabsUnreadStats,
+  otherTabsUnreadCount,
 }: NavTabPanelProps) {
   const challengeStatus = useSelector(getChallengeStatus);
   const composerStep = useSelector(getComposerStep);
@@ -318,12 +321,12 @@ export const SmartLeftPane = memo(function SmartLeftPane({
   const hasAnyCurrentCustomChatFolders = useSelector(
     getHasAnyCurrentCustomChatFolders
   );
+  const hasClockSkewDialog = useSelector(getIsClockSkewTooMuch);
   const hasNetworkDialog = useSelector(getHasNetworkDialog);
   const hasSearchQuery = useSelector(getHasSearchQuery);
   const hasUnsupportedOS = useSelector(isOSUnsupported);
   const hasUpdateDialog = useSelector(isUpdateDialogVisible);
   const i18n = useSelector(getIntl);
-  const isMacOS = useSelector(getIsMacOS);
   const isUpdateDownloaded = useSelector(getIsUpdateDownloaded);
   const modeSpecificProps = useSelector(getModeSpecificProps);
   const navTabsCollapsed = useSelector(getNavTabsCollapsed);
@@ -392,7 +395,7 @@ export const SmartLeftPane = memo(function SmartLeftPane({
   const { changeLocation } = useNavActions();
 
   const handleChatFolderOpenSettings = useCallback(() => {
-    changeLocation({
+    void changeLocation({
       tab: NavTab.Settings,
       details: {
         page: SettingsPage.ChatFolders,
@@ -459,6 +462,7 @@ export const SmartLeftPane = memo(function SmartLeftPane({
       getPreferredBadge={getPreferredBadge}
       getServerAlertToShow={getServerAlertToShow}
       hasAnyCurrentCustomChatFolders={hasAnyCurrentCustomChatFolders}
+      hasClockSkewDialog={hasClockSkewDialog}
       hasExpiredDialog={hasExpiredDialog}
       hasFailedStorySends={hasFailedStorySends}
       hasNetworkDialog={hasNetworkDialog}
@@ -466,7 +470,6 @@ export const SmartLeftPane = memo(function SmartLeftPane({
       hasRelinkDialog={hasRelinkDialog}
       hasUpdateDialog={hasUpdateDialog}
       i18n={i18n}
-      isMacOS={isMacOS}
       isMAS={OS.isMAS()}
       isOnline={isOnline}
       isNotificationProfileActive={isNotificationProfileActive}
@@ -478,13 +481,14 @@ export const SmartLeftPane = memo(function SmartLeftPane({
       onOutgoingAudioCallInConversation={onOutgoingAudioCallInConversation}
       onOutgoingVideoCallInConversation={onOutgoingVideoCallInConversation}
       openUsernameReservationModal={openUsernameReservationModal}
-      otherTabsUnreadStats={otherTabsUnreadStats}
+      otherTabsUnreadCount={otherTabsUnreadCount}
       pauseBackupMediaDownload={pauseBackupMediaDownload}
       preferredWidthFromStorage={preferredWidthFromStorage}
       preloadConversation={maybePreloadConversation}
       removeConversation={removeConversation}
       renderCaptchaDialog={renderCaptchaDialog}
       renderCrashReportDialog={renderCrashReportDialog}
+      renderClockSkewDialog={renderClockSkewDialog}
       renderExpiredBuildDialog={renderExpiredBuildDialog}
       renderLeftPaneChatFolders={renderLeftPaneChatFolders}
       renderMessageSearchResult={renderMessageSearchResult}

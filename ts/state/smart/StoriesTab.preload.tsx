@@ -7,13 +7,13 @@ import { SmartStoryCreator } from './StoryCreator.preload.tsx';
 import { renderToastManagerWithoutMegaphone } from './ToastManager.preload.tsx';
 import { StoriesTab } from '../../components/StoriesTab.dom.tsx';
 import { getMaximumOutgoingVideoSize } from '../../types/AttachmentSize.std.ts';
-import { getValue, type ConfigKeyType } from '../../RemoteConfig.dom.ts';
+import { getValue, type ConfigKeyType } from '../../RemoteConfig.std.ts';
 import {
   getMe,
-  getOtherTabsUnreadStats,
+  getOtherTabsUnreadCount,
 } from '../selectors/conversations.dom.ts';
 import { getIntl, getTheme } from '../selectors/user.std.ts';
-import { getPreferredBadgeSelector } from '../selectors/badges.preload.ts';
+import { getPreferredBadgeSelector } from '../selectors/badges.std.ts';
 import {
   getHasStoryViewReceiptSetting,
   getNavTabsCollapsed,
@@ -29,7 +29,7 @@ import {
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
 import { useGlobalModalActions } from '../ducks/globalModals.preload.ts';
 import { useStoriesActions } from '../ducks/stories.preload.ts';
-import { useToastActions } from '../ducks/toast.preload.ts';
+import { useToastActions } from '../ducks/toast.dom.ts';
 import { useAudioPlayerActions } from '../ducks/audioPlayer.preload.ts';
 import { useItemsActions } from '../ducks/items.preload.ts';
 import { getHasPendingUpdate } from '../selectors/updates.std.ts';
@@ -65,7 +65,7 @@ export const SmartStoriesTab = memo(function SmartStoriesTab() {
   const hasViewReceiptSetting = useSelector(getHasStoryViewReceiptSetting);
   const hasPendingUpdate = useSelector(getHasPendingUpdate);
   const hasFailedStorySends = useSelector(getHasAnyFailedStorySends);
-  const otherTabsUnreadStats = useSelector(getOtherTabsUnreadStats);
+  const otherTabsUnreadCount = useSelector(getOtherTabsUnreadCount);
   const remoteConfig = useSelector(getRemoteConfig);
 
   const maxAttachmentVideoSize = getMaximumOutgoingVideoSize(
@@ -89,7 +89,7 @@ export const SmartStoriesTab = memo(function SmartStoriesTab() {
 
   const handleForwardStory = useCallback(
     (messageId: string) => {
-      toggleForwardMessagesModal({
+      void toggleForwardMessagesModal({
         type: ForwardMessagesModalType.Forward,
         messageIds: [messageId],
       });
@@ -100,7 +100,7 @@ export const SmartStoriesTab = memo(function SmartStoriesTab() {
   const handleSaveStory = useCallback(
     (story: StoryViewType) => {
       if (story.attachment) {
-        saveAttachment(story.attachment, story.timestamp);
+        void saveAttachment(story.attachment, story.timestamp);
       }
     },
     [saveAttachment]
@@ -108,7 +108,7 @@ export const SmartStoriesTab = memo(function SmartStoriesTab() {
 
   return (
     <StoriesTab
-      otherTabsUnreadStats={otherTabsUnreadStats}
+      otherTabsUnreadCount={otherTabsUnreadCount}
       addStoryData={addStoryData}
       getPreferredBadge={getPreferredBadge}
       hasFailedStorySends={hasFailedStorySends}

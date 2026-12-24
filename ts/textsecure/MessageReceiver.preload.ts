@@ -39,6 +39,7 @@ import {
 } from '../LibSignalStores.node.ts';
 import { createName } from '../util/attachmentPath.node.ts';
 import { assertDev, strictAssert } from '../util/assert.std.ts';
+import { replaceUnicodeV2 } from '../util/Attachment.std.ts';
 import type { BatcherType } from '../util/batcher.std.ts';
 import { createBatcher } from '../util/batcher.std.ts';
 import { drop } from '../util/drop.std.ts';
@@ -66,7 +67,7 @@ import {
 } from '../types/ServiceId.std.ts';
 import { normalizeAci } from '../util/normalizeAci.std.ts';
 import { isAciString } from '../util/isAciString.std.ts';
-import { isSignalServiceId } from '../types/SignalConversation.std.ts';
+import { isReservedServiceId } from '../types/ReservedConversations.std.ts';
 import { calling } from '../services/calling.preload.ts';
 import { retryPlaceholders } from '../services/retryPlaceholders.std.ts';
 import * as Errors from '../types/errors.std.ts';
@@ -88,7 +89,7 @@ import type { EventHandler } from './EventTarget.std.ts';
 import EventTarget from './EventTarget.std.ts';
 import type { IncomingWebSocketRequest } from './WebsocketResources.preload.ts';
 import { ServerRequestType } from './WebsocketResources.preload.ts';
-import { type Storage } from './Storage.preload.ts';
+import { itemStorage, type Storage } from './Storage.dom.ts';
 import { accountManager } from './AccountManager.preload.ts';
 import { WarnOnlyError } from './Errors.std.ts';
 import * as Bytes from '../Bytes.std.ts';
@@ -112,12 +113,16 @@ import type {
   ViewSyncEventData,
 } from './messageReceiverEvents.std.ts';
 import {
+  AttachmentBackfillRequestSyncEvent,
   AttachmentBackfillResponseSyncEvent,
+  BlockSyncRequestEvent,
   CallEventSyncEvent,
   CallLinkUpdateSyncEvent,
   CallLogEventSyncEvent,
   ConfigurationEvent,
+  ConfigurationRequestEvent,
   ContactSyncEvent,
+  ContactSyncRequestEvent,
   DecryptionErrorEvent,
   DeleteForMeSyncEvent,
   DeliveryEvent,
@@ -129,6 +134,7 @@ import {
   FetchLatestEvent,
   InvalidPlaintextEvent,
   KeysEvent,
+  KeysRequestEvent,
   MessageEvent,
   MessageRequestResponseEvent,
   ProfileKeyUpdateEvent,
@@ -149,12 +155,12 @@ import { createLogger } from '../logging/log.std.ts';
 import { diffArraysAsSets } from '../util/diffArraysAsSets.std.ts';
 import { generateBlurHash } from '../util/generateBlurHash.std.ts';
 import { TEXT_ATTACHMENT } from '../types/MIME.std.ts';
-import type { SendTypesType } from '../util/handleMessageSend.preload.ts';
+import type { SendTypesType } from '../util/handleMessageSend.dom.ts';
 import { getStoriesBlocked } from '../util/stories.preload.ts';
 import { isNotNil } from '../util/isNotNil.std.ts';
 import { chunk } from '../util/iterables.std.ts';
 import { inspectUnknownFieldTags } from '../util/inspectProtobufs.std.ts';
-import { incrementMessageCounter } from '../util/incrementMessageCounter.preload.ts';
+import { incrementMessageCounter } from '../util/incrementMessageCounter.dom.ts';
 import { filterAndClean } from '../util/BodyRange.node.ts';
 import {
   getCallEventForProto,
@@ -182,6 +188,7 @@ import {
   SentTimestampMs,
   ServerTimestampMs,
 } from '@signalapp/types';
+import type { ConversationAttributesTypeType } from '../model-types.std.ts';
 
 const { isBoolean, isNumber, isString, noop } = lodash;
 
@@ -259,6 +266,8 @@ const MUST_BE_URGENT_TYPES: Array<SendTypesType> = [
   'readSync',
 ];
 const CAN_BE_URGENT_TYPES: Array<SendTypesType> = [
+  'attachmentBackfillRequestSync',
+  'attachmentBackfillResponseSync',
   'callingMessage',
   'senderKeyDistributionMessage',
 
@@ -323,7 +332,7 @@ export default class MessageReceiver
   readonly #decryptedQueue: PQueue;
   #retryCachedTimeout: NodeJS.Timeout | undefined;
   readonly #serverTrustRoots: Array<PublicKey>;
-  #stoppingProcessing?: boolean;
+  #stoppingProcessing?: string;
   #pniIdentityKeyCheckRequired?: boolean;
 
   constructor({ storage, serverTrustRoots }: MessageReceiverOptions) {
@@ -496,7 +505,7 @@ export default class MessageReceiver
 
   public startProcessingQueue(): void {
     log.info('startProcessingQueue');
-    this.#stoppingProcessing = false;
+    this.#stoppingProcessing = undefined;
 
     drop(this.#addCachedMessagesToQueue());
   }
@@ -512,9 +521,13 @@ export default class MessageReceiver
     );
   }
 
-  public stopProcessing(): void {
-    log.info('stopProcessing');
-    this.#stoppingProcessing = true;
+  public stopProcessing(reason: string): void {
+    log.info(`stopProcessing: ${reason}`);
+    this.#stoppingProcessing = reason;
+  }
+
+  public getStoppingProcessing(): string | undefined {
+    return this.#stoppingProcessing;
   }
 
   public hasEmptied(): boolean {
@@ -622,6 +635,16 @@ export default class MessageReceiver
   ): void;
 
   public override addEventListener(
+    name: 'configurationRequest',
+    handler: (ev: ConfigurationRequestEvent) => void
+  ): void;
+
+  public override addEventListener(
+    name: 'blockSyncRequest',
+    handler: (ev: BlockSyncRequestEvent) => void
+  ): void;
+
+  public override addEventListener(
     name: 'viewOnceOpenSync',
     handler: (ev: ViewOnceOpenSyncEvent) => void
   ): void;
@@ -642,6 +665,11 @@ export default class MessageReceiver
   ): void;
 
   public override addEventListener(
+    name: 'keysRequest',
+    handler: (ev: KeysRequestEvent) => void
+  ): void;
+
+  public override addEventListener(
     name: 'sticker-pack',
     handler: (ev: StickerPackEvent) => void
   ): void;
@@ -659,6 +687,11 @@ export default class MessageReceiver
   public override addEventListener(
     name: 'contactSync',
     handler: (ev: ContactSyncEvent) => void
+  ): void;
+
+  public override addEventListener(
+    name: 'contactSyncRequest',
+    handler: (ev: ContactSyncRequestEvent) => void
   ): void;
 
   public override addEventListener(
@@ -694,6 +727,11 @@ export default class MessageReceiver
   public override addEventListener(
     name: 'deleteForMeSync',
     handler: (ev: DeleteForMeSyncEvent) => void
+  ): void;
+
+  public override addEventListener(
+    name: 'attachmentBackfillRequestSync',
+    handler: (ev: AttachmentBackfillRequestSyncEvent) => void
   ): void;
 
   public override addEventListener(
@@ -1381,6 +1419,14 @@ export default class MessageReceiver
     //   to make the rest of the app work properly.
     const certificate = messageContent.senderCertificate();
 
+    if (certificate.senderAci() == null) {
+      log.warn(
+        `unsealEnvelope(${logId}): dropping sender certificate without ACI`
+      );
+      this.#removeFromCache(envelope);
+      return undefined;
+    }
+
     const originalSource = envelope.source;
     const originalSourceUuid = envelope.sourceServiceId;
 
@@ -1510,12 +1556,18 @@ export default class MessageReceiver
         content.senderKeyDistributionMessage &&
         Bytes.isNotEmpty(content.senderKeyDistributionMessage)
       ) {
-        inProgressMessageType = 'sender key distribution';
-        await this.#handleSenderKeyDistributionMessage(
-          stores,
-          envelope,
-          content.senderKeyDistributionMessage
-        );
+        try {
+          await this.#handleSenderKeyDistributionMessage(
+            stores,
+            envelope,
+            content.senderKeyDistributionMessage
+          );
+        } catch (error) {
+          log.error(
+            `${logId}: Failed to process sender key distribution ` +
+              `message: ${Errors.toLogFormat(error)}`
+          );
+        }
       }
 
       const isStoryReply = Boolean(content.content?.dataMessage?.storyContext);
@@ -2107,7 +2159,7 @@ export default class MessageReceiver
     const message = this.#processDecrypted(envelope, msg);
 
     if (message.body && isBodyTooLong(message.body)) {
-      const length = Buffer.byteLength(message.body);
+      const length = Bytes.byteLength(message.body);
       this.#removeFromCache(envelope);
       log.warn(`${logId}: Dropping too-long message. Length: ${length}`);
       return;
@@ -2202,6 +2254,14 @@ export default class MessageReceiver
           background?.color ?? background?.gradient?.startColor ?? undefined
         ),
       });
+    }
+
+    if (attachments.length > 1) {
+      log.warn(
+        `${logId}: story has ${attachments.length} attachments; ` +
+          'dropping all but the first'
+      );
+      attachments.splice(1);
     }
 
     const groupV2 = msg.group ? processGroupV2Context(msg.group) : undefined;
@@ -2319,7 +2379,7 @@ export default class MessageReceiver
               destinationServiceId => ({
                 destinationServiceId,
                 isAllowedToReplyToStory:
-                  isAllowedToReply.has(destinationServiceId),
+                  isAllowedToReply.get(destinationServiceId),
                 unidentified: false,
               })
             ),
@@ -2400,7 +2460,7 @@ export default class MessageReceiver
     );
 
     if (message.body && isBodyTooLong(message.body)) {
-      const length = Buffer.byteLength(message.body);
+      const length = Bytes.byteLength(message.body);
       this.#removeFromCache(envelope);
       log.warn(`${logId}: Dropping too-long message. Length: ${length}`);
       return;
@@ -2518,7 +2578,7 @@ export default class MessageReceiver
     }
 
     if (message.body && isBodyTooLong(message.body)) {
-      const length = Buffer.byteLength(message.body);
+      const length = Bytes.byteLength(message.body);
       this.#removeFromCache(envelope);
       log.warn(`${logId}: Dropping too-long message. Length: ${length}`);
       return;
@@ -3049,6 +3109,10 @@ export default class MessageReceiver
 
       return this.#handleSentMessage(envelope, sentMessage);
     }
+
+    if (syncMessage.content?.request) {
+      return this.#handleSyncRequest(envelope, syncMessage.content.request);
+    }
     if (syncMessage.content?.contacts) {
       // Note: this method will download attachment and thus might block
       // message processing, but we would like to fully process contact sync
@@ -3056,12 +3120,7 @@ export default class MessageReceiver
       return this.#handleContacts(envelope, syncMessage.content.contacts);
     }
     if (syncMessage.content?.blocked) {
-      return this.#handleBlocked(envelope, syncMessage.content.blocked);
-    }
-    if (syncMessage.content?.request) {
-      log.info('Got SyncMessage Request');
-      this.#removeFromCache(envelope);
-      return;
+      return this._handleBlocked(envelope, syncMessage.content.blocked);
     }
     if (syncMessage.read && syncMessage.read.length) {
       return this.#handleRead(envelope, syncMessage.read);
@@ -3134,6 +3193,12 @@ export default class MessageReceiver
         syncMessage.content.deviceNameChange
       );
     }
+    if (syncMessage.content?.attachmentBackfillRequest) {
+      return this.#handleAttachmentBackfillRequest(
+        envelope,
+        syncMessage.content.attachmentBackfillRequest
+      );
+    }
     if (syncMessage.content?.attachmentBackfillResponse) {
       return this.#handleAttachmentBackfillResponse(
         envelope,
@@ -3190,7 +3255,7 @@ export default class MessageReceiver
     const message = this.#processDecrypted(envelope, editMessage.dataMessage);
 
     if (message.body && isBodyTooLong(message.body)) {
-      const length = Buffer.byteLength(message.body);
+      const length = Bytes.byteLength(message.body);
       this.#removeFromCache(envelope);
       log.warn(`${logId}: Dropping too-long message. Length: ${length}`);
       return;
@@ -3557,6 +3622,7 @@ export default class MessageReceiver
         type: callLinkUpdateSyncType,
         rootKey,
         adminKey,
+        timestamp: envelope.timestamp,
       },
       this.#removeFromCache.bind(this, envelope)
     );
@@ -3793,6 +3859,44 @@ export default class MessageReceiver
     log.info('handleDeleteForMeSync: finished');
   }
 
+  async #handleAttachmentBackfillRequest(
+    envelope: ProcessedEnvelope,
+    request: Proto.SyncMessage.AttachmentBackfillRequest
+  ): Promise<void> {
+    const logId = getEnvelopeId(envelope);
+    log.info('handleAttachmentBackfillRequest', logId);
+
+    logUnexpectedUrgentValue(envelope, 'attachmentBackfillRequestSync');
+
+    const targetMessage =
+      request.targetMessage == null
+        ? undefined
+        : processAddressableMessage(request.targetMessage, logId);
+    const targetConversation =
+      request.targetConversation == null
+        ? undefined
+        : processConversationIdentifier(request.targetConversation, logId);
+
+    if (targetMessage == null || targetConversation == null) {
+      log.warn(
+        `handleAttachmentBackfillRequest(${logId}): ` +
+          'missing or invalid target, dropping'
+      );
+      this.#removeFromCache(envelope);
+      return;
+    }
+
+    const attachmentBackfillRequestSync =
+      new AttachmentBackfillRequestSyncEvent(
+        { targetMessage, targetConversation },
+        envelope.timestamp,
+        envelope.id,
+        this.#removeFromCache.bind(this, envelope)
+      );
+
+    await this.#dispatchAndWait(logId, attachmentBackfillRequestSync);
+  }
+
   async #handleAttachmentBackfillResponse(
     envelope: ProcessedEnvelope,
     response: Proto.SyncMessage.AttachmentBackfillResponse
@@ -3921,6 +4025,42 @@ export default class MessageReceiver
     await this.#dispatchAndWait(logId, usernameChangeEvent);
   }
 
+  async #handleSyncRequest(
+    envelope: ProcessedEnvelope,
+    syncRequestProto: Proto.SyncMessage.Request
+  ) {
+    if (!window.ConversationController.areWePrimaryDevice()) {
+      log.info('Got SyncMessage Request');
+      this.#removeFromCache(envelope);
+      return;
+    }
+
+    const TYPE = Proto.SyncMessage.Request.Type;
+    const logId = `handleSyncRequest/${getEnvelopeId(envelope)}`;
+    log.info(logId);
+
+    let event;
+    const confirm = this.#removeFromCache.bind(this, envelope);
+    const { timestamp } = envelope;
+    const { type } = syncRequestProto;
+
+    if (type === TYPE.BLOCKED) {
+      event = new BlockSyncRequestEvent(timestamp, confirm);
+    } else if (type === TYPE.CONFIGURATION) {
+      event = new ConfigurationRequestEvent(timestamp, confirm);
+    } else if (type === TYPE.CONTACTS) {
+      event = new ContactSyncRequestEvent(timestamp, confirm);
+    } else if (type === TYPE.KEYS) {
+      event = new KeysRequestEvent(timestamp, confirm);
+    } else {
+      log.info(`${logId}: Unexpected type ${type}`);
+      this.#removeFromCache(envelope);
+      return;
+    }
+
+    await this.#dispatchAndWait(logId, event);
+  }
+
   async #handleContacts(
     envelope: ProcessedEnvelope,
     contactSyncProto: Proto.SyncMessage.Contacts
@@ -3947,7 +4087,8 @@ export default class MessageReceiver
 
   // This function calls applyMessageRequestResponse before setting storage so
   // proper before/after logic can be applied within that function.
-  async #handleBlocked(
+  // Exposed only for testing.
+  async _handleBlocked(
     envelope: ProcessedEnvelope,
     blocked: Proto.SyncMessage.Blocked
   ): Promise<void> {
@@ -3961,24 +4102,245 @@ export default class MessageReceiver
       receivedAtCounter: envelope.receivedAtCounter,
       receivedAtMs: envelope.receivedAtDate,
       timestamp: envelope.timestamp,
+      blockedAt: undefined,
     };
 
+    const areModernFieldsUsed =
+      blocked.blockedE164s.length ||
+      blocked.blockedAcis.length ||
+      blocked.blockedGroups.length;
+    const areLegacyFieldsUsed =
+      blocked.numbers.length ||
+      blocked.acisBinary.length ||
+      blocked.acis.length ||
+      blocked.groupIds.length;
+
+    if (areModernFieldsUsed || !areLegacyFieldsUsed) {
+      log.info(`${logId}: Using modern fields`);
+
+      {
+        const previous = this.#storage.get('blocked', []);
+        const updatedBlocked = blocked.blockedE164s
+          .map(item => {
+            if (!item.e164) {
+              return;
+            }
+
+            return {
+              e164: item.e164,
+              blockedAt: item.timestamp
+                ? TimestampMs.fromBigInt(item.timestamp)
+                : undefined,
+            };
+          })
+          .filter(isNotNil);
+
+        const { added, removed } = diffArraysAsSets(
+          previous.map(item => item.e164),
+          updatedBlocked.map(item => item.e164)
+        );
+
+        if (removed.length) {
+          await Promise.all(
+            removed.map(getAndApply(messageRequestEnum.ACCEPT))
+          );
+        }
+
+        await Promise.all(
+          updatedBlocked.map(async item => {
+            if (!item.e164 || !added.includes(item.e164)) {
+              return;
+            }
+
+            const conversation = window.ConversationController.getOrCreate(
+              item.e164,
+              'private'
+            );
+            await conversation.applyMessageRequestResponse(
+              messageRequestEnum.BLOCK,
+              {
+                ...responseInfo,
+                blockedAt: item.blockedAt,
+              }
+            );
+          })
+        );
+
+        log.info(`${logId}: New e164 blocks:`, added);
+        log.info(`${logId}: New e164 unblocks:`, removed);
+
+        await this.#storage.put('blocked', updatedBlocked);
+        itemStorage.blocked.setBlockedNumbers();
+      }
+
+      {
+        const updatedBlocked = blocked.blockedAcis
+          .map((item, index) => {
+            try {
+              const aci = fromAciUuidBytes(item.aciBinary);
+              if (!aci) {
+                return undefined;
+              }
+
+              return {
+                serviceId: aci,
+                blockedAt: item.timestamp
+                  ? TimestampMs.fromBigInt(item.timestamp)
+                  : undefined,
+              };
+            } catch (error) {
+              log.warn(
+                `${logId}: ACI ${index} was malformed`,
+                Errors.toLogFormat(error)
+              );
+              return undefined;
+            }
+          })
+          .filter(isNotNil);
+
+        const previous = this.#storage.get('blocked-uuids', []);
+        const { added, removed } = diffArraysAsSets(
+          previous.map(item => item.serviceId),
+          updatedBlocked.map(item => item.serviceId)
+        );
+
+        if (removed.length) {
+          await Promise.all(
+            removed.map(getAndApply(messageRequestEnum.ACCEPT))
+          );
+        }
+
+        await Promise.all(
+          updatedBlocked.map(async item => {
+            if (!added.includes(item.serviceId)) {
+              return;
+            }
+
+            const conversation = window.ConversationController.getOrCreate(
+              item.serviceId,
+              'private'
+            );
+            await conversation.applyMessageRequestResponse(
+              messageRequestEnum.BLOCK,
+              {
+                ...responseInfo,
+                blockedAt: item.blockedAt,
+              }
+            );
+          })
+        );
+
+        log.info(`${logId}: New aci blocks:`, added);
+        log.info(`${logId}: New aci unblocks:`, removed);
+
+        await this.#storage.put('blocked-uuids', updatedBlocked);
+        itemStorage.blocked.setBlockedServiceIds();
+      }
+
+      {
+        const updatedBlocked = blocked.blockedGroups
+          .map((item, index) => {
+            const { groupId, timestamp } = item;
+
+            if (groupId?.byteLength !== GROUPV2_ID_LENGTH) {
+              log.error(
+                `${logId}: Received invalid groupId value at index ${index}`
+              );
+              return undefined;
+            }
+
+            return {
+              groupId: Bytes.toBase64(groupId),
+              blockedAt: timestamp
+                ? TimestampMs.fromBigInt(timestamp)
+                : undefined,
+            };
+          })
+          .filter(isNotNil);
+
+        const previous = this.#storage.get('blocked-groups', []);
+        const { added, removed } = diffArraysAsSets(
+          previous.map(item => item.groupId),
+          updatedBlocked.map(item => item.groupId)
+        );
+
+        if (removed.length) {
+          await Promise.all(
+            removed.map(async item => {
+              const conversation = window.ConversationController.get(item);
+              if (!conversation) {
+                log.warn(`${logId}: Group groupv2(${item}) not found!`);
+                return;
+              }
+              await conversation.applyMessageRequestResponse(
+                messageRequestEnum.ACCEPT,
+                responseInfo
+              );
+            })
+          );
+        }
+
+        await Promise.all(
+          updatedBlocked.map(async item => {
+            if (!added.includes(item.groupId)) {
+              return;
+            }
+
+            const conversation = window.ConversationController.get(
+              item.groupId
+            );
+            if (!conversation) {
+              log.warn(`${logId}: Group groupv2(${item.groupId}) not found!`);
+              return;
+            }
+            await conversation.applyMessageRequestResponse(
+              messageRequestEnum.BLOCK,
+              { ...responseInfo, blockedAt: item.blockedAt }
+            );
+          })
+        );
+
+        log.info(
+          `${logId}: New groupId blocks:`,
+          added.map(groupId => `groupv2(${groupId})`)
+        );
+        log.info(
+          `${logId}: New groupId unblocks:`,
+          removed.map(groupId => `groupv2(${groupId})`)
+        );
+
+        await this.#storage.put('blocked-groups', updatedBlocked);
+        itemStorage.blocked.setBlockedGroups();
+      }
+
+      this.#removeFromCache(envelope);
+      return;
+    }
+
+    log.info(`${logId}: Using legacy fields`);
+
     function getAndApply(
-      type: Proto.SyncMessage.MessageRequestResponse.Type
+      type: Proto.SyncMessage.MessageRequestResponse.Type,
+      convoType: ConversationAttributesTypeType = 'private'
     ): (value: string) => Promise<void> {
       return async item => {
         const conversation = window.ConversationController.getOrCreate(
           item,
-          'private'
+          convoType
         );
         await conversation.applyMessageRequestResponse(type, responseInfo);
       };
     }
 
+    // If we get here, we need to be ready to keep all existing timestamps!
+
     if (blocked.numbers) {
       const previous = this.#storage.get('blocked', []);
 
-      const { added, removed } = diffArraysAsSets(previous, blocked.numbers);
+      const { added, removed } = diffArraysAsSets(
+        previous.map(item => item.e164),
+        blocked.numbers
+      );
       if (added.length) {
         await Promise.all(added.map(getAndApply(messageRequestEnum.BLOCK)));
       }
@@ -3988,7 +4350,13 @@ export default class MessageReceiver
 
       log.info(`${logId}: New e164 blocks:`, added);
       log.info(`${logId}: New e164 unblocks:`, removed);
-      await this.#storage.put('blocked', blocked.numbers);
+
+      const updatedBlocked = previous
+        .filter(item => !removed.includes(item.e164))
+        .concat(added.map(e164 => ({ e164, blockedAt: undefined })));
+
+      await this.#storage.put('blocked', updatedBlocked);
+      itemStorage.blocked.setBlockedNumbers();
     }
     if (blocked.acisBinary?.length || blocked.acis?.length) {
       const previous = this.#storage.get('blocked-uuids', []);
@@ -4026,9 +4394,12 @@ export default class MessageReceiver
       }
 
       // Older desktops might send the release note serviceId incorrectly
-      acis = acis.filter(aci => !isSignalServiceId(aci));
+      acis = acis.filter(aci => !isReservedServiceId(aci));
 
-      const { added, removed } = diffArraysAsSets(previous, acis);
+      const { added, removed } = diffArraysAsSets(
+        previous.map(item => item.serviceId),
+        acis
+      );
       if (added.length) {
         await Promise.all(added.map(getAndApply(messageRequestEnum.BLOCK)));
       }
@@ -4038,7 +4409,13 @@ export default class MessageReceiver
 
       log.info(`${logId}: New aci blocks:`, added);
       log.info(`${logId}: New aci unblocks:`, removed);
-      await this.#storage.put('blocked-uuids', acis);
+
+      const updatedBlocked = previous
+        .filter(item => !removed.includes(item.serviceId))
+        .concat(added.map(serviceId => ({ serviceId, blockedAt: undefined })));
+
+      await this.#storage.put('blocked-uuids', updatedBlocked);
+      itemStorage.blocked.setBlockedServiceIds();
     }
 
     if (blocked.groupIds) {
@@ -4053,7 +4430,10 @@ export default class MessageReceiver
         }
       });
 
-      const { added, removed } = diffArraysAsSets(previous, groupIds);
+      const { added, removed } = diffArraysAsSets(
+        previous.map(item => item.groupId),
+        groupIds
+      );
       if (added.length) {
         await Promise.all(
           added.map(async item => {
@@ -4093,17 +4473,31 @@ export default class MessageReceiver
         `${logId}: New groupId unblocks:`,
         removed.map(groupId => `groupv2(${groupId})`)
       );
-      await this.#storage.put('blocked-groups', groupIds);
+
+      const updatedBlocked = previous
+        .filter(item => !removed.includes(item.groupId))
+        .concat(added.map(groupId => ({ groupId, blockedAt: undefined })));
+
+      await this.#storage.put('blocked-groups', updatedBlocked);
+      itemStorage.blocked.setBlockedGroups();
     }
 
     this.#removeFromCache(envelope);
   }
 
   #isBlocked(number: string): boolean {
+    const conversation = window.ConversationController.get(number);
+    if (conversation) {
+      return conversation.isBlocked();
+    }
     return this.#storage.blocked.isBlocked(number);
   }
 
   #isServiceIdBlocked(serviceId: ServiceIdString): boolean {
+    const conversation = window.ConversationController.get(serviceId);
+    if (conversation) {
+      return conversation.isBlocked();
+    }
     return this.#storage.blocked.isServiceIdBlocked(serviceId);
   }
 
@@ -4286,9 +4680,10 @@ function processBackfilledAttachment(
     'MessageReceiver.handleAttachmentBackfillResponse: ' +
       'invalid attachment pointer'
   );
+  const sanitized = replaceUnicodeV2(attachment);
   return {
     attachment: {
-      ...attachment,
+      ...sanitized,
 
       // Resumable downloads
       downloadPath: createName(),

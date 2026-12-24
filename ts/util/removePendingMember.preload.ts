@@ -1,13 +1,13 @@
 // Copyright 2022 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { ConversationAttributesType } from '../model-types.d.ts';
+import type { ConversationAttributesType } from '../model-types.std.ts';
 import type { SignalService as Proto } from '../protobuf/index.std.ts';
 import type { ServiceIdString } from '../types/ServiceId.std.ts';
 import { buildDeletePendingMemberChange } from '../groups.preload.ts';
 import { createLogger } from '../logging/log.std.ts';
-import { getConversationIdForLogging } from './idForLogging.preload.ts';
-import { isMemberPending } from './groupMembershipUtils.preload.ts';
+import { getConversationIdForLogging } from './idForLogging.dom.ts';
+import { isMemberPending } from './groupMembershipUtils.dom.ts';
 import { isNotNil } from './isNotNil.std.ts';
 
 const log = createLogger('removePendingMember');

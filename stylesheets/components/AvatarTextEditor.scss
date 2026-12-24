@@ -6,11 +6,14 @@
     background: transparent;
     border: none;
     color: inherit;
-    outline: none;
     padding: 0;
     text-align: center;
     transition: font-size 30ms linear;
     width: 100%;
+
+    &:focus-visible {
+      outline: none;
+    }
   }
 
   &__measure {

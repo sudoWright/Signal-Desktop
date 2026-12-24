@@ -11,7 +11,7 @@ import type {
   StoryJobData,
 } from '../conversationJobQueue.preload.ts';
 import type { LoggerType } from '../../types/Logging.std.ts';
-import type { MessageModel } from '../../models/messages.preload.ts';
+import type { MessageModel } from '../../models/messages.dom.ts';
 import type {
   SendState,
   SendStateByConversationId,
@@ -25,24 +25,21 @@ import type { ServiceIdString } from '../../types/ServiceId.std.ts';
 import type { StoryDistributionIdString } from '../../types/StoryDistributionId.std.ts';
 import * as Errors from '../../types/errors.std.ts';
 import type { StoryMessageRecipientsType } from '../../types/Stories.std.ts';
-import { DataReader } from '../../sql/Client.preload.ts';
+import { DataReader } from '../../sql/Client.dom.ts';
 import type { SignalService as Proto } from '../../protobuf/index.std.ts';
-import { getMessagesById } from '../../messages/getMessagesById.preload.ts';
+import { getMessagesById } from '../../messages/getMessagesById.dom.ts';
 import {
   getSendOptions,
   getSendOptionsForRecipients,
 } from '../../util/getSendOptions.preload.ts';
-import {
-  loadPreviewData,
-  loadAttachmentData,
-} from '../../util/migrations.preload.ts';
-import { handleMessageSend } from '../../util/handleMessageSend.preload.ts';
+import { handleMessageSend } from '../../util/handleMessageSend.dom.ts';
 import { handleMultipleSendErrors } from './handleMultipleSendErrors.std.ts';
 import { isGroupV2, isMe } from '../../util/whatTypeOfConversation.dom.ts';
 import { ourProfileKeyService } from '../../services/ourProfileKey.std.ts';
 import { challengeHandler } from '../../services/challengeHandler.preload.ts';
 import { sendContentMessageToGroup } from '../../util/sendToGroup.preload.ts';
-import { distributionListToSendTarget } from '../../util/distributionListToSendTarget.preload.ts';
+import { distributionListToSendTarget } from '../../util/distributionListToSendTarget.dom.ts';
+import { transcodeAttachment } from '../../util/transcodeAttachment.preload.ts';
 import { uploadAttachment } from '../../util/uploadAttachment.preload.ts';
 import { SendMessageChallengeError } from '../../textsecure/Errors.std.ts';
 import type { OutgoingTextAttachmentType } from '../../textsecure/SendMessage.preload.ts';
@@ -50,9 +47,8 @@ import {
   markFailed,
   notifyStorySendFailed,
   saveErrorsOnMessage,
-} from '../../test-node/util/messageFailures.preload.ts';
+} from '../../test-node/util/messageFailures.dom.ts';
 import { send } from '../../messages/send.preload.ts';
-import { strictAssert } from '../../util/assert.std.ts';
 
 const { isEqual } = lodash;
 
@@ -168,24 +164,25 @@ export async function sendStory(
           preview: undefined,
         };
       } else {
-        const previewData = await loadPreviewData([localAttachment.preview]);
-        const hydratedPreview = previewData[0];
-        strictAssert(hydratedPreview, 'Missing hydratedPreview');
-
         textAttachment = {
           ...localAttachment,
           preview: {
-            ...hydratedPreview,
+            ...localAttachment.preview,
             image:
-              hydratedPreview.image &&
-              (await uploadAttachment(hydratedPreview.image)),
+              localAttachment.preview.image &&
+              (await uploadAttachment(localAttachment.preview.image)),
           },
         };
       }
     } else {
-      const hydratedAttachment = await loadAttachmentData(attachment);
+      const transcoded = await transcodeAttachment({
+        log,
+        attachment,
+        message: originalMessage,
+        targetTimestamp: timestamp,
+      });
 
-      fileAttachment = await uploadAttachment(hydratedAttachment);
+      fileAttachment = await uploadAttachment(transcoded);
     }
 
     const groupV2 = isGroupV2(conversation.attributes)
@@ -529,6 +526,13 @@ export async function sendStory(
           newSendStateByConversationId[conversationId] = oldSendState;
         }
 
+        if (recipient.isBlocked()) {
+          if (isSent(oldSendState.status)) {
+            newSendStateByConversationId[conversationId] = oldSendState;
+          }
+          continue;
+        }
+
         hasFailedSends = true;
 
         newSendStateByConversationId[conversationId] = sendStateReducer(
@@ -655,6 +659,9 @@ function getMessageRecipients({
         return;
       }
       if (recipient.isUnregistered()) {
+        return;
+      }
+      if (recipient.isBlocked()) {
         return;
       }
 

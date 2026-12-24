@@ -6,7 +6,7 @@ import lodash from 'lodash';
 
 import * as durations from '../util/durations/index.std.ts';
 import { clearTimeoutIfNecessary } from '../util/clearTimeoutIfNecessary.std.ts';
-import * as Registration from '../util/registration.preload.ts';
+import * as Registration from '../util/registration.dom.ts';
 import { createLogger } from '../logging/log.std.ts';
 import * as Errors from '../types/errors.std.ts';
 import { HTTPError } from '../types/HTTPError.std.ts';
@@ -17,9 +17,9 @@ import {
   writeNewMegaphoneImageFileData,
 } from '../util/migrations.preload.ts';
 import { strictAssert } from '../util/assert.std.ts';
-import type { MessageAttributesType } from '../model-types.d.ts';
+import type { MessageAttributesType } from '../model-types.std.ts';
 import { ReadStatus } from '../messages/MessageReadStatus.std.ts';
-import { incrementMessageCounter } from '../util/incrementMessageCounter.preload.ts';
+import { incrementMessageCounter } from '../util/incrementMessageCounter.dom.ts';
 import { SeenStatus } from '../MessageSeenStatus.std.ts';
 import { saveNewMessageBatcher } from '../util/messageBatcher.preload.ts';
 import { generateMessageId } from '../util/generateMessageId.node.ts';
@@ -37,20 +37,24 @@ import type {
   getReleaseNotesManifestHash as doGetReleaseNotesManifestHash,
   MegaphoneResponseType,
 } from '../textsecure/WebAPI.preload.ts';
+import { onOnline } from '../textsecure/WebAPI.preload.ts';
+import { onTimeTravel } from '../util/startTimeTravelDetector.std.ts';
 import type { WithRequiredProperties } from '../types/Util.std.ts';
-import { MessageModel } from '../models/messages.preload.ts';
+import { MessageModel } from '../models/messages.dom.ts';
 import { stringToMIMEType } from '../types/MIME.std.ts';
 import { isNotNil } from '../util/isNotNil.std.ts';
-import { itemStorage } from '../textsecure/Storage.preload.ts';
-import { DataReader, DataWriter } from '../sql/Client.preload.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
+import { DataReader, DataWriter } from '../sql/Client.dom.ts';
 import { type RemoteMegaphoneType } from '../types/Megaphone.std.ts';
-import { isCountryPpmCsvBucketEnabled } from '../RemoteConfig.dom.ts';
+import { isCountryPpmCsvBucketEnabled } from '../util/RemoteConfig.node.ts';
 import type { AciString } from '../types/ServiceId.std.ts';
 import {
   deleteMegaphoneAndRemoveFromRedux,
   runMegaphoneCheck,
 } from './megaphone.preload.ts';
-import { canConversationBeUnarchived } from '../util/canConversationBeUnarchived.preload.ts';
+import { canConversationBeUnarchived } from '../util/canConversationBeUnarchived.dom.ts';
+import { isReleaseNoteCtaId } from '../types/releaseNotes.std.ts';
+import { SignalService } from '../protobuf/index.std.ts';
 
 const { last } = lodash;
 
@@ -62,10 +66,6 @@ const NEXT_FETCH_TIME_STORAGE_KEY = 'releaseNotesNextFetchTime';
 const PREVIOUS_MANIFEST_HASH_STORAGE_KEY = 'releaseNotesPreviousManifestHash';
 const VERSION_WATERMARK_STORAGE_KEY = 'releaseNotesVersionWatermark';
 const BUCKET_VALUE_HASH_SALT = 'ReleaseNoteAndMegaphoneFetcher';
-
-type MinimalEventsType = {
-  on: (event: 'timetravel', callback: () => void) => void;
-};
 
 type FetchOptions = {
   isNewVersion?: boolean;
@@ -245,7 +245,7 @@ export class ReleaseNoteAndMegaphoneFetcher {
     megaphones: ReadonlyArray<ManifestMegaphoneType>
   ): Promise<number> {
     const nowSeconds = Math.round(Date.now() / 1000);
-    const ourE164 = itemStorage.user.getNumber();
+    const ourE164 = itemStorage.user.getOptionalNumber();
     const ourAci = itemStorage.user.getAci();
     const locales = this.#getLocales();
     let savedCount = 0;
@@ -375,6 +375,8 @@ export class ReleaseNoteAndMegaphoneFetcher {
     log.info('Ensuring Signal conversation');
     const signalConversation =
       await window.ConversationController.getOrCreateSignalConversation();
+    const ourE164 = itemStorage.user.getOptionalNumber();
+    const ourAci = itemStorage.user.getAci();
 
     const sortedNotes = [...notes].sort(
       (a: ManifestReleaseNoteType, b: ManifestReleaseNoteType) =>
@@ -401,10 +403,25 @@ export class ReleaseNoteAndMegaphoneFetcher {
             return null;
           }
 
-          const hydratedNote = await this.#getReleaseNote(note);
-          if (!hydratedNote) {
+          if (
+            !ReleaseNoteAndMegaphoneFetcher.isCountryCodeMatch({
+              countryPpmCsv: note.countries,
+              e164: ourE164,
+              aci: ourAci,
+            })
+          ) {
             return null;
           }
+
+          const noteDetails = await this.#getReleaseNote(note);
+          if (!noteDetails) {
+            return null;
+          }
+
+          const hydratedNote = {
+            ...noteDetails,
+            ctaId: note.ctaId,
+          };
           if (hydratedNote.media) {
             const { imageData: rawAttachmentData, contentType } =
               await this.#server.getReleaseNoteImageAttachment(
@@ -437,9 +454,15 @@ export class ReleaseNoteAndMegaphoneFetcher {
           const localAttachment =
             await writeNewAttachmentData(rawAttachmentData);
 
+          const attachmentFlags =
+            contentType === 'video/mp4'
+              ? { flags: SignalService.AttachmentPointer.Flags.GIF }
+              : {};
+
           const processedAttachment = await processNewAttachment(
             {
               ...localAttachment,
+              ...attachmentFlags,
               contentType: stringToMIMEType(contentType),
             },
             'attachment'
@@ -462,7 +485,13 @@ export class ReleaseNoteAndMegaphoneFetcher {
           return;
         }
 
-        const { title, body, bodyRanges: noteBodyRanges } = note;
+        const {
+          title,
+          body,
+          bodyRanges: noteBodyRanges,
+          callToActionText,
+          ctaId,
+        } = note;
         const titleBodySeparator = '\n\n';
         const filteredNoteBodyRanges: Array<RawBodyRange> = (
           noteBodyRanges ?? []
@@ -493,6 +522,10 @@ export class ReleaseNoteAndMegaphoneFetcher {
           })
           .filter(isNotNil);
 
+        if (ctaId && !isReleaseNoteCtaId(ctaId)) {
+          log.warn(`Saving release note with unsupported ctaId: ${ctaId}`);
+        }
+
         const messageBody = `${title}${titleBodySeparator}${body}`;
         const bodyRanges: Array<RawBodyRange> = [
           { start: 0, length: title.length, style: BodyRange.Style.BOLD },
@@ -505,6 +538,8 @@ export class ReleaseNoteAndMegaphoneFetcher {
           ...(processedAttachment
             ? { attachments: [processedAttachment] }
             : {}),
+          ...(callToActionText ? { callToActionText } : {}),
+          ...(ctaId ? { callToActionId: ctaId } : {}),
           body: messageBody,
           bodyRanges,
           conversationId: signalConversation.id,
@@ -628,17 +663,15 @@ export class ReleaseNoteAndMegaphoneFetcher {
       drop(this.#run(options));
     } else {
       log.info('We are offline; will fetch when we are next online');
-      const listener = () => {
-        window.Whisper.events.off('online', listener);
+      const unsubscribe = onOnline(() => {
+        unsubscribe();
         this.setTimeoutForNextRun(options);
-      };
-      window.Whisper.events.on('online', listener);
+      });
     }
   }
 
   public static async init(
     server: ServerType,
-    events: MinimalEventsType,
     isNewVersion: boolean
   ): Promise<void> {
     if (ReleaseNoteAndMegaphoneFetcher.initComplete) {
@@ -654,7 +687,7 @@ export class ReleaseNoteAndMegaphoneFetcher {
     }
     listener.setTimeoutForNextRun({ isNewVersion });
 
-    events.on('timetravel', () => {
+    onTimeTravel(() => {
       if (Registration.isDone()) {
         listener.setTimeoutForNextRun();
       }

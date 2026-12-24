@@ -21,7 +21,7 @@ import {
 import { CallMode } from '../types/CallDisposition.std.ts';
 import type { AciString } from '../types/ServiceId.std.ts';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
-import { AvatarColors } from '../types/Colors.std.ts';
+import { AvatarColors } from '../types/Avatar.std.ts';
 import type { PropsType } from './CallScreen.dom.tsx';
 import { CallScreen as UnwrappedCallScreen } from './CallScreen.dom.tsx';
 import { missingCaseError } from '../util/missingCaseError.std.ts';
@@ -37,7 +37,9 @@ import { MINUTE } from '../util/durations/index.std.ts';
 import { strictAssert } from '../util/assert.std.ts';
 import { generateAci } from '../test-helpers/serviceIdUtils.std.ts';
 import { renderCallingParticipantMenu } from './CallingParticipantMenu.dom.stories.tsx';
-import { Emoji } from '../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
+import { getDefaultPreferredReactionEmojis } from '../reactions/preferredReactionEmoji.std.ts';
+import { FakeEmoji } from '../test-helpers/fakeEmoji.std.ts';
 
 const { sample, shuffle, times } = lodash;
 
@@ -840,16 +842,16 @@ export function GroupCallReactionsSkinTones(): JSX.Element {
     activeCall: props.activeCall as ActiveGroupCallType,
     frequency: 500,
     emojis: [
-      Emoji.getVariant(Emoji.THUMBS_UP, Emoji.SkinTone.None),
-      Emoji.getVariant(Emoji.THUMBS_UP, Emoji.SkinTone.Type1),
-      Emoji.getVariant(Emoji.THUMBS_UP, Emoji.SkinTone.Type2),
-      Emoji.getVariant(Emoji.THUMBS_UP, Emoji.SkinTone.Type3),
-      Emoji.getVariant(Emoji.THUMBS_UP, Emoji.SkinTone.Type4),
-      Emoji.getVariant(Emoji.THUMBS_UP, Emoji.SkinTone.Type5),
-      Emoji.HEART,
-      Emoji.JOY,
-      Emoji.OPEN_MOUTH,
-      Emoji.CRY,
+      Emoji.getVariant(FakeEmoji.THUMBS_UP, Emoji.SkinTone.None),
+      Emoji.getVariant(FakeEmoji.THUMBS_UP, Emoji.SkinTone.Type1),
+      Emoji.getVariant(FakeEmoji.THUMBS_UP, Emoji.SkinTone.Type2),
+      Emoji.getVariant(FakeEmoji.THUMBS_UP, Emoji.SkinTone.Type3),
+      Emoji.getVariant(FakeEmoji.THUMBS_UP, Emoji.SkinTone.Type4),
+      Emoji.getVariant(FakeEmoji.THUMBS_UP, Emoji.SkinTone.Type5),
+      FakeEmoji.HEART,
+      FakeEmoji.JOY,
+      FakeEmoji.OPEN_MOUTH,
+      FakeEmoji.CRY,
     ],
   });
 
@@ -857,13 +859,12 @@ export function GroupCallReactionsSkinTones(): JSX.Element {
 }
 
 export function GroupCallReactionsManyInOrder(): JSX.Element {
+  // oxlint-disable-next-line react/purity
   const timestamp = Date.now();
   const remoteParticipants = allRemoteParticipants.slice(0, 5);
   const reactions = remoteParticipants.map((participant, i) => {
     const { demuxId } = participant;
-    const defaults = Emoji.getDefaultPreferredReactionEmojis(
-      Emoji.SkinTone.None
-    );
+    const defaults = getDefaultPreferredReactionEmojis(Emoji.SkinTone.None);
     const value = defaults[i % defaults.length];
     strictAssert(value, 'Missing value');
     return { timestamp, demuxId, value };
@@ -884,7 +885,7 @@ function useReactionsEmitter({
   activeCall,
   frequency = 2000,
   removeAfter = 5000,
-  emojis = Emoji.getDefaultPreferredReactionEmojis(Emoji.SkinTone.None),
+  emojis = getDefaultPreferredReactionEmojis(Emoji.SkinTone.None),
 }: {
   activeCall: ActiveGroupCallType;
   frequency?: number;
@@ -1039,6 +1040,7 @@ export function GroupCallSomeoneMissingMediaKeys(): JSX.Element {
           .slice(0, 5)
           .map((participant, index) => ({
             ...participant,
+            // oxlint-disable-next-line react/purity
             addedTime: index === 1 ? Date.now() - 60000 : undefined,
             hasRemoteAudio: false,
             hasRemoteVideo: false,
@@ -1078,6 +1080,7 @@ export function CallLinkUnknownContactMissingMediaKeys(): JSX.Element {
             title: index === 1 ? 'Unknown Contact' : participant.title,
             titleNoDefault:
               index === 1 ? undefined : participant.titleNoDefault,
+            // oxlint-disable-next-line react/purity
             addedTime: index === 1 ? Date.now() - 60000 : undefined,
             hasRemoteAudio: false,
             hasRemoteVideo: false,
@@ -1094,6 +1097,7 @@ export function RemoteMuteYouRemoteMutedByOther(): JSX.Element {
     createProps({ callMode: CallMode.Group })
   );
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setProps(
       createProps({
         callMode: CallMode.Group,
@@ -1113,6 +1117,7 @@ export function RemoteMuteYouRemoteMutedBySelf(): JSX.Element {
   );
   const myAci = conversation.serviceId as AciString;
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setProps(
       createProps({
         callMode: CallMode.Group,
@@ -1151,6 +1156,7 @@ export function RemoteMuteObserveMuteYouSent(): JSX.Element {
     createProps({ callMode: CallMode.Group })
   );
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setProps(
       createProps({
         callMode: CallMode.Group,
@@ -1168,6 +1174,7 @@ export function RemoteMuteObserveMuteOtherSent(): JSX.Element {
     createProps({ callMode: CallMode.Group })
   );
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setProps(
       createProps({
         callMode: CallMode.Group,
@@ -1186,6 +1193,7 @@ export function RemoteMuteObserveIgnoreSelfMute(): JSX.Element {
   );
   const myAci = conversation.serviceId as AciString;
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     setProps(
       createProps({
         callMode: CallMode.Group,

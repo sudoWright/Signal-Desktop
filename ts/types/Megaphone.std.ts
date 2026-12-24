@@ -13,7 +13,9 @@ export const SNOOZE_DEFAULT_DURATION = SNOOZE_DEFAULT_DURATION_DAYS * DAY;
 
 export enum MegaphoneType {
   UsernameOnboarding = 'UsernameOnboarding',
+  PinReminder = 'PinReminder',
   Remote = 'Remote',
+  YouLinkedDevice = 'YouLinkedDevice',
 }
 
 export type UsernameOnboardingMegaphoneType = {
@@ -25,6 +27,15 @@ export type UsernameOnboardingActionableMegaphoneType =
     onLearnMore: () => void;
     onDismiss: () => void;
   };
+
+export type PinReminderMegaphoneType = {
+  type: MegaphoneType.PinReminder;
+};
+
+export type PinReminderActionableMegaphoneType = PinReminderMegaphoneType & {
+  onShowModal: () => void;
+  onDismiss: () => void;
+};
 
 export type VisibleRemoteMegaphoneType = Simplify<
   Omit<RemoteMegaphoneType, 'primaryCtaId' | 'secondaryCtaId'> & {
@@ -58,9 +69,23 @@ export type RemoteActionableMegaphoneType = RemoteMegaphoneDisplayType & {
   ) => void;
 };
 
+export type YouLinkedDeviceMegaphoneType = {
+  type: MegaphoneType.YouLinkedDevice;
+  deviceId: number;
+  createdAt: number;
+};
+
+export type YouLinkedDeviceActionableMegaphoneType =
+  YouLinkedDeviceMegaphoneType & {
+    onViewDevice: () => void;
+    onDismiss: () => void;
+  };
+
 export type AnyActionableMegaphone =
   | UsernameOnboardingActionableMegaphoneType
-  | RemoteActionableMegaphoneType;
+  | PinReminderActionableMegaphoneType
+  | RemoteActionableMegaphoneType
+  | YouLinkedDeviceActionableMegaphoneType;
 
 export type RemoteMegaphoneId = string & { RemoteMegaphoneId: never }; // uuid
 

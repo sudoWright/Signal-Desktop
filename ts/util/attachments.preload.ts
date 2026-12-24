@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { blobToArrayBuffer } from 'blob-util';
+import { Readable } from 'node:stream';
 
 import { createLogger } from '../logging/log.std.ts';
-import { scaleImageToLevel } from './scaleImageToLevel.preload.ts';
+import { scaleImageToLevel } from './scaleImageToLevel.dom.ts';
 import { dropNull } from './dropNull.std.ts';
 import { getLocalAttachmentUrl } from './getLocalAttachmentUrl.std.ts';
 import type {
@@ -14,8 +15,18 @@ import type {
 import { canBeTranscoded } from './Attachment.std.ts';
 import * as Errors from '../types/errors.std.ts';
 import * as Bytes from '../Bytes.std.ts';
-
+import { sha256 } from '../Crypto.node.ts';
+import {
+  maybeDeleteAttachmentFile,
+  writeNewAttachmentData,
+  getUnusedFilename,
+  saveAttachmentToDisk,
+} from './migrations.preload.ts';
 import { toNumber } from './toNumber.std.ts';
+import { getExistingAttachmentDataForReuse } from './attachments/deduplicateAttachment.preload.ts';
+import { strictAssert } from './assert.std.ts';
+import { getSuggestedFilename } from './Attachment.std.ts';
+import { readAttachment } from './readAttachment.dom.ts';
 
 const log = createLogger('attachments');
 
@@ -30,19 +41,12 @@ export const downscaleOutgoingAttachment = async (
     return attachment;
   }
 
-  let scaleTarget: string | Blob;
-  const { data, path, size } = attachment;
+  const { path, size } = attachment;
 
-  if (data) {
-    scaleTarget = new Blob([data], {
-      type: attachment.contentType,
-    });
-  } else {
-    if (!path) {
-      return attachment;
-    }
-    scaleTarget = getLocalAttachmentUrl(attachment);
+  if (!path) {
+    return attachment;
   }
+  const scaleTarget = getLocalAttachmentUrl(attachment);
 
   try {
     const { blob: xcodedDataBlob } = await scaleImageToLevel({
@@ -51,22 +55,30 @@ export const downscaleOutgoingAttachment = async (
       size,
       highQuality: false,
     });
-    const xcodedDataArrayBuffer = await blobToArrayBuffer(xcodedDataBlob);
+    const xcodedData = new Uint8Array(await blobToArrayBuffer(xcodedDataBlob));
+    const plaintextHash = Bytes.toHex(sha256(xcodedData));
 
-    // IMPORTANT: We overwrite the existing `data` `Uint8Array` losing the original
-    // image data. Ideally, we’d preserve the original image data for users who want to
-    // retain it but due to reports of data loss, we don’t want to overburden IndexedDB
-    // by potentially doubling stored image data.
-    // See: https://github.com/signalapp/Signal-Desktop/issues/1589
-    // We also clear out the attachment path because we're changing
-    // the attachment data so it no longer matches the old path.
-    // Path and data should always be in agreement.
-    const xcodedAttachment = {
-      ...attachment,
-      data: new Uint8Array(xcodedDataArrayBuffer),
-      size: xcodedDataArrayBuffer.byteLength,
-      path: undefined,
-    };
+    const existing = await getExistingAttachmentDataForReuse({
+      plaintextHash,
+      contentType: attachment.contentType,
+    });
+
+    let xcodedAttachment: AttachmentType;
+    if (existing == null) {
+      xcodedAttachment = {
+        ...attachment,
+        ...(await writeNewAttachmentData(xcodedData)),
+      };
+    } else {
+      xcodedAttachment = {
+        ...attachment,
+        size: xcodedData.byteLength,
+        ...existing,
+      };
+    }
+
+    // Delete old attachment
+    await maybeDeleteAttachmentFile(path);
 
     return xcodedAttachment;
   } catch (error: unknown) {
@@ -114,4 +126,64 @@ export function copyCdnFields(
     plaintextHash: uploaded.plaintextHash,
     uploadTimestamp: toNumber(uploaded.uploadTimestamp) ?? undefined,
   };
+}
+
+export async function saveAttachment({
+  attachment,
+  index,
+  timestamp,
+  baseDir,
+}: {
+  attachment: AttachmentType;
+  index?: number;
+  timestamp?: number;
+  /**
+   * Base directory for saving the attachment.
+   * If omitted, a dialog will be opened to let the user choose a directory
+   */
+  baseDir?: string;
+}): Promise<string | null> {
+  strictAssert(attachment.path != null, 'Attachment must be on disk');
+  strictAssert(attachment.localKey != null, 'Attachment must be encrypted');
+
+  const suggestedFilename = getSuggestedFilename({
+    attachment,
+    timestamp,
+    index,
+  });
+
+  /**
+   * When baseDir is provided, saveAttachmentToDisk() will save without prompting
+   * and may overwrite existing files, so we need to append a suffix
+   */
+  const name = getUnusedFilename({ filename: suggestedFilename, baseDir });
+
+  const transform = new TransformStream();
+
+  try {
+    const [result] = await Promise.all([
+      saveAttachmentToDisk({
+        data: { type: 'stream', stream: Readable.from(transform.readable) },
+        name,
+        baseDir,
+      }),
+      readAttachment({
+        size: attachment.size,
+        path: attachment.path,
+        localKey: attachment.localKey,
+        sink: transform.writable,
+      }),
+    ]);
+
+    if (!result) {
+      return null;
+    }
+
+    return result.fullPath;
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      return null;
+    }
+    throw error;
+  }
 }

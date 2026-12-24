@@ -9,6 +9,7 @@ import { getIntl, getVersion } from '../selectors/user.std.ts';
 import { selectRecentEmojis } from '../selectors/emojis.std.ts';
 import type { FunGifSelection } from '../../components/fun/panels/FunPanelGifs.dom.tsx';
 import {
+  getInstalledFavoriteStickers,
   getInstalledStickerPacks,
   getRecentStickers,
 } from '../selectors/stickers.std.ts';
@@ -19,20 +20,23 @@ import {
   getShowStickerPickerHint,
 } from '../selectors/items.dom.ts';
 import { useItemsActions } from '../ducks/items.preload.ts';
-import { useGifsActions } from '../ducks/gifs.preload.ts';
+import { useGifsActions } from '../ducks/gifs.dom.ts';
 import {
   fetchGiphySearch,
   fetchGiphyTrending,
   fetchGiphyFile,
 } from './fun/giphy.preload.ts';
-import { usePreferredReactionsActions } from '../ducks/preferredReactions.preload.ts';
-import { useEmojisActions } from '../ducks/emojis.preload.ts';
+import { usePreferredReactionsActions } from '../ducks/preferredReactions.dom.ts';
+import { useEmojisActions } from '../ducks/emojis.dom.ts';
 import { useStickersActions } from '../ducks/stickers.preload.ts';
 import type { FunStickerSelection } from '../../components/fun/panels/FunPanelStickers.dom.tsx';
 import type { FunEmojiSelection } from '../../components/fun/panels/FunPanelEmojis.dom.tsx';
 import { getRecentGifs } from '../selectors/gifs.std.ts';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
 import { isFeaturedEnabledSelector } from '../../util/isFeatureEnabled.dom.ts';
+import { isFavoriteStickersEnabled as getIsFavoriteStickersEnabled } from '../../util/stickers.preload.ts';
+import { drop } from '../../util/drop.std.ts';
+import { useToastActions } from '../ducks/toast.dom.ts';
 
 export type SmartFunProviderProps = Readonly<{
   children: ReactNode;
@@ -53,8 +57,10 @@ export const SmartFunProvider = memo(function SmartFunProvider(
   const { openCustomizePreferredReactionsModal } =
     usePreferredReactionsActions();
   const { onUseEmoji } = useEmojisActions();
-  const { useSticker: onUseSticker } = useStickersActions();
+  const { markStickerAsFavorite, useSticker: onUseSticker } =
+    useStickersActions();
   const { onAddRecentGif, onRemoveRecentGif } = useGifsActions();
+  const { showToast } = useToastActions();
 
   const items = useSelector(getItems);
   const version = useSelector(getVersion);
@@ -66,6 +72,9 @@ export const SmartFunProvider = memo(function SmartFunProvider(
     remoteConfig: items.remoteConfig,
   });
 
+  const favoriteStickers = useSelector(getInstalledFavoriteStickers);
+  const isFavoriteStickersEnabled = getIsFavoriteStickersEnabled();
+
   // Translate recent emojis to keys
   const recentEmojisKeys = useMemo(() => {
     return recentEmojis.map(emoji => {
@@ -76,7 +85,7 @@ export const SmartFunProvider = memo(function SmartFunProvider(
 
   const handleEmojiSkinToneDefaultChange = useCallback(
     (emojiSkinTone: Emoji.SkinTone) => {
-      setEmojiSkinToneDefault(emojiSkinTone);
+      void setEmojiSkinToneDefault(emojiSkinTone);
     },
     [setEmojiSkinToneDefault]
   );
@@ -88,7 +97,7 @@ export const SmartFunProvider = memo(function SmartFunProvider(
 
   const handleSelectEmoji = useCallback(
     (emojiSelection: FunEmojiSelection) => {
-      onUseEmoji(emojiSelection);
+      void onUseEmoji(emojiSelection);
     },
     [onUseEmoji]
   );
@@ -100,15 +109,31 @@ export const SmartFunProvider = memo(function SmartFunProvider(
 
   const handleSelectSticker = useCallback(
     (stickerSelection: FunStickerSelection) => {
+      // oxlint-disable-next-line react/hooks
       onUseSticker(stickerSelection.stickerPackId, stickerSelection.stickerId);
     },
     [onUseSticker]
   );
 
+  const handleMarkStickerAsFavorite = useCallback(
+    (stickerSelection: FunStickerSelection, markAsFavorite: boolean) => {
+      drop(
+        markStickerAsFavorite(
+          {
+            packId: stickerSelection.stickerPackId,
+            stickerId: stickerSelection.stickerId,
+          },
+          markAsFavorite
+        )
+      );
+    },
+    [markStickerAsFavorite]
+  );
+
   // GIFs
   const handleSelectGif = useCallback(
     (gifSelection: FunGifSelection) => {
-      onAddRecentGif(gifSelection.gif);
+      void onAddRecentGif(gifSelection.gif);
     },
     [onAddRecentGif]
   );
@@ -128,11 +153,15 @@ export const SmartFunProvider = memo(function SmartFunProvider(
       }
       onSelectEmoji={handleSelectEmoji}
       // Stickers
+      favoriteStickers={favoriteStickers}
+      isFavoriteStickersEnabled={isFavoriteStickersEnabled}
       isStickerReplySendEnabled={isStickerReplySendEnabled}
       installedStickerPacks={installedStickerPacks}
       showStickerPickerHint={showStickerPickerHint}
       onClearStickerPickerHint={handleClearStickerPickerHint}
       onSelectSticker={handleSelectSticker}
+      onMarkStickerAsFavorite={handleMarkStickerAsFavorite}
+      showToast={showToast}
       // Gifs
       fetchGiphySearch={fetchGiphySearch}
       fetchGiphyTrending={fetchGiphyTrending}

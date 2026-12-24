@@ -6,18 +6,21 @@ import type { LocalizerType } from '../types/I18N.std.ts';
 import type { HydratedBodyRangesType } from '../types/BodyRange.std.ts';
 import type { SmartCompositionTextAreaProps } from '../state/smart/CompositionTextArea.preload.tsx';
 import type { ThemeType } from '../types/Util.std.ts';
+import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import { FunGifPreview } from './fun/FunGif.dom.tsx';
 import type { FunGifSelection } from './fun/panels/FunPanelGifs.dom.tsx';
 import type { GifDownloadState } from '../state/smart/DraftGifMessageSendModal.preload.tsx';
 import { LoadingState } from '../util/loadable.std.ts';
-import { Emoji } from '../axo/emoji.std.ts';
-import { AxoDialog } from '../axo/AxoDialog.dom.tsx';
-import { tw } from '../axo/tw.dom.tsx';
+import { Emoji } from '@signalapp/emoji';
+import { AxoDialog } from '@signalapp/axo/AxoDialog';
+import { tw } from '@signalapp/axo/tw';
 
 export type DraftGifMessageSendModalProps = Readonly<{
   i18n: LocalizerType;
   theme: ThemeType;
   RenderCompositionTextArea: ComponentType<SmartCompositionTextAreaProps>;
+  conversationId: string;
+  sortedGroupMembers: ReadonlyArray<ConversationType> | null;
   draftText: string;
   draftBodyRanges: HydratedBodyRangesType;
   gifSelection: FunGifSelection;
@@ -53,14 +56,18 @@ export function DraftGifMessageSendModal(
 
   return (
     <AxoDialog.Root open onOpenChange={props.onClose}>
-      <AxoDialog.Content size="sm" escape="cancel-is-destructive">
+      <AxoDialog.Content
+        size="sm"
+        escape="cancel-is-destructive"
+        disableMissingAriaDescriptionWarning
+      >
         <AxoDialog.Header>
           <AxoDialog.Title>
             {i18n('icu:DraftGifMessageSendModal__Title')}
           </AxoDialog.Title>
           <AxoDialog.Close />
         </AxoDialog.Header>
-        <AxoDialog.Body padding="only-scrollbar-gutter">
+        <AxoDialog.Body padding="sm">
           <div className={tw('flex justify-center px-2')}>
             <FunGifPreview
               src={url}
@@ -77,6 +84,8 @@ export function DraftGifMessageSendModal(
           </div>
           <RenderCompositionTextArea
             bodyRanges={props.draftBodyRanges}
+            conversationId={props.conversationId}
+            sortedGroupMembers={props.sortedGroupMembers}
             draftText={props.draftText}
             isActive
             onChange={props.onChange}
@@ -88,7 +97,7 @@ export function DraftGifMessageSendModal(
         <AxoDialog.Footer>
           <AxoDialog.Actions>
             <AxoDialog.Action
-              variant="strong-secondary"
+              variant="subtle-secondary"
               onClick={props.onClose}
             >
               {i18n('icu:cancel')}

@@ -13,7 +13,7 @@ import type {
 } from '../../types/Attachment.std.ts';
 import {
   areAllAttachmentsVisual,
-  canDisplayImage,
+  areDimensionsDisplayable,
   isImageAttachment,
   isVideoAttachment,
 } from '../../util/Attachment.std.ts';
@@ -80,10 +80,13 @@ export function AttachmentList<
     return null;
   }
 
-  const allVisualAttachments = areAllAttachmentsVisual(attachments);
+  const allVisualAttachments = areAllAttachmentsVisual(
+    attachmentsForUI,
+    'transcodable'
+  );
 
   return (
-    <div className="module-attachments">
+    <div>
       {onClose && attachments.length > 1 ? (
         <div className="module-attachments__header">
           <button
@@ -107,12 +110,12 @@ export function AttachmentList<
             attachment.fileName ||
             index;
 
-          const isImage = isImageAttachment(attachment);
-          const isVideo = isVideoAttachment(attachment);
+          const isImage = isImageAttachment(forUI);
+          const isVideo = isVideoAttachment(forUI, 'transcodable');
           const closeAttachment = () => onCloseAttachment(attachment);
 
           if (
-            (isImage && canDisplayImage([attachment])) ||
+            (isImage && areDimensionsDisplayable(forUI)) ||
             isVideo ||
             attachment.pending
           ) {
@@ -162,7 +165,7 @@ export function AttachmentList<
           return (
             <StagedGenericAttachment
               key={key}
-              attachment={attachment}
+              attachment={forUI}
               i18n={i18n}
               onClose={closeAttachment}
             />

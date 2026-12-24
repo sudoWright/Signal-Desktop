@@ -18,7 +18,6 @@ import { normalizeDeviceName } from '../util/normalizeDeviceName.std.ts';
 import { linkDeviceRoute } from '../util/signalRoutes.std.ts';
 import { sleep } from '../util/sleep.std.ts';
 import * as Bytes from '../Bytes.std.ts';
-import { SignalService as Proto } from '../protobuf/index.std.ts';
 
 import {
   type CreateLinkedDeviceOptionsType,
@@ -29,6 +28,8 @@ import ProvisioningCipher, {
 } from './ProvisioningCipher.node.ts';
 import { ConnectTimeoutError } from './Errors.std.ts';
 import type { getProvisioningConnection } from './WebAPI.preload.ts';
+import { LinkedDeviceCapabilities } from '../types/LinkedDevices.std.ts';
+import { Environment, getEnvironment } from '../environment.std.ts';
 
 const log = createLogger('Provisioner');
 
@@ -160,13 +161,12 @@ export class Provisioner {
       readReceipts,
       ephemeralBackupKey,
       accountEntropyPool,
+      authCredentialSalt,
       mediaRootBackupKey,
     } = envelope;
 
-    strictAssert(number, 'prepareLinkData: missing number');
     strictAssert(provisioningCode, 'prepareLinkData: missing provisioningCode');
     strictAssert(aciKeyPair, 'prepareLinkData: missing aciKeyPair');
-    strictAssert(pniKeyPair, 'prepareLinkData: missing pniKeyPair');
     strictAssert(
       Bytes.isNotEmpty(profileKey),
       'prepareLinkData: missing profileKey'
@@ -176,8 +176,37 @@ export class Provisioner {
       'prepareLinkData: missing masterKey or accountEntropyPool'
     );
 
+    if (ourPni == null) {
+      strictAssert(
+        authCredentialSalt != null,
+        'prepareLinkData: missing authCredentialSalt'
+      );
+      return {
+        type: AccountType.Linked,
+        hasE164: false,
+        verificationCode: provisioningCode,
+        aciKeyPair,
+        profileKey,
+        deviceName: normalizeDeviceName(deviceName).slice(
+          0,
+          MAX_DEVICE_NAME_LENGTH
+        ),
+        userAgent,
+        ourAci,
+        readReceipts: Boolean(readReceipts),
+        masterKey,
+        ephemeralBackupKey,
+        authCredentialSalt,
+        accountEntropyPool,
+        mediaRootBackupKey,
+      };
+    }
+
+    strictAssert(number != null, 'prepareLinkData: missing number');
+    strictAssert(pniKeyPair != null, 'prepareLinkData: missing pniKeyPair');
     return {
       type: AccountType.Linked,
+      hasE164: true,
       number,
       verificationCode: provisioningCode,
       aciKeyPair,
@@ -193,6 +222,7 @@ export class Provisioner {
       readReceipts: Boolean(readReceipts),
       masterKey,
       ephemeralBackupKey,
+      authCredentialSalt,
       accountEntropyPool,
       mediaRootBackupKey,
     };
@@ -352,8 +382,7 @@ export class Provisioner {
             return;
           }
 
-          const ciphertext = Proto.ProvisionEnvelope.decode(body);
-          const envelope = cipher.decrypt(ciphertext);
+          const envelope = cipher.decryptEnvelope(body);
 
           state = SocketState.Done;
           this.#notify({
@@ -397,9 +426,18 @@ export class Provisioner {
       .toAppUrl({
         uuid,
         pubKey: Bytes.toBase64(cipher.getPublicKey().serialize()),
-        capabilities: isLinkAndSyncEnabled() ? ['backup5'] : [],
+        capabilities: [
+          LinkedDeviceCapabilities.nopni,
+          LinkedDeviceCapabilities.nopni2,
+          ...(isLinkAndSyncEnabled() ? [LinkedDeviceCapabilities.backup5] : []),
+        ],
       })
       .toString();
+
+    if (getEnvironment() === Environment.Development) {
+      // oxlint-disable-next-line no-console
+      console.log('QR Code URL:', url);
+    }
 
     this.#notify({ kind: EventKind.URL, url });
 

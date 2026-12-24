@@ -1,15 +1,15 @@
 // Copyright 2023 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { ConversationAttributesType } from '../model-types.d.ts';
+import type { ConversationAttributesType } from '../model-types.std.ts';
+import { Emoji } from '@signalapp/emoji';
 import type { DraftPreviewType } from '../state/ducks/conversations.preload.ts';
 import { BodyRange } from '../types/BodyRange.std.ts';
-import { findAndFormatContact } from './findAndFormatContact.preload.ts';
+import { findAndFormatContact } from './findAndFormatContact.dom.ts';
 import { hydrateRanges } from './BodyRange.node.ts';
 import { isVoiceMessage } from './Attachment.std.ts';
 import { stripNewlinesForLeftPane } from './stripNewlinesForLeftPane.std.ts';
 import { isDirectConversation } from './whatTypeOfConversation.dom.ts';
-import { Emoji } from '../axo/emoji.std.ts';
 
 const { i18n } = window.SignalContext;
 
@@ -31,12 +31,12 @@ export function getDraftPreview(
     };
   }
 
-  const draftAttachments = attributes.draftAttachments || [];
-  if (draftAttachments.length > 0) {
-    if (isVoiceMessage(draftAttachments[0])) {
+  const firstDraftAttachment = attributes.draftAttachments?.at(0);
+  if (firstDraftAttachment != null) {
+    if (isVoiceMessage(firstDraftAttachment)) {
       return {
         text: i18n('icu:message--getNotificationText--voice-message'),
-        prefix: Emoji.MICROPHONE,
+        prefix: Emoji.assertVariant('🎤'),
       };
     }
     return {

@@ -1,14 +1,14 @@
 // Copyright 2022 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { ConversationAttributesType } from '../model-types.d.ts';
+import type { ConversationAttributesType } from '../model-types.std.ts';
 import type { SignalService as Proto } from '../protobuf/index.std.ts';
 import type { AciString } from '../types/ServiceId.std.ts';
 import { createLogger } from '../logging/log.std.ts';
 import { buildDeletePendingAdminApprovalMemberChange } from '../groups.preload.ts';
-import { getConversationIdForLogging } from './idForLogging.preload.ts';
-import { isMemberRequestingToJoin } from './groupMembershipUtils.preload.ts';
-import { itemStorage } from '../textsecure/Storage.preload.ts';
+import { getConversationIdForLogging } from './idForLogging.dom.ts';
+import { isMemberRequestingToJoin } from './groupMembershipUtils.dom.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
 
 const log = createLogger('denyPendingApprovalRequest');
 

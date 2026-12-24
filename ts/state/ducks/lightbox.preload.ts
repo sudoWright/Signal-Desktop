@@ -1,8 +1,5 @@
 // Copyright 2022 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
-
-import type { ThunkAction } from 'redux-thunk';
-
 import type { ReadonlyDeep } from 'type-fest';
 import type { AttachmentType } from '../../types/Attachment.std.ts';
 import type { BoundActionCreatorsMapObject } from '../../hooks/useBoundActions.std.ts';
@@ -12,36 +9,31 @@ import type {
   MessageDeletedActionType,
 } from './conversations.preload.ts';
 import type { ShowStickerPackPreviewActionType } from './globalModals.preload.ts';
-import type { ShowToastActionType } from './toast.preload.ts';
-import type { StateType as RootStateType } from '../reducer.preload.ts';
-
+import type { ShowToastActionType } from './toast.dom.ts';
 import { createLogger } from '../../logging/log.std.ts';
-import { getMessageById } from '../../messages/getMessageById.preload.ts';
-import type { ReadonlyMessageAttributesType } from '../../model-types.d.ts';
+import { getMessageById } from '../../messages/getMessageById.dom.ts';
+import type { ReadonlyMessageAttributesType } from '../../model-types.std.ts';
 import {
+  getValidMessageAttachments,
   getUndownloadedAttachmentSignature,
   isIncremental,
 } from '../../util/Attachment.std.ts';
 import {
   isImageTypeSupported,
-  isVideoTypeSupported,
+  isVideoTypePlayable,
 } from '../../util/GoogleChrome.std.ts';
 import {
   getLocalAttachmentUrl,
   AttachmentDisposition,
 } from '../../util/getLocalAttachmentUrl.std.ts';
-import {
-  deleteTempFile,
-  copyAttachmentIntoTempDirectory,
-  getAbsoluteAttachmentPath,
-} from '../../util/migrations.preload.ts';
+import { deleteTempFile } from '../../util/migrations.preload.ts';
 import {
   isTapToView,
   getPropsForAttachment,
 } from '../selectors/message.preload.ts';
 import { getHasMediaBackups } from '../selectors/items.dom.ts';
-import { SHOW_TOAST } from './toast.preload.ts';
-import { ToastType } from '../../types/Toast.dom.tsx';
+import { SHOW_TOAST } from './toast.dom.ts';
+import { ToastType } from '../../types/Toast.std.ts';
 import {
   MESSAGE_CHANGED,
   MESSAGE_DELETED,
@@ -49,12 +41,13 @@ import {
 } from './conversations.preload.ts';
 import { showStickerPackPreview } from './globalModals.preload.ts';
 import { useBoundActions } from '../../hooks/useBoundActions.std.ts';
-import { DataReader } from '../../sql/Client.preload.ts';
+import { DataReader } from '../../sql/Client.dom.ts';
 import { deleteDownloadsJobQueue } from '../../jobs/deleteDownloadsJobQueue.preload.ts';
 import { AttachmentDownloadUrgency } from '../../types/AttachmentDownload.std.ts';
 import { queueAttachmentDownloadsAndMaybeSaveMessage } from '../../util/queueAttachmentDownloads.preload.ts';
-import { getMessageIdForLogging } from '../../util/idForLogging.preload.ts';
+import { getMessageIdForLogging } from '../../util/idForLogging.dom.ts';
 import { markViewOnceMessageViewed } from '../../services/MessageUpdater.preload.ts';
+import type { AsyncStateThunk, SyncStateThunk } from '../types.std.ts';
 
 const log = createLogger('lightbox');
 
@@ -114,12 +107,7 @@ type LightboxActionType =
   | SetSelectedLightboxIndexActionType
   | SetLightboxPlaybackDisabledActionType;
 
-function closeLightbox(): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  CloseLightboxActionType
-> {
+function closeLightbox(): SyncStateThunk<CloseLightboxActionType> {
   return (dispatch, getState) => {
     const { lightbox } = getState();
 
@@ -148,12 +136,7 @@ function closeLightbox(): ThunkAction<
 
 function setPlaybackDisabled(
   playbackDisabled: boolean
-): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  SetLightboxPlaybackDisabledActionType
-> {
+): SyncStateThunk<SetLightboxPlaybackDisabledActionType> {
   return (dispatch, getState) => {
     const { lightbox } = getState();
 
@@ -170,7 +153,7 @@ function setPlaybackDisabled(
 
 function showLightboxForViewOnceMedia(
   messageId: string
-): ThunkAction<void, RootStateType, unknown, ShowLightboxActionType> {
+): AsyncStateThunk<ShowLightboxActionType> {
   return async (dispatch, getState) => {
     log.info('showLightboxForViewOnceMedia: attempting to display message');
 
@@ -200,9 +183,12 @@ function showLightboxForViewOnceMedia(
       );
     }
 
-    const absolutePath = getAbsoluteAttachmentPath(firstAttachment.path);
-    const { path: tempPath } =
-      await copyAttachmentIntoTempDirectory(absolutePath);
+    const tempPath = await window.IPC.copyAttachment({
+      path: firstAttachment.path,
+      from: 'attachment',
+      to: 'temporary',
+    });
+
     const hasMediaBackups = getHasMediaBackups(getState());
     const tempAttachment = {
       ...getPropsForAttachment(
@@ -257,7 +243,7 @@ function showLightboxForViewOnceMedia(
 function filterValidAttachments(
   attributes: ReadonlyMessageAttributesType
 ): Array<AttachmentType> {
-  return (attributes.attachments ?? []).filter(
+  return getValidMessageAttachments(attributes.attachments ?? []).filter(
     item => (!item.pending || isIncremental(item)) && !item.error
   );
 }
@@ -265,10 +251,7 @@ function filterValidAttachments(
 function showLightbox(opts: {
   attachment: AttachmentType;
   messageId: string;
-}): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
+}): AsyncStateThunk<
   | ShowLightboxActionType
   | ShowStickerPackPreviewActionType
   | ShowToastActionType
@@ -291,13 +274,9 @@ function showLightbox(opts: {
 
     if (
       !isImageTypeSupported(contentType) &&
-      !isVideoTypeSupported(contentType)
+      !isVideoTypePlayable(contentType)
     ) {
-      saveAttachmentFromMessage(messageId, attachment)(
-        dispatch,
-        getState,
-        null
-      );
+      void dispatch(saveAttachmentFromMessage(messageId, attachment));
       return;
     }
 
@@ -425,12 +404,7 @@ enum AdjacentMessageDirection {
 
 function showLightboxForAdjacentMessage(
   direction: AdjacentMessageDirection
-): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  ShowLightboxActionType | ShowToastActionType
-> {
+): AsyncStateThunk<ShowLightboxActionType | ShowToastActionType> {
   return async (dispatch, getState) => {
     const { lightbox } = getState();
 
@@ -503,7 +477,7 @@ function showLightboxForAdjacentMessage(
       return;
     }
 
-    dispatch(
+    void dispatch(
       showLightbox({
         attachment:
           direction === AdjacentMessageDirection.Previous
@@ -517,21 +491,11 @@ function showLightboxForAdjacentMessage(
   };
 }
 
-function showLightboxForNextMessage(): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  ShowLightboxActionType
-> {
+function showLightboxForNextMessage(): AsyncStateThunk<ShowLightboxActionType> {
   return showLightboxForAdjacentMessage(AdjacentMessageDirection.Next);
 }
 
-function showLightboxForPrevMessage(): ThunkAction<
-  void,
-  RootStateType,
-  unknown,
-  ShowLightboxActionType
-> {
+function showLightboxForPrevMessage(): AsyncStateThunk<ShowLightboxActionType> {
   return showLightboxForAdjacentMessage(AdjacentMessageDirection.Previous);
 }
 

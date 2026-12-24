@@ -5,8 +5,8 @@ import { v4 as uuid } from 'uuid';
 import { assert } from 'chai';
 
 import type { AciString } from '../types/ServiceId.std.ts';
-import type { MessageAttributesType } from '../model-types.d.ts';
-import { DataReader, DataWriter } from '../sql/Client.preload.ts';
+import type { MessageAttributesType } from '../model-types.std.ts';
+import { DataReader, DataWriter } from '../sql/Client.dom.ts';
 import { SendStatus } from '../messages/MessageSendState.std.ts';
 import type {
   MessageReceiptAttributesType,
@@ -17,7 +17,7 @@ import {
   messageReceiptTypeSchema,
 } from '../messageModifiers/MessageReceipts.preload.ts';
 import { ReadStatus } from '../messages/MessageReadStatus.std.ts';
-import { itemStorage } from '../textsecure/Storage.preload.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { generateAci } from '../test-helpers/serviceIdUtils.std.ts';
 
 describe('MessageReceipts', () => {
@@ -32,7 +32,7 @@ describe('MessageReceipts', () => {
 
   afterEach(async () => {
     await DataWriter.removeAll();
-    await itemStorage.fetch();
+    await itemStorage.fetch({ DataReader, DataWriter });
   });
 
   function generateReceipt(

@@ -1,11 +1,16 @@
 // Copyright 2020 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import lodash, { omit, partition, without } from 'lodash';
+import lodash, { isNumber, omit, partition, without } from 'lodash';
 
 import { ServiceId } from '@signalapp/libsignal-client';
+import { MuteExpiration } from '@signalapp/types';
+
 import { uuidToBytes, bytesToUuid } from '../util/uuidToBytes.std.ts';
-import { deriveMasterKeyFromGroupV1 } from '../Crypto.node.ts';
+import {
+  constantTimeEqual,
+  deriveMasterKeyFromGroupV1,
+} from '../Crypto.node.ts';
 import * as Bytes from '../Bytes.std.ts';
 import {
   deriveGroupFields,
@@ -16,11 +21,14 @@ import { assertDev, strictAssert } from '../util/assert.std.ts';
 import { dropNull } from '../util/dropNull.std.ts';
 import { normalizeProfileName } from '../util/normalizeProfileName.std.ts';
 import { missingCaseError } from '../util/missingCaseError.std.ts';
+import { resolveLegacyNotifyForMentionsIfMuted } from '../util/notifyWhileMuted.std.ts';
 import { isNotNil } from '../util/isNotNil.std.ts';
 import {
   PhoneNumberSharingMode,
   parsePhoneNumberSharingMode,
 } from '../types/PhoneNumberSharingMode.std.ts';
+import type { UnreadCountBadgeType } from '../types/StorageKeys.std.ts';
+import { STORAGE_KEY_DEFAULTS } from '../types/StorageKeys.std.ts';
 import {
   PhoneNumberDiscoverability,
   parsePhoneNumberDiscoverability,
@@ -31,12 +39,11 @@ import {
   getSafeLongFromTimestamp,
   getTimestampFromLong,
 } from '../util/timestampLongUtils.std.ts';
-import { canHaveUsername } from '../util/getTitle.preload.ts';
+import { canHaveUsername } from '../util/getTitle.dom.ts';
 import {
   get as getUniversalExpireTimer,
   set as setUniversalExpireTimer,
-} from '../util/universalExpireTimer.preload.ts';
-import { ourProfileKeyService } from './ourProfileKey.std.ts';
+} from '../util/universalExpireTimer.dom.ts';
 import {
   isDirectConversation,
   isGroupV1,
@@ -49,18 +56,15 @@ import { createLogger } from '../logging/log.std.ts';
 import { normalizeStoryDistributionId } from '../types/StoryDistributionId.std.ts';
 import type { StoryDistributionIdString } from '../types/StoryDistributionId.std.ts';
 import type { ServiceIdString } from '../types/ServiceId.std.ts';
-import {
-  ServiceIdKind,
-  normalizeServiceId,
-  toUntaggedPni,
-} from '../types/ServiceId.std.ts';
+import { ServiceIdKind, normalizeServiceId } from '../types/ServiceId.std.ts';
 import { isAciString } from '../util/isAciString.std.ts';
+import { isReservedServiceId } from '../types/ReservedConversations.std.ts';
 import * as Stickers from '../types/Stickers.preload.ts';
 import type {
   StoryDistributionWithMembersType,
   StickerPackInfoType,
 } from '../sql/Interface.std.ts';
-import { DataReader, DataWriter } from '../sql/Client.preload.ts';
+import { DataReader, DataWriter } from '../sql/Client.dom.ts';
 import { MY_STORY_ID, StorySendMode } from '../types/Stories.std.ts';
 import { findAndDeleteOnboardingStoryIfExists } from '../util/findAndDeleteOnboardingStoryIfExists.preload.ts';
 import { downloadOnboardingStory } from '../util/downloadOnboardingStory.preload.ts';
@@ -79,7 +83,7 @@ import {
 } from '../util/callLinksRingrtc.node.ts';
 import { fromAdminKeyBytes, toAdminKeyBytes } from '../util/callLinks.std.ts';
 import { isOlderThan } from '../util/timestamp.std.ts';
-import { getMessageQueueTime } from '../util/getMessageQueueTime.dom.ts';
+import { getMessageQueueTime } from '../util/getMessageQueueTime.std.ts';
 import { callLinkRefreshJobQueue } from '../jobs/callLinkRefreshJobQueue.preload.ts';
 import {
   generateBackupsSubscriberData,
@@ -94,13 +98,12 @@ import {
   fromAciUuidBytesOrString,
   fromPniUuidBytesOrUntaggedString,
 } from '../util/ServiceId.node.ts';
-import { isProtoBinaryEncodingEnabled } from '../util/isProtoBinaryEncodingEnabled.dom.ts';
 import {
   getLinkPreviewSetting,
   getReadReceiptSetting,
   getSealedSenderIndicatorSetting,
   getTypingIndicatorSetting,
-} from '../util/Settings.preload.ts';
+} from '../util/Settings.dom.ts';
 import { MessageRequestResponseSource } from '../types/MessageRequestResponseEvent.std.ts';
 import type { ChatFolder, ChatFolderId } from '../types/ChatFolder.std.ts';
 import {
@@ -111,7 +114,7 @@ import {
   deriveGroupID,
   deriveGroupSecretParams,
 } from '../util/zkgroup.node.ts';
-import { chatFolderCleanupService } from './expiring/chatFolderCleanupService.preload.ts';
+import { chatFolderCleanupService } from './expiring/chatFolderCleanupService.dom.ts';
 import { signalProtocolStore } from '../SignalProtocolStore.preload.ts';
 import type {
   NotificationProfileOverride,
@@ -127,13 +130,26 @@ import {
   generateNotificationProfileId,
   normalizeNotificationProfileId,
 } from '../types/NotificationProfile-node.node.ts';
-import { itemStorage } from '../textsecure/Storage.preload.ts';
+import * as Errors from '../types/errors.std.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { onHasStoriesDisabledChange } from '../textsecure/WebAPI.preload.ts';
+import {
+  getProfileAvatarPath,
+  getProfileAvatarUrl,
+  getProfileAvatarUrlFromRecord,
+} from '../util/profileAvatarUrl.preload.ts';
 import { keyTransparency } from './keyTransparency.preload.ts';
 import { toNumber } from '../util/toNumber.std.ts';
-import { MAX_VALUE } from '../util/long.std.ts';
 import { isKnownProtoEnumMember } from '../util/isKnownProtoEnumMember.std.ts';
-import { Emoji } from '../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
+import { getOurAddress } from '../util/sendToGroup.preload.ts';
+import { QualifiedAddress } from '../types/QualifiedAddress.std.ts';
+import { callLinkCleanupService } from './expiring/callLinkCleanupService.dom.ts';
+import { defunctCallLinkCleanupService } from './expiring/defunctCallLinkCleanupService.dom.ts';
+import {
+  installFavoriteSticker,
+  uninstallFavoriteSticker,
+} from '../util/stickers.preload.ts';
 
 const { isEqual } = lodash;
 
@@ -157,6 +173,13 @@ export type MergeResultType = Readonly<{
   details: ReadonlyArray<string>;
 }>;
 
+function makeBigInt(value: number | undefined): bigint | undefined {
+  if (!isNumber(value)) {
+    return undefined;
+  }
+
+  return BigInt(value);
+}
 function toRecordVerified(verified: number): Proto.ContactRecord.IdentityState {
   const VERIFIED_ENUM = signalProtocolStore.VerifiedStatus;
   const STATE_ENUM = Proto.ContactRecord.IdentityState;
@@ -184,6 +207,29 @@ function fromRecordVerified(
       return VERIFIED_ENUM.UNVERIFIED;
     default:
       return VERIFIED_ENUM.DEFAULT;
+  }
+}
+
+function toOptionalBool(value: boolean | undefined): Proto.OptionalBool {
+  if (value === true) {
+    return Proto.OptionalBool.ENABLED;
+  }
+  if (value === false) {
+    return Proto.OptionalBool.DISABLED;
+  }
+  return Proto.OptionalBool.UNSET;
+}
+
+function fromOptionalBool(
+  value: Proto.$NullableOptionalBool | null | undefined
+): boolean | undefined {
+  switch (value) {
+    case Proto.OptionalBool.ENABLED:
+      return true;
+    case Proto.OptionalBool.DISABLED:
+      return false;
+    default:
+      return undefined;
   }
 }
 
@@ -301,39 +347,58 @@ export async function toContactRecord(
   const aci = conversation.getAci();
   const username = conversation.get('username');
   const ourID = window.ConversationController.getOurConversationId();
-  const pni = conversation.getPni();
+  // If we don't have an ACI, then serviceId might be a PNI.
+  const pni = conversation.getPni() ?? conversation.getServiceIdAsPni();
+  const e164 = conversation.get('e164');
 
   const profileKey = conversation.get('profileKey');
   const serviceId = aci ?? pni;
-  const verified = conversation.get('verified');
   const nicknameGivenName = conversation.get('nicknameGivenName');
   const nicknameFamilyName = conversation.get('nicknameFamilyName');
+  const sharedGivenName = conversation.get('sharedGivenName');
+  const sharedFamilyName = conversation.get('sharedFamilyName');
   const hideStory = conversation.get('hideStory');
 
+  let identityKey: Uint8Array<ArrayBuffer> | null = null;
+  let identityState: Proto.ContactRecord.IdentityState | null = null;
+  if (serviceId != null) {
+    const identityRecord =
+      await signalProtocolStore.getOrMigrateIdentityRecord(serviceId);
+    if (identityRecord != null) {
+      identityKey = identityRecord.publicKey;
+      if (identityRecord.verified) {
+        identityState = toRecordVerified(identityRecord.verified);
+      }
+    }
+  }
+
+  const blockedServiceId = serviceId
+    ? itemStorage.blocked.getBlockedServiceIds().get(serviceId)
+    : undefined;
+  const blockedE164 = e164
+    ? itemStorage.blocked.getBlockedNumbers().get(e164)
+    : undefined;
+
   return {
-    e164: conversation.get('e164') ?? null,
-    aciBinary:
-      isProtoBinaryEncodingEnabled() && aci
-        ? toAciObject(aci).getRawUuidBytes()
-        : null,
-    aci: !isProtoBinaryEncodingEnabled() && aci ? aci : null,
-    pniBinary:
-      isProtoBinaryEncodingEnabled() && pni
-        ? toPniObject(pni).getRawUuidBytes()
-        : null,
-    pni: !isProtoBinaryEncodingEnabled() && pni ? toUntaggedPni(pni) : null,
+    e164: e164 ?? null,
+    aciBinary: aci ? toAciObject(aci).getRawUuidBytes() : null,
+    aci: null,
+    pniBinary: pni ? toPniObject(pni).getRawUuidBytes() : null,
+    pni: null,
     username:
       username && canHaveUsername(conversation.attributes, ourID)
         ? username
         : null,
-    identityKey: serviceId
-      ? ((await signalProtocolStore.loadIdentityKey(serviceId)) ?? null)
-      : null,
-    identityState: verified ? toRecordVerified(verified) : null,
+    identityKey,
+    identityState,
     pniSignatureVerified: conversation.get('pniSignatureVerified') ?? false,
     profileKey: profileKey ? Bytes.fromBase64(profileKey) : null,
     givenName: conversation.get('profileName') || null,
     familyName: conversation.get('profileFamilyName') || null,
+    sharedName:
+      sharedGivenName || sharedFamilyName
+        ? { given: sharedGivenName || null, family: sharedFamilyName || null }
+        : null,
     nickname:
       nicknameGivenName || nicknameFamilyName
         ? {
@@ -345,14 +410,23 @@ export async function toContactRecord(
     systemGivenName: conversation.get('systemGivenName') || null,
     systemFamilyName: conversation.get('systemFamilyName') || null,
     systemNickname: conversation.get('systemNickname') || null,
-    blocked: conversation.isBlocked(),
+    blocked: Boolean(blockedServiceId || blockedE164),
+    blockedAtTimestamp:
+      makeBigInt(blockedServiceId?.blockedAt) ??
+      makeBigInt(blockedE164?.blockedAt) ??
+      null,
     hidden: conversation.get('removalStage') !== undefined,
     whitelisted: Boolean(conversation.get('profileSharing')),
     archived: Boolean(conversation.get('isArchived')),
     markedUnread: Boolean(conversation.get('markedUnread')),
-    mutedUntilTimestamp: getSafeLongFromTimestamp(
-      conversation.get('muteExpiresAt'),
-      MAX_VALUE
+    mutedUntilTimestamp: MuteExpiration.toProto(
+      conversation.get('muteExpiresAt')
+    ),
+    notifyForCallsIfMuted: toOptionalBool(
+      conversation.get('notifyForCallsIfMuted')
+    ),
+    showUnreadReminders: toOptionalBool(
+      conversation.get('showUnreadReminders')
     ),
     avatarColor: conversation.get('colorFromPrimary') ?? null,
     hideStory: hideStory ?? null,
@@ -388,6 +462,22 @@ export function toAccountRecord({
       break;
     default:
       throw missingCaseError(localPhoneNumberSharingMode);
+  }
+
+  const localUnreadCountBadgeType = itemStorage.get(
+    'unreadCountBadgeType',
+    STORAGE_KEY_DEFAULTS.unreadCountBadgeType
+  );
+  let unreadBadgeType: Proto.AccountRecord.UnreadBadgeType;
+  switch (localUnreadCountBadgeType) {
+    case 'unread-messages':
+      unreadBadgeType = Proto.AccountRecord.UnreadBadgeType.UNREAD_MESSAGES;
+      break;
+    case 'unread-chats':
+      unreadBadgeType = Proto.AccountRecord.UnreadBadgeType.UNREAD_CHATS;
+      break;
+    default:
+      throw missingCaseError(localUnreadCountBadgeType);
   }
 
   const phoneNumberDiscoverability = parsePhoneNumberDiscoverability(
@@ -427,18 +517,11 @@ export function toAccountRecord({
         return {
           identifier: {
             contact: {
-              ...(isProtoBinaryEncodingEnabled()
-                ? {
-                    serviceIdBinary:
-                      serviceId == null
-                        ? null
-                        : toServiceIdObject(serviceId).getServiceIdBinary(),
-                    serviceId: null,
-                  }
-                : {
-                    serviceId: serviceId ?? null,
-                    serviceIdBinary: null,
-                  }),
+              serviceIdBinary:
+                serviceId == null
+                  ? null
+                  : toServiceIdObject(serviceId).getServiceIdBinary(),
+              serviceId: null,
               e164: pinnedConversation.get('e164') ?? null,
             },
           },
@@ -489,9 +572,11 @@ export function toAccountRecord({
     }
   }
 
-  const override = notificationProfileSyncDisabled
-    ? itemStorage.get('notificationProfileOverrideFromPrimary')
-    : itemStorage.get('notificationProfileOverride');
+  const areWePrimaryDevice = window.ConversationController.areWePrimaryDevice();
+  const override =
+    notificationProfileSyncDisabled && !areWePrimaryDevice
+      ? itemStorage.get('notificationProfileOverrideFromPrimary')
+      : itemStorage.get('notificationProfileOverride');
 
   let notificationProfileManualOverride: Proto.AccountRecord.NotificationProfileManualOverride.Params | null =
     null;
@@ -540,11 +625,21 @@ export function toAccountRecord({
     storyViewReceiptsEnabledValue = Proto.OptionalBool.UNSET;
   }
 
+  const releaseNotesChatBlocked = signalConversation?.isBlocked() ?? null;
+  const releaseNotesChatBlockedAt = releaseNotesChatBlocked
+    ? itemStorage.blocked.whenWasReleaseNotesChatBlocked()
+    : undefined;
+
+  const avatar = itemStorage.get('avatarUrl') || null;
+  const avatarUrl = avatar != null ? getProfileAvatarUrl(avatar) : null;
+  const avatarUrlPath = avatar != null ? getProfileAvatarPath(avatar) : null;
+
   return {
     profileKey: profileKey ? Bytes.fromBase64(profileKey) : null,
     givenName: ourConversation.get('profileName') || null,
     familyName: ourConversation.get('profileFamilyName') || null,
-    avatarUrlPath: itemStorage.get('avatarUrl') || null,
+    avatarUrlPath,
+    avatarUrl,
     username: ourConversation.get('username') || null,
     noteToSelfArchived: Boolean(ourConversation.get('isArchived')),
     noteToSelfMarkedUnread: Boolean(ourConversation.get('markedUnread')),
@@ -584,6 +679,21 @@ export function toAccountRecord({
 
     displayBadgesOnProfile: itemStorage.get('displayBadgesOnProfile') ?? null,
     keepMutedChatsArchived: itemStorage.get('keepMutedChatsArchived') ?? null,
+    unreadBadgeType,
+
+    notifyForCallsIfMuted: toOptionalBool(
+      itemStorage.get('notifyForCallsIfMuted')
+    ),
+    notifyForMentionsIfMuted: toOptionalBool(
+      itemStorage.get('notifyForMentionsIfMuted')
+    ),
+    notifyForRepliesIfMuted: toOptionalBool(
+      itemStorage.get('notifyForRepliesIfMuted')
+    ),
+    notifyWhenContactJoins: toOptionalBool(
+      itemStorage.get('notifyWhenContactJoins')
+    ),
+    showUnreadReminders: toOptionalBool(itemStorage.get('showUnreadReminders')),
 
     hasSetMyStoriesPrivacy: itemStorage.get('hasSetMyStoriesPrivacy') ?? null,
     hasViewedOnboardingStory:
@@ -598,6 +708,13 @@ export function toAccountRecord({
     hasSeenAdminDeleteEducationDialog:
       itemStorage.get('hasSeenAdminDeleteEducationDialog') ?? null,
 
+    includeMutedChatsInBadge: toOptionalBool(
+      itemStorage.get('badge-count-muted-conversations')
+    ),
+    reactionNotifications: toOptionalBool(
+      itemStorage.get('reaction-notification')
+    ),
+
     avatarColor: ourConversation.get('colorFromPrimary') ?? null,
     automaticKeyVerificationDisabled:
       itemStorage.get('hasKeyTransparencyDisabled') === true,
@@ -611,11 +728,13 @@ export function toAccountRecord({
     releaseNotesChatMarkedUnread: Boolean(
       signalConversation?.get('markedUnread')
     ),
-    releaseNotesChatMutedUntilTimestamp: getSafeLongFromTimestamp(
-      signalConversation?.get('muteExpiresAt'),
-      MAX_VALUE
+    releaseNotesChatMutedUntilTimestamp: MuteExpiration.toProto(
+      signalConversation?.get('muteExpiresAt')
     ),
-    releaseNotesChatBlocked: signalConversation?.isBlocked() ?? null,
+    releaseNotesChatBlocked,
+    releaseNotesChatBlockedAt: releaseNotesChatBlockedAt
+      ? BigInt(releaseNotesChatBlockedAt)
+      : null,
 
     $unknown: conversationUnknownFieldsToRecord(ourConversation),
   };
@@ -648,22 +767,40 @@ export function toGroupV2Record(
     throw missingCaseError(localStorySendMode);
   }
 
+  const groupId = conversation.get('groupId');
   const avatarColor = conversation.get('colorFromPrimary');
   const masterKey = conversation.get('masterKey');
   const verifiedNameHash = conversation.get('groupVerifiedNameHash');
 
+  const blockedItem = groupId
+    ? itemStorage.blocked.getBlockedGroups().get(groupId)
+    : undefined;
+
   return {
     masterKey: masterKey != null ? Bytes.fromBase64(masterKey) : null,
-    blocked: conversation.isBlocked(),
+    blocked: Boolean(blockedItem),
+    blockedAtTimestamp: makeBigInt(blockedItem?.blockedAt) ?? null,
     whitelisted: Boolean(conversation.get('profileSharing')),
     archived: Boolean(conversation.get('isArchived')),
     markedUnread: Boolean(conversation.get('markedUnread')),
-    mutedUntilTimestamp: getSafeLongFromTimestamp(
-      conversation.get('muteExpiresAt'),
-      MAX_VALUE
+    mutedUntilTimestamp: MuteExpiration.toProto(
+      conversation.get('muteExpiresAt')
     ),
-    dontNotifyForMentionsIfMuted: Boolean(
-      conversation.get('dontNotifyForMentionsIfMuted')
+    // Deprecated, but still derived from its replacement so that older clients keep
+    // honoring the setting.
+    dontNotifyForMentionsIfMuted:
+      conversation.get('notifyForMentionsIfMuted') === false,
+    notifyForCallsIfMuted: toOptionalBool(
+      conversation.get('notifyForCallsIfMuted')
+    ),
+    notifyForMentionsIfMuted: toOptionalBool(
+      conversation.get('notifyForMentionsIfMuted')
+    ),
+    notifyForRepliesIfMuted: toOptionalBool(
+      conversation.get('notifyForRepliesIfMuted')
+    ),
+    showUnreadReminders: toOptionalBool(
+      conversation.get('showUnreadReminders')
     ),
     hideStory: Boolean(conversation.get('hideStory')),
     avatarColor: avatarColor ?? null,
@@ -686,14 +823,10 @@ export function toStoryDistributionListRecord(
     ),
     allowsReplies: storyDistributionList.allowsReplies,
     isBlockList: storyDistributionList.isBlockList,
-    recipientServiceIdsBinary: isProtoBinaryEncodingEnabled()
-      ? storyDistributionList.members.map(serviceId => {
-          return toServiceIdObject(serviceId).getServiceIdBinary();
-        })
-      : null,
-    recipientServiceIds: isProtoBinaryEncodingEnabled()
-      ? null
-      : storyDistributionList.members,
+    recipientServiceIdsBinary: storyDistributionList.members.map(serviceId => {
+      return toServiceIdObject(serviceId).getServiceIdBinary();
+    }),
+    recipientServiceIds: null,
 
     $unknown: fromStorageUnknownFields(
       storyDistributionList.storageUnknownFields
@@ -701,9 +834,9 @@ export function toStoryDistributionListRecord(
   };
 }
 
-export function toStickerPackRecord(
+export function toInstalledStickerPackRecord(
   stickerPack: StickerPackInfoType
-): Proto.StickerPackRecord.Params {
+): Proto.InstalledStickerPackRecord.Params {
   const $unknown = fromStorageUnknownFields(stickerPack.storageUnknownFields);
 
   if (stickerPack.uninstalledAt !== undefined) {
@@ -721,6 +854,70 @@ export function toStickerPackRecord(
     packKey: Bytes.fromBase64(stickerPack.key),
     position: stickerPack.position ?? null,
     deletedAtTimestamp: null,
+    $unknown,
+  };
+}
+
+export function toFavoriteStickerPackRecord(
+  favoriteSticker: Stickers.FavoriteStickerType
+): Proto.FavoriteStickerRecord.Params {
+  const {
+    packId: packIdString,
+    packKey: packKeyString,
+    stickerId,
+    deletedAtTimestampMs,
+    favoritedAtTimestampMs,
+    storageUnknownFields,
+  } = favoriteSticker;
+  const packId = Bytes.fromHex(packIdString);
+  const $unknown = fromStorageUnknownFields(storageUnknownFields);
+
+  if (deletedAtTimestampMs !== undefined) {
+    return {
+      packId,
+      packKey: null,
+      stickerId,
+      favoritedAtTimestamp: null,
+      deletedAtTimestamp: BigInt(deletedAtTimestampMs),
+      $unknown,
+    };
+  }
+
+  return {
+    packId,
+    packKey: packKeyString ? Bytes.fromBase64(packKeyString) : null,
+    stickerId,
+    favoritedAtTimestamp: BigInt(favoritedAtTimestampMs ?? 0),
+    deletedAtTimestamp: null,
+    $unknown,
+  };
+}
+
+export function toHiddenStickerPackRecord(
+  hiddenPack: Stickers.HiddenStickerPackType
+): Proto.HiddenStickerPackRecord.Params {
+  const {
+    packId: packIdString,
+    packKey: packKeyString,
+    unhiddenAtTimestampMs,
+    storageUnknownFields,
+  } = hiddenPack;
+  const packId = Bytes.fromHex(packIdString);
+  const $unknown = fromStorageUnknownFields(storageUnknownFields);
+
+  if (unhiddenAtTimestampMs !== undefined) {
+    return {
+      packId,
+      packKey: null,
+      unhiddenAtTimestamp: BigInt(unhiddenAtTimestampMs),
+      $unknown,
+    };
+  }
+
+  return {
+    packId,
+    packKey: packKeyString ? Bytes.fromBase64(packKeyString) : null,
+    unhiddenAtTimestamp: BigInt(unhiddenAtTimestampMs ?? 0),
     $unknown,
   };
 }
@@ -755,24 +952,37 @@ export function toCallLinkRecord(
   };
 }
 
-export function toDefunctOrPendingCallLinkRecord(
-  callLink: DefunctCallLinkType | PendingCallLinkType
+export function toPendingCallLinkRecord(
+  callLink: PendingCallLinkType
 ): Proto.CallLinkRecord.Params {
   const rootKey = toRootKeyBytes(callLink.rootKey);
   const adminPasskey = callLink.adminKey
     ? toAdminKeyBytes(callLink.adminKey)
     : null;
 
-  strictAssert(rootKey, 'toDefunctOrPendingCallLinkRecord: no rootKey');
-  strictAssert(
-    adminPasskey,
-    'toDefunctOrPendingCallLinkRecord: no adminPasskey'
-  );
+  strictAssert(rootKey, 'toPendingCallLinkRecord: no rootKey');
+  strictAssert(adminPasskey, 'toPendingCallLinkRecord: no adminPasskey');
 
   return {
     rootKey,
     adminPasskey,
     deletedAtTimestampMs: null,
+    $unknown: fromStorageUnknownFields(callLink.storageUnknownFields),
+  };
+}
+
+export function toDefunctCallLinkRecord(
+  callLink: DefunctCallLinkType
+): Proto.CallLinkRecord.Params {
+  const rootKey = toRootKeyBytes(callLink.rootKey);
+  const deletedAtTimestampMs = BigInt(callLink.addedAt);
+
+  strictAssert(rootKey, 'toDefunctCallLinkRecord: no rootKey');
+
+  return {
+    rootKey,
+    adminPasskey: null,
+    deletedAtTimestampMs,
     $unknown: fromStorageUnknownFields(callLink.storageUnknownFields),
   };
 }
@@ -922,7 +1132,11 @@ export function toNotificationProfileRecord(
 }
 
 async function applyMessageRequestState(
-  record: { blocked: boolean; whitelisted: boolean },
+  record: {
+    blocked: boolean;
+    blockedAtTimestamp: bigint | undefined;
+    whitelisted: boolean;
+  },
   conversation: ConversationModel
 ): Promise<void> {
   const messageRequestEnum = Proto.SyncMessage.MessageRequestResponse.Type;
@@ -933,6 +1147,7 @@ async function applyMessageRequestState(
       {
         source: MessageRequestResponseSource.STORAGE_SERVICE,
         learnedAtMs: Date.now(),
+        blockedAt: dropNull(toNumber(record.blockedAtTimestamp)),
       },
       { shouldSave: false }
     );
@@ -944,6 +1159,7 @@ async function applyMessageRequestState(
       {
         source: MessageRequestResponseSource.STORAGE_SERVICE,
         learnedAtMs: Date.now(),
+        blockedAt: undefined,
       },
       { shouldSave: false }
     );
@@ -966,7 +1182,7 @@ type RecordClassObject = {
   [key: string]: any;
 };
 
-function areNicknamesEqual(
+function areNamesEqual(
   local: Proto.ContactRecord.Name.Params | undefined | null,
   remote: Proto.ContactRecord.Name.Params | undefined | null
 ): boolean {
@@ -1027,10 +1243,10 @@ function logRecordChanges(
       continue;
     }
 
-    if (key === 'nickname') {
-      const areEqual = areNicknamesEqual(localValue, remoteValue);
+    if (key === 'nickname' || key === 'sharedName') {
+      const areEqual = areNamesEqual(localValue, remoteValue);
       if (!areEqual) {
-        details.push('nickname');
+        details.push(key);
       }
       continue;
     }
@@ -1259,7 +1475,17 @@ export async function mergeGroupV2Record(
     hideStory: groupV2Record.hideStory,
     isArchived: groupV2Record.archived,
     markedUnread: groupV2Record.markedUnread,
-    dontNotifyForMentionsIfMuted: groupV2Record.dontNotifyForMentionsIfMuted,
+    notifyForCallsIfMuted: fromOptionalBool(
+      groupV2Record.notifyForCallsIfMuted
+    ),
+    notifyForMentionsIfMuted: resolveLegacyNotifyForMentionsIfMuted(
+      groupV2Record.dontNotifyForMentionsIfMuted,
+      fromOptionalBool(groupV2Record.notifyForMentionsIfMuted)
+    ).notifyForMentionsIfMuted,
+    notifyForRepliesIfMuted: fromOptionalBool(
+      groupV2Record.notifyForRepliesIfMuted
+    ),
+    showUnreadReminders: fromOptionalBool(groupV2Record.showUnreadReminders),
     storageID,
     storageVersion,
     storySendMode,
@@ -1278,10 +1504,7 @@ export async function mergeGroupV2Record(
   }
 
   conversation.setMuteExpiration(
-    getTimestampFromLong(
-      groupV2Record.mutedUntilTimestamp,
-      Number.MAX_SAFE_INTEGER
-    ),
+    MuteExpiration.fromProto(groupV2Record.mutedUntilTimestamp),
     {
       viaStorageServiceSync: true,
     }
@@ -1360,6 +1583,7 @@ export async function mergeContactRecord(
   const pni = dropNull(contactRecord.pni);
   const pniSignatureVerified = contactRecord.pniSignatureVerified || false;
   const serviceId = aci || pni;
+  const details: Array<string> = [];
 
   // All contacts must have UUID
   if (!serviceId) {
@@ -1377,18 +1601,23 @@ export async function mergeContactRecord(
     return { shouldDrop: true, details: ['our own uuid'] };
   }
 
+  // Release notes chat state is synced via AccountRecord, not ContactRecord
+  if (isReservedServiceId(serviceId)) {
+    return { shouldDrop: true, details: ['reserved aci'] };
+  }
+
   const { conversation } = window.ConversationController.maybeMergeContacts({
     aci,
     e164,
     pni,
     fromPniSignature: pniSignatureVerified,
     reason: 'mergeContactRecord',
+    // If we create a contact from scratch, ensure we know it came from storage service
+    additionalInitialProps: {
+      storageID,
+      storageVersion,
+    },
   });
-
-  const details = logRecordChanges(
-    await toContactRecord(conversation),
-    originalContactRecord
-  );
 
   // We're going to ignore this; it's likely a PNI-only contact we've already merged
   if (conversation.getServiceId() !== serviceId) {
@@ -1410,27 +1639,34 @@ export async function mergeContactRecord(
     };
   }
 
-  await conversation.updateUsername(dropNull(contactRecord.username || null), {
+  const remoteUsername = dropNull(contactRecord.username || null);
+  await conversation.updateUsername(remoteUsername, {
     shouldSave: false,
     fromStorageService: true,
   });
 
   let needsProfileFetch = false;
+  let needsStorageServiceSync = false;
   const isFirstSync = !itemStorage.get('storageFetchComplete');
 
   const localProfileKey = conversation.get('profileKey');
-  if (
-    (isFirstSync || !localProfileKey) &&
-    contactRecord.profileKey &&
-    contactRecord.profileKey.length > 0
-  ) {
-    log.info(
-      `mergeContactRecord: ${conversation.idForLogging()} had no profileKey; using remote`
-    );
+  const haveRemoteProfileKey = contactRecord.profileKey.length > 0;
+  if ((isFirstSync || !localProfileKey) && haveRemoteProfileKey) {
+    if (!localProfileKey) {
+      details.push('updated profile key, had nothing local');
+    } else {
+      details.push(`updated profile key, isFirstSync=${isFirstSync}`);
+    }
     needsProfileFetch = await conversation.setProfileKey(
       Bytes.toBase64(contactRecord.profileKey),
       { viaStorageServiceSync: true, reason: 'mergeContactRecord' }
     );
+  } else if (
+    localProfileKey &&
+    haveRemoteProfileKey &&
+    localProfileKey !== Bytes.toBase64(contactRecord.profileKey)
+  ) {
+    needsStorageServiceSync = true;
   }
 
   const remoteName = normalizeProfileName(contactRecord.givenName);
@@ -1439,28 +1675,81 @@ export async function mergeContactRecord(
   const localFamilyName = conversation.get('profileFamilyName');
   const noLocalProfileName = !localName && !localFamilyName;
   if (remoteName && (isFirstSync || noLocalProfileName)) {
-    log.info(
-      `mergeContactRecord: ${conversation.idForLogging()} had no profileName; using remote`
-    );
-    details.push('updated profile name');
+    if (noLocalProfileName) {
+      details.push('updated profile name, had nothing local');
+    } else {
+      details.push(`updated profile name, isFirstSync=${isFirstSync}`);
+    }
+
     conversation.set({
       profileName: remoteName,
       profileFamilyName: remoteFamilyName,
     });
 
     needsProfileFetch = true;
+  } else if (
+    (remoteName && localName && remoteName !== localName) ||
+    (remoteFamilyName &&
+      localFamilyName &&
+      remoteFamilyName !== localFamilyName)
+  ) {
+    needsProfileFetch = true;
+    needsStorageServiceSync = true;
+  }
+
+  const weArePrimary = window.ConversationController.areWePrimaryDevice();
+  const existingSystemGivenName = conversation.get('systemGivenName');
+  const existingSystemFamilyName = conversation.get('systemFamilyName');
+  const existingSystemNickname = conversation.get('systemNickname');
+  const remoteSystemGivenName = contactRecord.systemGivenName || undefined;
+  const remoteSystemFamilyName = contactRecord.systemFamilyName || undefined;
+  const remoteSystemNickname = contactRecord.systemNickname || undefined;
+  const haveAnySystemData = Boolean(
+    existingSystemGivenName ||
+    existingSystemFamilyName ||
+    existingSystemNickname
+  );
+  const hasSystemNameChanged =
+    existingSystemGivenName !== remoteSystemGivenName ||
+    existingSystemFamilyName !== remoteSystemFamilyName ||
+    existingSystemNickname !== remoteSystemNickname;
+  if (
+    (!weArePrimary || isFirstSync || !haveAnySystemData) &&
+    hasSystemNameChanged
+  ) {
+    details.push(`system name changed, isFirstSync=${isFirstSync}`);
+    conversation.set({
+      systemGivenName: remoteSystemGivenName,
+      systemFamilyName: remoteSystemFamilyName,
+      systemNickname: remoteSystemNickname,
+    });
+  } else if (weArePrimary && haveAnySystemData && hasSystemNameChanged) {
+    needsStorageServiceSync = true;
   }
   conversation.set({
-    systemGivenName: dropNull(contactRecord.systemGivenName || null),
-    systemFamilyName: dropNull(contactRecord.systemFamilyName || null),
-    systemNickname: dropNull(contactRecord.systemNickname || null),
     nicknameGivenName: dropNull(contactRecord.nickname?.given || null),
     nicknameFamilyName: dropNull(contactRecord.nickname?.family || null),
+    sharedGivenName: dropNull(contactRecord.sharedName?.given || null),
+    sharedFamilyName: dropNull(contactRecord.sharedName?.family || null),
     note: dropNull(contactRecord.note),
   });
 
   // https://github.com/signalapp/Signal-Android/blob/fc3db538bcaa38dc149712a483d3032c9c1f3998/app/src/main/java/org/thoughtcrime/securesms/database/RecipientDatabase.kt#L921-L936
-  if (contactRecord.identityKey.length) {
+  const haveRemoteKey = Boolean(contactRecord.identityKey.length);
+  const identityRecord = signalProtocolStore.getIdentityRecord(serviceId);
+  const haveLocalKey = Boolean(identityRecord);
+  const keysMatch =
+    haveRemoteKey &&
+    identityRecord &&
+    contactRecord.identityKey.length === identityRecord.publicKey.length &&
+    constantTimeEqual(contactRecord.identityKey, identityRecord.publicKey);
+
+  if ((isFirstSync || !haveLocalKey || keysMatch) && haveRemoteKey) {
+    log.info(
+      `mergeContactRecord: Updating identity/verified for ${conversation.idForLogging()} ` +
+        `(isFirstSync=${isFirstSync}, haveLocalKey=${haveLocalKey}, keysMatch=${keysMatch})`
+    );
+
     const verified = await conversation.safeGetVerified();
     let { identityState } = contactRecord;
     if (identityState == null) {
@@ -1493,6 +1782,21 @@ export async function mergeContactRecord(
         { local: false }
       );
     }
+  } else if (haveRemoteKey && haveLocalKey && !keysMatch && aci) {
+    needsProfileFetch = true;
+    needsStorageServiceSync = true;
+  }
+
+  // A new name drops the username, which the remote record still has
+  if (
+    remoteUsername != null &&
+    !canHaveUsername(
+      conversation.attributes,
+      window.ConversationController.getOurConversationId()
+    )
+  ) {
+    details.push('dropping username');
+    needsStorageServiceSync = true;
   }
 
   await applyMessageRequestState(contactRecord, conversation);
@@ -1506,9 +1810,13 @@ export async function mergeContactRecord(
     hideStory: contactRecord.hideStory,
     isArchived: contactRecord.archived,
     markedUnread: contactRecord.markedUnread,
+    notifyForCallsIfMuted: fromOptionalBool(
+      contactRecord.notifyForCallsIfMuted
+    ),
+    showUnreadReminders: fromOptionalBool(contactRecord.showUnreadReminders),
     storageID,
     storageVersion,
-    needsStorageServiceSync: false,
+    needsStorageServiceSync,
   });
 
   if (contactRecord.hidden) {
@@ -1524,10 +1832,7 @@ export async function mergeContactRecord(
   }
 
   conversation.setMuteExpiration(
-    getTimestampFromLong(
-      contactRecord.mutedUntilTimestamp,
-      Number.MAX_SAFE_INTEGER
-    ),
+    MuteExpiration.fromProto(contactRecord.mutedUntilTimestamp),
     {
       viaStorageServiceSync: true,
     }
@@ -1548,13 +1853,17 @@ export async function mergeContactRecord(
 
   applyAvatarColor(conversation, contactRecord.avatarColor);
 
+  const fullDetails = details.concat(
+    logRecordChanges(await toContactRecord(conversation), originalContactRecord)
+  );
+
   return {
     conversation,
     updatedConversations: [conversation],
     needsProfileFetch,
     oldStorageID,
     oldStorageVersion,
-    details,
+    details: fullDetails,
   };
 }
 
@@ -1584,11 +1893,19 @@ export async function mergeAccountRecord(
     backupTier,
     displayBadgesOnProfile,
     keepMutedChatsArchived,
+    notifyForCallsIfMuted,
+    notifyForMentionsIfMuted,
+    notifyForRepliesIfMuted,
+    notifyWhenContactJoins,
+    showUnreadReminders,
+    unreadBadgeType,
     hasCompletedUsernameOnboarding,
     hasSeenGroupStoryEducationSheet,
     hasSeenAdminDeleteEducationDialog,
     hasSetMyStoriesPrivacy,
     hasViewedOnboardingStory,
+    includeMutedChatsInBadge,
+    reactionNotifications,
     storiesDisabled,
     storyViewReceiptsEnabled,
     username,
@@ -1599,6 +1916,7 @@ export async function mergeAccountRecord(
     automaticKeyVerificationDisabled,
     releaseNotesChatArchived,
     releaseNotesChatBlocked,
+    releaseNotesChatBlockedAt,
     releaseNotesChatMarkedUnread,
     releaseNotesChatMutedUntilTimestamp,
   } = accountRecord;
@@ -1650,7 +1968,7 @@ export async function mergeAccountRecord(
       itemStorage.get('preferredReactionEmoji') || [];
     if (!isEqual(localPreferredReactionEmoji, rawPreferredReactionEmoji)) {
       log.warn(
-        'storageService: remote and local preferredReactionEmoji do not match',
+        'mergeAccountRecord: remote and local preferredReactionEmoji do not match',
         localPreferredReactionEmoji.length,
         rawPreferredReactionEmoji.length
       );
@@ -1683,7 +2001,7 @@ export async function mergeAccountRecord(
     default:
       assertDev(
         false,
-        `storageService.mergeAccountRecord: Got an unexpected phone number sharing mode: ${phoneNumberSharingMode}. Falling back to default`
+        `mergeAccountRecord: Got an unexpected phone number sharing mode: ${phoneNumberSharingMode}. Falling back to default`
       );
       phoneNumberSharingModeToStore = PhoneNumberSharingMode.Everybody;
       break;
@@ -1703,13 +2021,6 @@ export async function mergeAccountRecord(
     drop(keyTransparency.onKnownIdentifierChange('phoneNumberDiscoverability'));
   }
   await itemStorage.put('phoneNumberDiscoverability', discoverability);
-
-  if (profileKey && profileKey.byteLength > 0) {
-    // Access key is part of Key Transparency request and changing it must
-    // delay self monitoring.
-    drop(keyTransparency.onKnownIdentifierChange('accessKey'));
-    drop(ourProfileKeyService.set(profileKey));
-  }
 
   if (pinnedConversations) {
     const modelPinnedConversations =
@@ -1760,9 +2071,7 @@ export async function mergeAccountRecord(
             !Bytes.isNotEmpty(contact.serviceIdBinary) &&
             !contact.e164
           ) {
-            log.error(
-              'storageService.mergeAccountRecord: No serviceId or e164 on contact'
-            );
+            log.error('mergeAccountRecord: No serviceId or e164 on contact');
             return undefined;
           }
           convo = window.ConversationController.lookupOrCreate({
@@ -1772,7 +2081,7 @@ export async function mergeAccountRecord(
               'AccountRecord.pin.serviceId'
             ),
             e164: contact.e164,
-            reason: 'storageService.mergeAccountRecord',
+            reason: 'mergeAccountRecord',
           });
         } else if (releaseNotes) {
           convo = signalConversation;
@@ -1785,15 +2094,11 @@ export async function mergeAccountRecord(
 
           convo = window.ConversationController.get(groupId);
         } else {
-          log.error(
-            'storageService.mergeAccountRecord: Invalid identifier received'
-          );
+          log.error('mergeAccountRecord: Invalid identifier received');
         }
 
         if (!convo) {
-          log.error(
-            'storageService.mergeAccountRecord: missing conversation id.'
-          );
+          log.error('mergeAccountRecord: missing conversation id.');
           return undefined;
         }
 
@@ -1861,6 +2166,48 @@ export async function mergeAccountRecord(
 
   await itemStorage.put('displayBadgesOnProfile', displayBadgesOnProfile);
   await itemStorage.put('keepMutedChatsArchived', keepMutedChatsArchived);
+  await itemStorage.put(
+    'notifyForCallsIfMuted',
+    fromOptionalBool(notifyForCallsIfMuted) ?? undefined
+  );
+  await itemStorage.put(
+    'notifyForMentionsIfMuted',
+    fromOptionalBool(notifyForMentionsIfMuted) ?? undefined
+  );
+  await itemStorage.put(
+    'notifyForRepliesIfMuted',
+    fromOptionalBool(notifyForRepliesIfMuted) ?? undefined
+  );
+  await itemStorage.put(
+    'notifyWhenContactJoins',
+    fromOptionalBool(notifyWhenContactJoins) ?? undefined
+  );
+  await itemStorage.put(
+    'showUnreadReminders',
+    fromOptionalBool(showUnreadReminders) ?? undefined
+  );
+  {
+    let unreadCountBadgeType: UnreadCountBadgeType;
+    switch (unreadBadgeType) {
+      case Proto.AccountRecord.UnreadBadgeType.UNREAD_CHATS:
+        unreadCountBadgeType = 'unread-chats';
+        break;
+      case Proto.AccountRecord.UnreadBadgeType.UNREAD_MESSAGES:
+        unreadCountBadgeType = 'unread-messages';
+        break;
+      case Proto.AccountRecord.UnreadBadgeType.UNKNOWN_BADGE_TYPE:
+      default:
+        unreadCountBadgeType = STORAGE_KEY_DEFAULTS.unreadCountBadgeType;
+    }
+
+    const previousUnreadCountBadgeType = itemStorage.get(
+      'unreadCountBadgeType'
+    );
+    await itemStorage.put('unreadCountBadgeType', unreadCountBadgeType);
+    if (previousUnreadCountBadgeType !== unreadCountBadgeType) {
+      window.ConversationController.queueUnreadCountUpdate();
+    }
+  }
   await itemStorage.put('hasSetMyStoriesPrivacy', hasSetMyStoriesPrivacy);
   {
     await itemStorage.put('hasViewedOnboardingStory', hasViewedOnboardingStory);
@@ -1881,6 +2228,24 @@ export async function mergeAccountRecord(
   await itemStorage.put(
     'hasSeenAdminDeleteEducationDialog',
     hasSeenAdminDeleteEducationDialog ?? false
+  );
+  {
+    const countMutedConversations =
+      fromOptionalBool(includeMutedChatsInBadge) ??
+      STORAGE_KEY_DEFAULTS['badge-count-muted-conversations'];
+    const previous = itemStorage.get('badge-count-muted-conversations', false);
+    await itemStorage.put(
+      'badge-count-muted-conversations',
+      countMutedConversations
+    );
+    if (previous !== countMutedConversations) {
+      window.ConversationController.queueUnreadCountUpdate();
+    }
+  }
+  await itemStorage.put(
+    'reaction-notification',
+    fromOptionalBool(reactionNotifications) ??
+      STORAGE_KEY_DEFAULTS['reaction-notification']
   );
   {
     await itemStorage.put(
@@ -1949,7 +2314,7 @@ export async function mergeAccountRecord(
   );
   if (previousSyncDisabled !== notificationProfileSyncDisabled) {
     log.info(
-      `process(${storageVersion}): Account just flipped from notificationProfileSyncDisabled=${previousSyncDisabled} to ${notificationProfileSyncDisabled}`
+      `mergeAccountRecord(${storageVersion}): Account just flipped from notificationProfileSyncDisabled=${previousSyncDisabled} to ${notificationProfileSyncDisabled}`
     );
     // oxlint-disable-next-line typescript/await-thenable
     await window.reduxActions.notificationProfiles.setIsSyncEnabled(
@@ -1987,7 +2352,8 @@ export async function mergeAccountRecord(
     overrideToSave = undefined;
   }
 
-  if (notificationProfileSyncDisabled) {
+  const areWePrimaryDevice = window.ConversationController.areWePrimaryDevice();
+  if (notificationProfileSyncDisabled && !areWePrimaryDevice) {
     await itemStorage.put(
       'notificationProfileOverrideFromPrimary',
       overrideToSave
@@ -2002,12 +2368,52 @@ export async function mergeAccountRecord(
   const oldStorageID = ourConversation.get('storageID');
   const oldStorageVersion = ourConversation.get('storageVersion');
 
+  let needsStorageServiceSync = false;
+  let needsProfileFetch = false;
+
+  if (
+    !window.ConversationController.areWePrimaryDevice() &&
+    profileKey &&
+    profileKey.byteLength > 0
+  ) {
+    const keyChanged = await ourConversation.setProfileKey(
+      Bytes.toBase64(profileKey),
+      { viaStorageServiceSync: true, reason: 'mergeAccountRecord' }
+    );
+
+    if (keyChanged) {
+      // Access key is part of Key Transparency request and changing it must
+      // delay self monitoring.
+      drop(keyTransparency.onKnownIdentifierChange('accessKey'));
+    }
+
+    needsProfileFetch ||= keyChanged;
+  }
+  if (
+    window.ConversationController.areWePrimaryDevice() &&
+    profileKey &&
+    profileKey.byteLength > 0
+  ) {
+    const ourProfileKeyBase64 = ourConversation.get('profileKey');
+    const incomingProfileKeyBase64 = Bytes.toBase64(profileKey);
+
+    if (
+      ourProfileKeyBase64 &&
+      ourProfileKeyBase64 !== incomingProfileKeyBase64
+    ) {
+      log.warn(
+        'mergeAccountRecord: We are primary, and AccountRecord profileKey does not match.'
+      );
+      needsStorageServiceSync = true;
+    }
+  }
+
   ourConversation.set({
     isArchived: noteToSelfArchived,
     markedUnread: noteToSelfMarkedUnread,
     storageID,
     storageVersion,
-    needsStorageServiceSync: false,
+    needsStorageServiceSync,
   });
 
   await ourConversation.updateUsername(dropNull(username || null), {
@@ -2015,19 +2421,21 @@ export async function mergeAccountRecord(
     fromStorageService: true,
   });
 
-  let needsProfileFetch = false;
-  if (profileKey && profileKey.byteLength > 0) {
-    needsProfileFetch = await ourConversation.setProfileKey(
-      Bytes.toBase64(profileKey),
-      { viaStorageServiceSync: true, reason: 'mergeAccountRecord' }
-    );
-
-    const avatarUrl = dropNull(accountRecord.avatarUrlPath || null);
+  const avatarUrl = getProfileAvatarUrlFromRecord(
+    accountRecord.avatarUrl,
+    accountRecord.avatarUrlPath
+  );
+  try {
     await ourConversation.setAndMaybeFetchProfileAvatar({
       avatarUrl,
       decryptionKey: profileKey,
     });
-    await itemStorage.put('avatarUrl', avatarUrl);
+  } catch (error) {
+    // e.g. a URL on a CDN this version doesn't know; keep the current avatar
+    log.warn(
+      'mergeAccountRecord: Failed to fetch avatar',
+      Errors.toLogFormat(error)
+    );
   }
 
   applyAvatarColor(ourConversation, accountRecord.avatarColor);
@@ -2054,6 +2462,7 @@ export async function mergeAccountRecord(
       {
         blocked: releaseNotesChatBlocked,
         whitelisted: !releaseNotesChatBlocked,
+        blockedAtTimestamp: dropNull(releaseNotesChatBlockedAt),
       },
       signalConversation
     );
@@ -2061,10 +2470,7 @@ export async function mergeAccountRecord(
 
   if (releaseNotesChatMutedUntilTimestamp != null) {
     signalConversation.setMuteExpiration(
-      getTimestampFromLong(
-        releaseNotesChatMutedUntilTimestamp,
-        Number.MAX_SAFE_INTEGER
-      ),
+      MuteExpiration.fromProto(releaseNotesChatMutedUntilTimestamp),
       {
         viaStorageServiceSync: true,
       }
@@ -2118,6 +2524,7 @@ export async function mergeStoryDistributionListRecord(
 
   const localStoryDistributionList =
     await DataReader.getStoryDistributionWithMembers(listId);
+  let senderKeyInfo = localStoryDistributionList?.senderKeyInfo;
 
   const details = logRecordChanges(
     localStoryDistributionList == null
@@ -2141,13 +2548,23 @@ export async function mergeStoryDistributionListRecord(
     remoteListMembers = [];
   }
 
-  if (storyDistributionListRecord.$unknown) {
-    details.push('adding unknown fields');
-  }
-
   const deletedAtTimestamp = getTimestampFromLong(
     storyDistributionListRecord.deletedAtTimestamp
   );
+
+  if (senderKeyInfo?.distributionId && deletedAtTimestamp) {
+    const ourAddress = getOurAddress();
+    const ourAci = itemStorage.user.getCheckedAci();
+    await signalProtocolStore.removeSenderKey(
+      new QualifiedAddress(ourAci, ourAddress),
+      senderKeyInfo.distributionId
+    );
+    senderKeyInfo = undefined;
+  }
+
+  if (storyDistributionListRecord.$unknown) {
+    details.push('adding unknown fields');
+  }
 
   const storyDistribution: StoryDistributionWithMembersType = {
     id: listId,
@@ -2156,7 +2573,7 @@ export async function mergeStoryDistributionListRecord(
     allowsReplies: storyDistributionListRecord.allowsReplies,
     isBlockList: storyDistributionListRecord.isBlockList,
     members: remoteListMembers,
-    senderKeyInfo: localStoryDistributionList?.senderKeyInfo,
+    senderKeyInfo,
 
     storageID,
     storageVersion,
@@ -2234,17 +2651,19 @@ export async function mergeStoryDistributionListRecord(
   };
 }
 
-export async function mergeStickerPackRecord(
+export async function mergeInstalledStickerPackRecord(
   storageID: string,
   storageVersion: number,
-  stickerPackRecord: Proto.StickerPackRecord
+  stickerPackRecord: Proto.InstalledStickerPackRecord
 ): Promise<MergeResultType> {
   const redactedStorageID = redactExtendedStorageID({
     storageID,
     storageVersion,
   });
   if (!stickerPackRecord.packId || Bytes.isEmpty(stickerPackRecord.packId)) {
-    throw new Error(`No stickerPackRecord identifier for ${redactedStorageID}`);
+    throw new Error(
+      `No installedStickerPackRecord identifier for ${redactedStorageID}`
+    );
   }
 
   const id = Bytes.toHex(stickerPackRecord.packId);
@@ -2254,8 +2673,12 @@ export async function mergeStickerPackRecord(
   const details = logRecordChanges(
     localStickerPack == null
       ? undefined
-      : toStickerPackRecord(localStickerPack),
+      : toInstalledStickerPackRecord(localStickerPack),
     stickerPackRecord
+  );
+
+  const remoteDeletedAtTimestamp = toNumber(
+    stickerPackRecord.deletedAtTimestamp
   );
 
   if (stickerPackRecord.$unknown) {
@@ -2266,10 +2689,10 @@ export async function mergeStickerPackRecord(
   );
 
   let stickerPack: StickerPackInfoType;
-  if (toNumber(stickerPackRecord.deletedAtTimestamp)) {
+  if (remoteDeletedAtTimestamp) {
     stickerPack = {
       id,
-      uninstalledAt: toNumber(stickerPackRecord.deletedAtTimestamp),
+      uninstalledAt: remoteDeletedAtTimestamp,
       storageID,
       storageVersion,
       storageUnknownFields,
@@ -2280,7 +2703,9 @@ export async function mergeStickerPackRecord(
       !stickerPackRecord.packKey ||
       Bytes.isEmpty(stickerPackRecord.packKey)
     ) {
-      throw new Error(`No stickerPackRecord key for ${redactedStorageID}`);
+      throw new Error(
+        `No installedStickerPackRecord key for ${redactedStorageID}`
+      );
     }
 
     stickerPack = {
@@ -2371,11 +2796,290 @@ export async function mergeStickerPackRecord(
 
   await DataWriter.updateStickerPackInfo(stickerPack);
 
+  const shouldDrop =
+    remoteDeletedAtTimestamp > 0 &&
+    isOlderThan(remoteDeletedAtTimestamp, getMessageQueueTime());
+
   return {
     details,
     oldStorageID,
     oldStorageVersion,
+    shouldDrop,
   };
+}
+
+export async function mergeFavoriteStickerRecord(
+  storageID: string,
+  storageVersion: number,
+  storageRecord: Proto.FavoriteStickerRecord
+): Promise<MergeResultType> {
+  const redactedStorageID = redactExtendedStorageID({
+    storageID,
+    storageVersion,
+  });
+  const {
+    packId: packIdRaw,
+    packKey: packKeyRaw,
+    stickerId,
+    deletedAtTimestamp: deletedAtTimestampRaw,
+    favoritedAtTimestamp: favoritedAtTimestampRaw,
+  } = storageRecord;
+  if (!packIdRaw || Bytes.isEmpty(packIdRaw)) {
+    throw new Error(`No favoriteStickerRecord packId for ${redactedStorageID}`);
+  }
+
+  const packId = Bytes.toHex(packIdRaw);
+  const remoteDeletedAtTimestamp = toNumber(deletedAtTimestampRaw);
+  const remoteFavoritedAtTimestamp = toNumber(favoritedAtTimestampRaw);
+
+  const localFavoriteSticker = await DataReader.getFavoriteSticker({
+    packId,
+    stickerId,
+  });
+  const oldStorageID = localFavoriteSticker?.storageID;
+  const oldStorageVersion = localFavoriteSticker?.storageVersion;
+  const wasDeletedLocally = Boolean(localFavoriteSticker?.deletedAtTimestampMs);
+
+  const details = logRecordChanges(
+    localFavoriteSticker == null
+      ? undefined
+      : toFavoriteStickerPackRecord(localFavoriteSticker),
+    storageRecord
+  );
+
+  const storageUnknownFields =
+    toStorageUnknownFields(storageRecord.$unknown) ?? undefined;
+  const needsToClearUnknownFields =
+    !storageRecord.$unknown && localFavoriteSticker?.storageUnknownFields;
+  if (needsToClearUnknownFields) {
+    details.push('clearing unknown fields');
+  }
+
+  const isDeleted = remoteDeletedAtTimestamp > 0;
+  const shouldDrop =
+    isDeleted && isOlderThan(remoteDeletedAtTimestamp, getMessageQueueTime());
+
+  details.push(
+    `wasDeletedLocally=${wasDeletedLocally}`,
+    `isDeleted=${isDeleted}`
+  );
+
+  let favoriteSticker: Stickers.FavoriteStickerType | null;
+  if (shouldDrop) {
+    // Tombstone has aged out, so we can delete it.
+    favoriteSticker = null;
+    if (localFavoriteSticker) {
+      await DataWriter.deleteFavoriteSticker({ packId, stickerId });
+    }
+  } else {
+    if (isDeleted) {
+      // Save tombstone
+      favoriteSticker = {
+        packId,
+        packKey: undefined,
+        stickerId,
+        deletedAtTimestampMs: remoteDeletedAtTimestamp,
+        favoritedAtTimestampMs: undefined,
+        status: 'deleted',
+        storageID,
+        storageVersion,
+        storageUnknownFields,
+        storageNeedsSync: false,
+      };
+    } else {
+      // Save current favorite
+      if (!packKeyRaw || Bytes.isEmpty(packKeyRaw)) {
+        throw new Error(
+          `No favoriteSticker packKey for installed favorite ${redactedStorageID}`
+        );
+      }
+
+      const packKey = Bytes.toBase64(packKeyRaw);
+
+      const localStatus = localFavoriteSticker?.status;
+      let status: Stickers.FavoriteStickerStatusType;
+      if (localStatus === 'installed') {
+        status = 'installed';
+      } else {
+        status = 'known';
+      }
+
+      favoriteSticker = {
+        packId,
+        packKey,
+        stickerId,
+        deletedAtTimestampMs: undefined,
+        favoritedAtTimestampMs: remoteFavoritedAtTimestamp,
+        status,
+        storageID,
+        storageVersion,
+        storageUnknownFields,
+        storageNeedsSync: false,
+      };
+    }
+
+    if (localFavoriteSticker) {
+      await DataWriter.updateFavoriteSticker(favoriteSticker);
+    } else {
+      await DataWriter.createFavoriteSticker(favoriteSticker);
+    }
+  }
+
+  if (isDeleted || shouldDrop) {
+    if (localFavoriteSticker && localFavoriteSticker.status !== 'deleted') {
+      drop(uninstallFavoriteSticker({ packId, stickerId }));
+    }
+  } else if (favoriteSticker) {
+    if (localFavoriteSticker?.status !== 'installed') {
+      drop(installFavoriteSticker(favoriteSticker, 'storageService'));
+    } else if (
+      localFavoriteSticker.favoritedAtTimestampMs !==
+      favoriteSticker.favoritedAtTimestampMs
+    ) {
+      window.reduxActions.stickers.reloadFavoriteStickers();
+    }
+  }
+
+  return {
+    details,
+    oldStorageID,
+    oldStorageVersion,
+    shouldDrop,
+  };
+}
+
+export async function mergeHiddenStickerPackRecord(
+  storageID: string,
+  storageVersion: number,
+  storageRecord: Proto.HiddenStickerPackRecord
+): Promise<MergeResultType> {
+  const redactedStorageID = redactExtendedStorageID({
+    storageID,
+    storageVersion,
+  });
+  const {
+    packId: packIdRaw,
+    packKey: packKeyRaw,
+    unhiddenAtTimestamp: unhiddenAtTimestampRaw,
+  } = storageRecord;
+  if (!packIdRaw || Bytes.isEmpty(packIdRaw)) {
+    throw new Error(
+      `No hiddenStickerPackRecord packId for ${redactedStorageID}`
+    );
+  }
+
+  const packId = Bytes.toHex(packIdRaw);
+  const remoteUnhiddenAtTimestamp = toNumber(unhiddenAtTimestampRaw);
+
+  const localHiddenPack = await DataReader.getHiddenStickerPack(packId);
+  const oldStorageID = localHiddenPack?.storageID;
+  const oldStorageVersion = localHiddenPack?.storageVersion;
+  const wasDeletedLocally = Boolean(localHiddenPack?.unhiddenAtTimestampMs);
+
+  const details = logRecordChanges(
+    localHiddenPack == null
+      ? undefined
+      : toHiddenStickerPackRecord(localHiddenPack),
+    storageRecord
+  );
+
+  const storageUnknownFields =
+    toStorageUnknownFields(storageRecord.$unknown) ?? undefined;
+  const needsToClearUnknownFields =
+    !storageRecord.$unknown && localHiddenPack?.storageUnknownFields;
+  if (needsToClearUnknownFields) {
+    details.push('clearing unknown fields');
+  }
+
+  const isDeleted = remoteUnhiddenAtTimestamp > 0;
+  const shouldDrop =
+    isDeleted && isOlderThan(remoteUnhiddenAtTimestamp, getMessageQueueTime());
+
+  details.push(
+    `wasDeletedLocally=${wasDeletedLocally}`,
+    `isDeleted=${isDeleted}`
+  );
+
+  let hiddenPack: Stickers.HiddenStickerPackType | null;
+  if (shouldDrop) {
+    // Tombstone has aged out, so we can delete it.
+    hiddenPack = null;
+    if (localHiddenPack) {
+      await DataWriter.deleteHiddenStickerPack(packId);
+    }
+  } else {
+    if (isDeleted) {
+      // Save tombstone
+      hiddenPack = {
+        packId,
+        packKey: undefined,
+        unhiddenAtTimestampMs: remoteUnhiddenAtTimestamp,
+        storageID,
+        storageVersion,
+        storageUnknownFields,
+        storageNeedsSync: false,
+      };
+    } else {
+      // Save active hidden pack
+      if (!packKeyRaw || Bytes.isEmpty(packKeyRaw)) {
+        throw new Error(
+          `No hiddenStickerPack packKey for active hidden pack ${redactedStorageID}`
+        );
+      }
+
+      const packKey = Bytes.toBase64(packKeyRaw);
+
+      hiddenPack = {
+        packId,
+        packKey,
+        unhiddenAtTimestampMs: undefined,
+        storageID,
+        storageVersion,
+        storageUnknownFields,
+        storageNeedsSync: false,
+      };
+    }
+
+    if (localHiddenPack) {
+      await DataWriter.updateHiddenStickerPack(hiddenPack);
+    } else {
+      await DataWriter.createHiddenStickerPack(hiddenPack);
+    }
+  }
+
+  const isPackHiddenLocally = Boolean(
+    localHiddenPack && !localHiddenPack.unhiddenAtTimestampMs
+  );
+  if (isDeleted || shouldDrop) {
+    // Unhiding a pack
+    if (isPackHiddenLocally) {
+      window.reduxActions.stickers.removeHiddenStickerPack(packId);
+    }
+  } else if (hiddenPack) {
+    if (!isPackHiddenLocally) {
+      window.reduxActions.stickers.addHiddenStickerPack(packId);
+    }
+  }
+
+  return {
+    details,
+    oldStorageID,
+    oldStorageVersion,
+    shouldDrop,
+  };
+}
+
+function getEarliestTimestamp(
+  ...timestamps: Array<number | null | undefined>
+): number | undefined {
+  const normalized = timestamps.filter(
+    (timestamp): timestamp is number => timestamp != null && timestamp > 0
+  );
+  if (normalized.length === 0) {
+    return undefined;
+  }
+
+  return Math.min(...normalized);
 }
 
 export async function mergeCallLinkRecord(
@@ -2402,6 +3106,7 @@ export async function mergeCallLinkRecord(
 
   const localCallLinkDbRecord =
     await DataReader.getCallLinkRecordByRoomId(roomId);
+  const defunctCallLink = await DataReader.getDefunctCallLinkByRoomId(roomId);
 
   const details = logRecordChanges(
     localCallLinkDbRecord == null
@@ -2410,9 +3115,12 @@ export async function mergeCallLinkRecord(
     callLinkRecord
   );
 
-  // Note deletedAtTimestampMs can be 0
-  const deletedAtTimestampMs = toNumber(callLinkRecord.deletedAtTimestampMs);
-  const deletedAt = deletedAtTimestampMs || null;
+  const deletedAt =
+    getEarliestTimestamp(
+      toNumber(callLinkRecord.deletedAtTimestampMs),
+      localCallLinkDbRecord?.deletedAt,
+      defunctCallLink?.addedAt
+    ) || null;
   const shouldDrop = Boolean(
     deletedAt && isOlderThan(deletedAt, getMessageQueueTime())
   );
@@ -2441,12 +3149,39 @@ export async function mergeCallLinkRecord(
 
   if (!localCallLinkDbRecord) {
     if (deletedAt) {
-      details.push(
-        `skipping deleted call link with no matching local record deletedAt=${deletedAt}`
-      );
-    } else if (await DataReader.defunctCallLinkExists(roomId)) {
-      details.push('skipping known defunct call link');
-    } else if (callLinkRefreshJobQueue.hasPendingCallLink(storageID)) {
+      if (defunctCallLink) {
+        details.push(
+          `updating known defunct call link; deletedAt=${deletedAt}`
+        );
+        await DataWriter.updateDefunctCallLink({
+          roomId,
+          rootKey: rootKeyString,
+          adminKey: null,
+          addedAt: deletedAt,
+          storageID,
+          storageVersion,
+          storageUnknownFields: callLinkDbRecord.storageUnknownFields,
+          storageNeedsSync: false,
+        });
+      } else {
+        details.push(
+          `creating defunct call link, given no matching local record; deletedAt=${deletedAt}`
+        );
+        await DataWriter.insertDefunctCallLink({
+          roomId,
+          rootKey: rootKeyString,
+          adminKey: null,
+          addedAt: deletedAt,
+          storageID,
+          storageVersion,
+          storageUnknownFields: callLinkDbRecord.storageUnknownFields,
+          storageNeedsSync: false,
+        });
+        drop(
+          defunctCallLinkCleanupService.trigger('just added defunct call link')
+        );
+      }
+    } else if (callLinkRefreshJobQueue.hasPendingCallLink(rootKeyString)) {
       details.push('pending call link refresh, updating storage fields');
       callLinkRefreshJobQueue.updatePendingCallLinkStorageFields(
         rootKeyString,
@@ -2506,11 +3241,12 @@ export async function mergeCallLinkRecord(
   // Deleted in storage but we have it locally: Delete locally too and update redux
   if (deletedAt && localCallLinkDbRecord.deleted !== 1) {
     // Another device deleted the link and uploaded to storage, and we learned about it
-    log.info(`${logId}: Discovered deleted call link, deleting locally`);
-    details.push('deleting locally');
+    log.info(`${logId}: Discovered deleted call link, marking deleted locally`);
+    details.push('marking deleted locally');
     // No need to delete via RingRTC as we assume the originating device did that already
-    await DataWriter.deleteCallLinkAndHistory(roomId);
+    await DataWriter.markCallLinkDeleted(roomId, deletedAt);
     window.reduxActions.calling.handleCallLinkDelete({ roomId });
+    drop(callLinkCleanupService.trigger('marked call link deleted'));
   } else if (!deletedAt && localCallLinkDbRecord.deleted === 1) {
     // Not deleted in storage, but we've marked it as deleted locally.
     // Skip doing anything, we will update things locally after sync.
@@ -2609,6 +3345,14 @@ export async function mergeChatFolderRecord(
 
   const idString = bytesToUuid(remoteChatFolderRecord.id) as ChatFolderId;
   const logPrefix = `mergeChatFolderRecord(${redactedStorageID}, idString)`;
+  const localChatFolder = await DataReader.getChatFolder(idString);
+
+  const localDeletedAt = localChatFolder?.deletedAtTimestampMs ?? 0;
+  const deletedAtTimestampMs: number =
+    getEarliestTimestamp(
+      toNumber(remoteChatFolderRecord.deletedAtTimestampMs),
+      localChatFolder?.deletedAtTimestampMs
+    ) || 0;
 
   const remoteChatFolder: ChatFolder = {
     id: idString,
@@ -2631,8 +3375,8 @@ export async function mergeChatFolderRecord(
       remoteChatFolderRecord.excludedRecipients ?? [],
       logPrefix
     ),
-    deletedAtTimestampMs:
-      toNumber(remoteChatFolderRecord.deletedAtTimestampMs) ?? 0,
+    deletedAtTimestampMs,
+
     storageID,
     storageVersion,
     storageUnknownFields:
@@ -2642,34 +3386,19 @@ export async function mergeChatFolderRecord(
     storageNeedsSync: false,
   };
 
-  const localChatFolder = await DataReader.getChatFolder(remoteChatFolder.id);
-
-  let deletedAtTimestampMs: number;
-
-  const remoteDeletedAt = remoteChatFolder.deletedAtTimestampMs;
-  const localDeletedAt = localChatFolder?.deletedAtTimestampMs ?? 0;
-
-  if (remoteDeletedAt > 0 && localDeletedAt > 0) {
-    if (remoteDeletedAt < localDeletedAt) {
-      deletedAtTimestampMs = remoteDeletedAt;
-    } else {
-      deletedAtTimestampMs = localDeletedAt;
-    }
-  } else if (remoteDeletedAt > 0) {
-    deletedAtTimestampMs = remoteDeletedAt;
-  } else if (localDeletedAt > 0) {
-    deletedAtTimestampMs = localDeletedAt;
-  } else {
-    deletedAtTimestampMs = remoteDeletedAt;
-  }
-
   if (remoteChatFolder.folderType === ChatFolderType.ALL) {
     log.info(`${logPrefix}: Updating or inserting all chats folder`);
     await DataWriter.upsertAllChatsChatFolderFromSync(remoteChatFolder);
   } else if (deletedAtTimestampMs > 0) {
     if (localChatFolder == null) {
       log.info(
-        `${logPrefix}: skipping deleted chat folder, no local record found`
+        `${logPrefix}: creating deleted chat folder with deletedAtTimestampMs=${deletedAtTimestampMs}`
+      );
+      await DataWriter.createChatFolder(remoteChatFolder);
+      drop(
+        chatFolderCleanupService.trigger(
+          'mergeChatFolderRecord: created deleted chat folder'
+        )
       );
     } else if (localDeletedAt === deletedAtTimestampMs) {
       log.info(
@@ -2753,8 +3482,9 @@ export function prepareForDisabledNotificationProfileSync(): {
 
   const notDeletedProfiles = profiles.filter(
     profile =>
-      (profile.storageID && profile.deletedAtTimestampMs == null) ||
-      profile.deletedAtTimestampMs === 0
+      profile.storageID &&
+      (profile.deletedAtTimestampMs == null ||
+        profile.deletedAtTimestampMs === 0)
   );
 
   const toAdd: Array<NotificationProfileType> = [];
@@ -2964,9 +3694,7 @@ export async function mergeNotificationProfileRecord(
           : Proto.NotificationProfile.DayOfWeek.UNKNOWN;
       })
     ),
-    deletedAtTimestampMs: localDeletedAt
-      ? Math.min(localDeletedAt, deletedAt ?? Number.MAX_SAFE_INTEGER)
-      : dropNull(deletedAt),
+    deletedAtTimestampMs: getEarliestTimestamp(localDeletedAt, deletedAt),
     storageID,
     storageVersion,
     storageUnknownFields:
@@ -2978,15 +3706,11 @@ export async function mergeNotificationProfileRecord(
     window.reduxActions.notificationProfiles;
 
   if (!localProfile) {
-    if (deletedAt) {
-      details.push(
-        `skipping deleted notification profile with no matching local record deletedAt=${deletedAt}`
-      );
-    } else {
-      details.push('created new notification profile');
-      await DataWriter.createNotificationProfile(newProfile);
-      profileWasCreated(newProfile);
-    }
+    details.push(
+      `created new notification profile; deletedAtTimestampMs=${newProfile.deletedAtTimestampMs}`
+    );
+    await DataWriter.createNotificationProfile(newProfile);
+    profileWasCreated(newProfile);
 
     return {
       details,

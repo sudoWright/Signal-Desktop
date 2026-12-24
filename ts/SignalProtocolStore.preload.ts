@@ -4,7 +4,6 @@
 import PQueue from 'p-queue';
 import lodash from 'lodash';
 import { z } from 'zod';
-import { EventEmitter } from 'node:events';
 
 import type { Aci } from '@signalapp/libsignal-client';
 import {
@@ -20,10 +19,10 @@ import {
   SignedPreKeyRecord,
 } from '@signalapp/libsignal-client';
 
-import { DataReader, DataWriter } from './sql/Client.preload.ts';
+import { DataReader, DataWriter } from './sql/Client.dom.ts';
 import type { ItemType, KyberPreKeyTripleType } from './sql/Interface.std.ts';
 import * as Bytes from './Bytes.std.ts';
-import { constantTimeEqual, sha256 } from './Crypto.node.ts';
+import { constantTimeEqual } from './Crypto.node.ts';
 import { assertDev, strictAssert } from './util/assert.std.ts';
 import { isNotNil } from './util/isNotNil.std.ts';
 import { drop } from './util/drop.std.ts';
@@ -73,8 +72,7 @@ import {
 import { formatGroups, groupWhile } from './util/groupWhile.std.ts';
 import { parseUnknown } from './util/schemas.std.ts';
 import { wrappingAdd24 } from './util/wrappingAdd.std.ts';
-import { itemStorage } from './textsecure/Storage.preload.ts';
-import { getRequirePqRatio } from './util/getRequirePqRatio.dom.ts';
+import { itemStorage } from './textsecure/Storage.dom.ts';
 
 const { omit } = lodash;
 
@@ -103,6 +101,7 @@ function validateVerifiedStatus(status: number): boolean {
 const identityKeySchema = z.object({
   id: z.string(),
   publicKey: z.instanceof(Uint8Array),
+  lastReceivedPublicKey: z.instanceof(Uint8Array).optional(),
   firstUse: z.boolean(),
   timestamp: z.number().refine((value: number) => value % 1 === 0 && value > 0),
   verified: z.number().refine(validateVerifiedStatus),
@@ -238,7 +237,30 @@ type ZoneQueueEntryType = Readonly<{
   callback: () => void;
 }>;
 
-export class SignalProtocolStore extends EventEmitter {
+export type NullMessageListener = (options: {
+  conversationId: string;
+  idForTracking: string;
+}) => void;
+export type KeyChangeOptions = Readonly<{
+  // False when the stored key is unchanged, and only the identity key of
+  // received messages switched between a retired key and the stored key.
+  storedKeyChanged: boolean;
+}>;
+export type KeyChangeListener = (
+  theirServiceId: ServiceIdString,
+  reason: string,
+  options: KeyChangeOptions
+) => void;
+export type RemoveAllDataListener = () => void;
+export type LowKeysListener = () => void;
+export type Unsubscribe = () => void;
+
+export class SignalProtocolStore {
+  readonly #nullMessageListeners = new Set<NullMessageListener>();
+  readonly #keyChangeListeners = new Set<KeyChangeListener>();
+  readonly #removeAllDataListeners = new Set<RemoveAllDataListener>();
+  readonly #lowKeysListeners = new Set<LowKeysListener>();
+
   // Enums used across the app
 
   VerifiedStatus = VerifiedStatus;
@@ -1555,7 +1577,7 @@ export class SignalProtocolStore extends EventEmitter {
           entries.map(async entry => {
             if (entry.hydrated) {
               const record = entry.item;
-              if (record.hasCurrentState(getRequirePqRatio())) {
+              if (record.hasCurrentState()) {
                 return { record, entry };
               }
 
@@ -1563,7 +1585,7 @@ export class SignalProtocolStore extends EventEmitter {
             }
 
             const record = hydrateSession(entry.fromDB);
-            if (record.hasCurrentState(getRequirePqRatio())) {
+            if (record.hasCurrentState()) {
               return { record, entry };
             }
 
@@ -1710,7 +1732,7 @@ export class SignalProtocolStore extends EventEmitter {
       async () => {
         const item = entry.hydrated ? entry.item : hydrateSession(entry.fromDB);
 
-        if (!item.hasCurrentState(getRequirePqRatio())) {
+        if (!item.hasCurrentState()) {
           return;
         }
 
@@ -1840,7 +1862,7 @@ export class SignalProtocolStore extends EventEmitter {
       await this.archiveSession(qualifiedAddress);
 
       // Enqueue a null message with newly-created session
-      this.emit('nullMessage', {
+      this.#emitNullMessage({
         conversationId: conversation.id,
         idForTracking: id,
       });
@@ -2038,25 +2060,6 @@ export class SignalProtocolStore extends EventEmitter {
     return undefined;
   }
 
-  async getFingerprint(
-    serviceId: ServiceIdString
-  ): Promise<string | undefined> {
-    if (serviceId == null) {
-      throw new Error('loadIdentityKey: serviceId was undefined/null');
-    }
-
-    const pubKey = await this.loadIdentityKey(serviceId);
-
-    if (!pubKey) {
-      return;
-    }
-
-    const hash = sha256(pubKey);
-    const fingerprint = hash.subarray(0, 4);
-
-    return Bytes.toBase64(fingerprint);
-  }
-
   async #_saveIdentityKey(data: IdentityKeyType): Promise<void> {
     if (!this.identityKeys) {
       throw new Error('_saveIdentityKey: this.identityKeys not yet cached!');
@@ -2171,8 +2174,7 @@ export class SignalProtocolStore extends EventEmitter {
           // See `addKeyChange` in `ts/models/conversations.ts` for sender key info
           // update caused by this.
           try {
-            this.emit(
-              'keychange',
+            this.#emitKeyChange(
               encodedAddress.serviceId,
               'saveIdentity - change'
             );
@@ -2191,11 +2193,21 @@ export class SignalProtocolStore extends EventEmitter {
 
           return IdentityChange.ReplacedExisting;
         }
-        if (this.#isNonBlockingApprovalRequired(identityRecord)) {
+
+        const updatedRecord = await this.#noteReceivedIdentityKey(
+          id,
+          identityRecord,
+          publicKey,
+          logId
+        );
+
+        if (this.#isNonBlockingApprovalRequired(updatedRecord)) {
           log.info(`${logId}: Setting approval status...`);
 
-          identityRecord.nonblockingApproval = nonblockingApproval;
-          await this.#_saveIdentityKey(identityRecord);
+          await this.#_saveIdentityKey({
+            ...updatedRecord,
+            nonblockingApproval,
+          });
 
           return IdentityChange.NewOrUnchanged;
         }
@@ -2203,6 +2215,92 @@ export class SignalProtocolStore extends EventEmitter {
         return IdentityChange.NewOrUnchanged;
       }
     );
+  }
+
+  // Called by libsignal when a message is decrypted on an archived session,
+  // which may belong to a retired identity key. Never changes the stored key,
+  // its verification state, or any session.
+  async recordReceivedIdentity(
+    encodedAddress: Address,
+    publicKey: Uint8Array<ArrayBuffer>,
+    { zone = GLOBAL_ZONE }: Readonly<{ zone?: Zone }> = {}
+  ): Promise<void> {
+    if (!this.identityKeys) {
+      throw new Error(
+        'recordReceivedIdentity: this.identityKeys not yet cached!'
+      );
+    }
+
+    strictAssert(publicKey.length > 0, 'Empty public key');
+    return this.#_runOnIdentityQueue(
+      encodedAddress.serviceId,
+      zone,
+      'recordReceivedIdentity',
+      async () => {
+        const identityRecord = await this.getOrMigrateIdentityRecord(
+          encodedAddress.serviceId
+        );
+        if (!identityRecord || !identityRecord.publicKey) {
+          return;
+        }
+
+        if (
+          itemStorage.user.isOurServiceId(encodedAddress.serviceId) &&
+          !constantTimeEqual(identityRecord.publicKey, publicKey)
+        ) {
+          log.warn(
+            `recordReceivedIdentity(${encodedAddress.serviceId}): ignoring identity for ourselves`
+          );
+          return;
+        }
+
+        await this.#noteReceivedIdentityKey(
+          encodedAddress.serviceId,
+          identityRecord,
+          publicKey,
+          `recordReceivedIdentity(${encodedAddress.serviceId})`
+        );
+      }
+    );
+  }
+
+  // Emits a key change if a message was received under a different identity
+  // key than the last one: a retired key on an archived session, or the stored
+  // key again afterwards. Returns the record as saved.
+  async #noteReceivedIdentityKey(
+    serviceId: ServiceIdString,
+    identityRecord: IdentityKeyType,
+    publicKey: Uint8Array<ArrayBuffer>,
+    logId: string
+  ): Promise<IdentityKeyType> {
+    const lastReceived =
+      identityRecord.lastReceivedPublicKey ?? identityRecord.publicKey;
+    if (constantTimeEqual(lastReceived, publicKey)) {
+      return identityRecord;
+    }
+
+    log.info(`${logId}: Received under a different identity key`);
+    const updatedRecord: IdentityKeyType = {
+      ...identityRecord,
+      lastReceivedPublicKey: publicKey,
+    };
+    if (constantTimeEqual(identityRecord.publicKey, publicKey)) {
+      delete updatedRecord.lastReceivedPublicKey;
+    }
+    await this.#_saveIdentityKey(updatedRecord);
+
+    try {
+      this.#emitKeyChange(serviceId, `${logId} - received identity`, {
+        storedKeyChanged: false,
+      });
+    } catch (error) {
+      log.error(
+        `${logId}: error triggering keychange:`,
+        Errors.toLogFormat(error)
+      );
+    }
+
+    return updatedRecord;
   }
 
   // https://github.com/signalapp/Signal-Android/blob/fc3db538bcaa38dc149712a483d3032c9c1f3998/app/src/main/java/org/thoughtcrime/securesms/crypto/storage/SignalBaseIdentityKeyStore.java#L257
@@ -2252,6 +2350,13 @@ export class SignalProtocolStore extends EventEmitter {
       ...attributes,
       id,
     };
+    if (
+      identityRecord?.publicKey &&
+      attributes.publicKey &&
+      !constantTimeEqual(identityRecord.publicKey, attributes.publicKey)
+    ) {
+      delete updates.lastReceivedPublicKey;
+    }
 
     if (validateIdentityKey(updates)) {
       await this.#_saveIdentityKey(updates);
@@ -2356,8 +2461,7 @@ export class SignalProtocolStore extends EventEmitter {
 
       try {
         if (!constantTimeEqual(previousIdentityKey, publicKey)) {
-          this.emit(
-            'keychange',
+          this.#emitKeyChange(
             serviceId,
             `${context} - previousIdentityKey check`
           );
@@ -2417,11 +2521,7 @@ export class SignalProtocolStore extends EventEmitter {
           );
         } else if (hadEntry && !keyMatches) {
           try {
-            this.emit(
-              'keychange',
-              serviceId,
-              'updateIdentityAfterSync - change'
-            );
+            this.#emitKeyChange(serviceId, 'updateIdentityAfterSync - change');
           } catch (error) {
             log.error(
               'updateIdentityAfterSync: error triggering keychange:',
@@ -2685,12 +2785,12 @@ export class SignalProtocolStore extends EventEmitter {
     await this.hydrateCaches();
 
     itemStorage.reset();
-    await itemStorage.fetch();
+    await itemStorage.fetch({ DataReader, DataWriter });
 
     window.ConversationController.reset();
     await window.ConversationController.load();
 
-    this.emit('removeAllData');
+    this.#emitRemoveAllData();
   }
 
   async removeAllConfiguration(isPrimary: boolean): Promise<void> {
@@ -2709,12 +2809,12 @@ export class SignalProtocolStore extends EventEmitter {
     await this.hydrateCaches();
 
     itemStorage.reset();
-    await itemStorage.fetch();
+    await itemStorage.fetch({ DataReader, DataWriter });
   }
 
   signAlternateIdentity(): PniSignatureMessageType | undefined {
     const ourAci = itemStorage.user.getCheckedAci();
-    const ourPni = itemStorage.user.getPni();
+    const ourPni = itemStorage.user.getOptionalPni();
     if (!ourPni) {
       log.error('signAlternateIdentity: No local pni');
       return undefined;
@@ -2786,7 +2886,9 @@ export class SignalProtocolStore extends EventEmitter {
     const logId = `SignalProtocolStore.emitLowKeys/${source}:`;
     try {
       log.info(`${logId}: Emitting event`);
-      this.emit('lowKeys');
+      for (const listener of this.#lowKeysListeners) {
+        listener();
+      }
     } catch (error) {
       log.error(`${logId}: Error thrown from emit`, Errors.toLogFormat(error));
     }
@@ -2825,58 +2927,60 @@ export class SignalProtocolStore extends EventEmitter {
   }
 
   //
-  // EventEmitter types
+  // Listeners
   //
 
-  public override on(name: 'lowKeys', handler: () => unknown): this;
-
-  public override on(
-    name: 'keychange',
-    handler: (theirServiceId: ServiceIdString, reason: string) => unknown
-  ): this;
-
-  public override on(name: 'removeAllData', handler: () => unknown): this;
-
-  public override on(
-    name: 'nullMessage',
-    handler: (options: {
-      conversationId: string;
-      idForTracking: string;
-    }) => unknown
-  ): this;
-
-  public override on(
-    eventName: string | symbol,
-    // oxlint-disable-next-line typescript/no-explicit-any
-    listener: (...args: Array<any>) => void
-  ): this {
-    return super.on(eventName, listener);
+  onNullMessage(listener: NullMessageListener): Unsubscribe {
+    this.#nullMessageListeners.add(listener);
+    return () => {
+      this.#nullMessageListeners.delete(listener);
+    };
   }
 
-  public override emit(name: 'lowKeys'): boolean;
+  onKeyChange(listener: KeyChangeListener): Unsubscribe {
+    this.#keyChangeListeners.add(listener);
+    return () => {
+      this.#keyChangeListeners.delete(listener);
+    };
+  }
 
-  public override emit(
-    name: 'keychange',
-    theirServiceId: ServiceIdString,
-    reason: string
-  ): boolean;
+  onRemoveAllData(listener: RemoveAllDataListener): Unsubscribe {
+    this.#removeAllDataListeners.add(listener);
+    return () => {
+      this.#removeAllDataListeners.delete(listener);
+    };
+  }
 
-  public override emit(name: 'removeAllData'): boolean;
+  onLowKeys(listener: LowKeysListener): Unsubscribe {
+    this.#lowKeysListeners.add(listener);
+    return () => {
+      this.#lowKeysListeners.delete(listener);
+    };
+  }
 
-  public override emit(
-    name: 'nullMessage',
-    options: {
-      conversationId: string;
-      idForTracking: string;
+  #emitNullMessage(options: {
+    conversationId: string;
+    idForTracking: string;
+  }): void {
+    for (const listener of this.#nullMessageListeners) {
+      listener(options);
     }
-  ): boolean;
+  }
 
-  public override emit(
-    eventName: string | symbol,
-    // oxlint-disable-next-line typescript/no-explicit-any
-    ...args: Array<any>
-  ): boolean {
-    return super.emit(eventName, ...args);
+  #emitKeyChange(
+    theirServiceId: ServiceIdString,
+    reason: string,
+    options: KeyChangeOptions = { storedKeyChanged: true }
+  ): void {
+    for (const listener of this.#keyChangeListeners) {
+      listener(theirServiceId, reason, options);
+    }
+  }
+
+  #emitRemoveAllData(): void {
+    for (const listener of this.#removeAllDataListeners) {
+      listener();
+    }
   }
 }
 

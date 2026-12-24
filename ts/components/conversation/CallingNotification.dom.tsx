@@ -6,7 +6,6 @@ import { memo } from 'react';
 import lodash from 'lodash';
 
 import { SystemMessage, SystemMessageKind } from './SystemMessage.dom.tsx';
-import { Button, ButtonSize, ButtonVariant } from '../Button.dom.tsx';
 import { MessageTimestamp } from './MessageTimestamp.dom.tsx';
 import type { LocalizerType } from '../../types/Util.std.ts';
 import {
@@ -22,13 +21,14 @@ import {
   getCallingNotificationText,
 } from '../../util/callingNotification.std.ts';
 import { missingCaseError } from '../../util/missingCaseError.std.ts';
-import { Tooltip, TooltipPlacement } from '../Tooltip.dom.tsx';
 import { createLogger } from '../../logging/log.std.ts';
 import { MessageContextMenu } from './MessageContextMenu.dom.tsx';
 import type { DeleteMessagesPropsType } from '../../state/ducks/globalModals.preload.ts';
 import { MINUTE } from '../../util/durations/index.std.ts';
 import { isMoreRecentThan } from '../../util/timestamp.std.ts';
 import { InAnotherCallTooltip } from './InAnotherCallTooltip.dom.tsx';
+import { AxoButton } from '@signalapp/axo/AxoButton';
+import { AxoTooltip } from '@signalapp/axo/AxoTooltip';
 
 const { noop } = lodash;
 
@@ -77,6 +77,7 @@ export const CallingNotification: FC<PropsType> = memo(
         onDownload={null}
         onEdit={null}
         onReplyToMessage={null}
+        onReplyPrivately={null}
         onReact={null}
         onEndPoll={null}
         onRetryMessageSend={null}
@@ -87,6 +88,8 @@ export const CallingNotification: FC<PropsType> = memo(
         onMoreInfo={null}
         onPinMessage={null}
         onUnpinMessage={null}
+        onFavoriteSticker={null}
+        onUnfavoriteSticker={null}
       >
         <div inert={props.isSelectMode}>
           <SystemMessage
@@ -97,10 +100,8 @@ export const CallingNotification: FC<PropsType> = memo(
               <>
                 {getCallingNotificationText(props, i18n)} &middot;{' '}
                 <MessageTimestamp
-                  direction="outgoing"
                   i18n={i18n}
                   timestamp={timestamp}
-                  withImageNoCaption={false}
                   withSticker={false}
                   withTapToViewExpired={false}
                 />
@@ -227,27 +228,26 @@ function renderCallingNotificationButton(
     props.activeConversationId !== props.conversationId
   );
   const button = (
-    <Button
+    <AxoButton.Root
       disabled={disabled}
       discouraged={inAnotherCall}
       onClick={onClick}
-      size={ButtonSize.Small}
-      variant={ButtonVariant.SystemMessage}
+      size="md"
+      variant="subtle-secondary"
     >
       {buttonText}
-    </Button>
+    </AxoButton.Root>
   );
 
   if (disabledTooltipText) {
     return (
-      <Tooltip content={disabledTooltipText} direction={TooltipPlacement.Top}>
-        {button}
-      </Tooltip>
+      <AxoTooltip.Root label={disabledTooltipText}>{button}</AxoTooltip.Root>
     );
   }
-  if (inAnotherCall) {
-    return <InAnotherCallTooltip i18n={i18n}>{button}</InAnotherCallTooltip>;
-  }
 
-  return button;
+  return (
+    <InAnotherCallTooltip inAnotherCall={inAnotherCall} i18n={i18n}>
+      {button}
+    </InAnotherCallTooltip>
+  );
 }

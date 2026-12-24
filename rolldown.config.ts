@@ -12,6 +12,7 @@ const external = [
   // Native libraries
   '@signalapp/libsignal-client',
   /^@signalapp\/libsignal-client\/.*/,
+  '@signalapp/clonefile',
   '@signalapp/ringrtc',
   '@signalapp/sqlcipher',
   '@signalapp/mute-state-change',
@@ -34,7 +35,7 @@ const external = [
   // Electron's internal module
   'original-fs',
 
-  // Uses fast-glob and dynamic requires
+  // Uses tinyglobby and dynamic requires
   './preload_test.preload.ts',
 ];
 
@@ -42,12 +43,14 @@ const isProd = process.argv.some(arg => arg === '--minify');
 
 const sandboxPreload = {
   // Preload
-  'preload/about': 'ts/windows/about/preload.preload.ts',
-  'preload/calldiagnostic': 'ts/windows/calldiagnostic/preload.preload.ts',
-  'preload/debuglog': 'ts/windows/debuglog/preload.preload.ts',
-  'preload/permissions': 'ts/windows/permissions/preload.preload.ts',
-  'preload/screenShare': 'ts/windows/screenShare/preload.preload.ts',
-  'preload/sticker-creator': 'ts/windows/sticker-creator/preload.preload.ts',
+  'preload/about': 'ts/windows/about/preload.sandbox.ts',
+  'preload/calldiagnostic': 'ts/windows/calldiagnostic/preload.sandbox.ts',
+  'preload/debuglog': 'ts/windows/debuglog/preload.sandbox.ts',
+  'preload/pdf': 'ts/windows/pdf/preload.sandbox.ts',
+  'preload/loading': 'ts/windows/loading/preload.sandbox.ts',
+  'preload/permissions': 'ts/windows/permissions/preload.sandbox.ts',
+  'preload/screenShare': 'ts/windows/screenShare/preload.sandbox.ts',
+  'preload/sticker-creator': 'ts/windows/sticker-creator/preload.sandbox.ts',
 };
 
 const sandboxDOM = {
@@ -55,6 +58,7 @@ const sandboxDOM = {
   'dom/calldiagnostic': 'ts/windows/calldiagnostic/app.dom.tsx',
   'dom/debuglog': 'ts/windows/debuglog/app.dom.tsx',
   'dom/loading': 'ts/windows/loading/start.dom.ts',
+  'dom/pdf': 'ts/windows/pdf/app.dom.tsx',
   'dom/permissions': 'ts/windows/permissions/app.dom.tsx',
   'dom/screenShare': 'ts/windows/screenShare/app.dom.tsx',
 };
@@ -64,11 +68,6 @@ const defaults = {
     jsx: 'react-jsx',
     define: {
       'process.env.IS_BUNDLED': 'true',
-      ...(isProd
-        ? {
-            __REACT_DEVTOOLS_GLOBAL_HOOK__: 'undefined',
-          }
-        : {}),
     },
   },
   plugins: [

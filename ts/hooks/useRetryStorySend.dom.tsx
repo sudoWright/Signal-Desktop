@@ -5,7 +5,7 @@ import { useState, useEffect, type JSX } from 'react';
 import type { LocalizerType } from '../types/Util.std.ts';
 import { ResolvedSendStatus } from '../types/Stories.std.ts';
 import { usePreviousDeprecated } from './usePrevious.std.ts';
-import { AxoConfirmDialog } from '../axo/AxoConfirmDialog.dom.tsx';
+import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
 
 export function useRetryStorySend(
   i18n: LocalizerType,
@@ -34,6 +34,7 @@ export function useRetryStorySend(
       sendStatus === ResolvedSendStatus.Failed ||
       sendStatus === ResolvedSendStatus.PartiallySent
     ) {
+      // oxlint-disable-next-line react/set-state-in-effect
       setHasSendFailedAlert(true);
     }
   }, [previousSendStatus, sendStatus, wasManuallyRetried]);
@@ -47,7 +48,7 @@ export function useRetryStorySend(
         title={null}
         description={i18n('icu:Stories__failed-send')}
       >
-        <AxoConfirmDialog.Cancel>{i18n('icu:ok')}</AxoConfirmDialog.Cancel>
+        <AxoConfirmDialog.Ok />
       </AxoConfirmDialog.Root>
     );
   }

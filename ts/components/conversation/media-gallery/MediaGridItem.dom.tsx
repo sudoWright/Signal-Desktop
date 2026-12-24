@@ -19,8 +19,8 @@ import {
 } from '../../../util/Attachment.std.ts';
 import { ImageOrBlurhash } from '../../ImageOrBlurhash.dom.tsx';
 import { SpinnerV2 } from '../../SpinnerV2.dom.tsx';
-import { tw } from '../../../axo/tw.dom.tsx';
-import { AxoSymbol } from '../../../axo/AxoSymbol.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
+import { AxoSymbol } from '@signalapp/axo/AxoSymbol';
 import {
   useAttachmentStatus,
   type AttachmentStatusType,
@@ -164,7 +164,7 @@ function MetadataOverlay(props: MetadataOverlayProps): JSX.Element | undefined {
 
   if (
     status.state === 'ReadyToShow' &&
-    !isGIF([attachment]) &&
+    !isGIF(attachment) &&
     !isVideoAttachment(attachment) &&
     !showSize
   ) {
@@ -172,7 +172,7 @@ function MetadataOverlay(props: MetadataOverlayProps): JSX.Element | undefined {
   }
 
   let text: string;
-  if (!showSize && isGIF([attachment]) && status.state === 'ReadyToShow') {
+  if (!showSize && isGIF(attachment) && status.state === 'ReadyToShow') {
     text = i18n('icu:message--getNotificationText--gif');
   } else if (
     !showSize &&

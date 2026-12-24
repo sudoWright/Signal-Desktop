@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { v4 as generateUuid } from 'uuid';
 import { Proto, StorageState } from '@signalapp/mock-server';
+import type { PrimaryDevice } from '@signalapp/mock-server';
 import type { Page } from 'playwright/test';
 import { expect } from 'playwright/test';
 import type { StorageStateNewRecord } from '@signalapp/mock-server/src/api/storage-state.js';
@@ -15,7 +16,6 @@ import {
 import { bytesToUuid, uuidToBytes } from '../../util/uuidToBytes.std.ts';
 import { CHAT_FOLDER_DELETED_POSITION } from '../../types/ChatFolder.std.ts';
 import { strictAssert } from '../../util/assert.std.ts';
-import { toNumber } from '../../util/toNumber.std.ts';
 
 const IdentifierType = Proto.ManifestRecord.Identifier.Type;
 
@@ -28,12 +28,27 @@ async function openChatFolderSettings(window: Page) {
     .getByRole('navigation')
     .getByRole('button', { name: 'Chats' });
   const openChatFoldersSettingsBtn = window
-    .getByRole('group', { name: 'Chat folders' })
-    .getByRole('button', { name: 'Set up' });
+    .getByRole('region', { name: 'Chat folders' })
+    .getByRole('button', { name: /^Add a chat folder$|^Add or edit folders$/ });
 
   await openSettingsBtn.click();
   await openChatsSettingsBtn.click();
   await openChatFoldersSettingsBtn.click();
+}
+
+/** The storage state once the app has uploaded its "All chats" folder */
+async function waitForAllChatsFolder(
+  phone: PrimaryDevice
+): Promise<StorageState> {
+  const state = await phone.expectStorageState('initial state');
+  // The app may have uploaded it already
+  if (state.hasRecord(ALL_CHATS_PREDICATE)) {
+    return state;
+  }
+  return phone.waitForStorageState({
+    after: state,
+    predicate: storageState => storageState.hasRecord(ALL_CHATS_PREDICATE),
+  });
 }
 
 function countAllChatsInStorageState(state: StorageState): number {
@@ -124,12 +139,7 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
       `ChatFolder--${ALL_GROUPS_ID}`
     );
 
-    {
-      let state = await phone.expectStorageState('initial state');
-      // wait for initial creation of story distribution list and "all chats" chat folder
-      state = await phone.waitForStorageState({ after: state });
-      expect(state.hasRecord(ALL_CHATS_PREDICATE)).toBe(true);
-    }
+    await waitForAllChatsFolder(phone);
 
     await openChatFolderSettings(window);
 
@@ -159,7 +169,7 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
         },
       });
 
-      await phone.setStorageState(state);
+      state = await phone.setStorageState(state);
       await phone.sendFetchStorage({ timestamp: bootstrap.getTimestamp() });
       await app.waitForManifestVersion(state.version);
 
@@ -184,7 +194,7 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
         }
       );
 
-      await phone.setStorageState(state);
+      state = await phone.setStorageState(state);
       await phone.sendFetchStorage({ timestamp: bootstrap.getTimestamp() });
       await app.waitForManifestVersion(state.version);
 
@@ -211,7 +221,7 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
         }
       );
 
-      await phone.setStorageState(state);
+      state = await phone.setStorageState(state);
       await phone.sendFetchStorage({ timestamp: bootstrap.getTimestamp() });
       await app.waitForManifestVersion(state.version);
 
@@ -246,10 +256,7 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
       .getByRole('alertdialog', { name: 'Delete this chat folder?' })
       .getByRole('button', { name: 'Delete' });
 
-    let state = await phone.expectStorageState('initial state');
-    // wait for initial creation of story distribution list and "all chats" chat folder
-    state = await phone.waitForStorageState({ after: state });
-    expect(state.hasRecord(ALL_CHATS_PREDICATE)).toBe(true);
+    let state = await waitForAllChatsFolder(phone);
 
     await openChatFolderSettings(window);
 
@@ -262,13 +269,13 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
       await expect(groupsFolderBtn).toBeVisible();
 
       debug('waiting for storage sync');
-      state = await phone.waitForStorageState({ after: state });
-
-      const found = state.hasRecord(
-        getChatFolderRecordPredicate('CUSTOM', 'Groups', false)
-      );
-
-      expect(found).toBe(true);
+      state = await phone.waitForStorageState({
+        after: state,
+        predicate: storageState =>
+          storageState.hasRecord(
+            getChatFolderRecordPredicate('CUSTOM', 'Groups', false)
+          ),
+      });
     }
 
     debug('updating group');
@@ -278,13 +285,13 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
       await saveChatFolderBtn.click();
 
       debug('waiting for storage sync');
-      state = await phone.waitForStorageState({ after: state });
-
-      const found = state.hasRecord(
-        getChatFolderRecordPredicate('CUSTOM', 'My Groups', false)
-      );
-
-      expect(found).toBe(true);
+      state = await phone.waitForStorageState({
+        after: state,
+        predicate: storageState =>
+          storageState.hasRecord(
+            getChatFolderRecordPredicate('CUSTOM', 'My Groups', false)
+          ),
+      });
     }
 
     debug('deleting group');
@@ -294,20 +301,16 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
       await confirmDeleteBtn.click();
 
       debug('waiting for storage sync');
-      state = await phone.waitForStorageState({ after: state });
-
-      const found = state.findRecord(
-        getChatFolderRecordPredicate('CUSTOM', 'My Groups', true)
-      );
+      await phone.waitForStorageState({
+        after: state,
+        predicate: storageState =>
+          storageState.hasRecord(
+            getChatFolderRecordPredicate('CUSTOM', 'My Groups', true)
+          ),
+      });
 
       await expect(groupsFolderBtn).not.toBeAttached();
       await expect(groupPresetBtn).toBeVisible();
-
-      expect(
-        found?.record.chatFolder.deletedAtTimestampMs == null
-          ? null
-          : toNumber(found?.record.chatFolder.deletedAtTimestampMs)
-      ).toBeGreaterThan(0);
     }
   });
 
@@ -315,23 +318,15 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
     const { phone } = bootstrap;
     const window = await app.getWindow();
 
-    let state = await phone.expectStorageState('initial state');
-    expect(state.version).toBe(1n);
-    expect(state.hasRecord(ALL_CHATS_PREDICATE)).toBe(false);
-
-    // wait for initial creation of story distribution list and "all chats" chat folder
-    state = await phone.waitForStorageState({ after: state });
-    expect(state.version).toBe(2n);
-    expect(state.hasRecord(ALL_CHATS_PREDICATE)).toBe(true);
+    await waitForAllChatsFolder(phone);
 
     await openChatFolderSettings(window);
     const allChatsListItem = getAllChatsListItem(window);
-    const groupPresetAddButton = getGroupsPresetAddButton(window);
 
     // update record
+    let state = await phone.expectStorageState('before removing all chats');
     state = state.removeRecord(ALL_CHATS_PREDICATE);
     state = await phone.setStorageState(state);
-    expect(state.version).toBe(3n);
     expect(state.hasRecord(ALL_CHATS_PREDICATE)).toBe(false);
 
     // sync from phone to app
@@ -340,23 +335,18 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
 
     await expect(allChatsListItem).toBeVisible();
 
-    // Trigger another storage upload
-    await groupPresetAddButton.click();
-    state = await phone.waitForStorageState({ after: state });
-
-    expect(state.version).toBe(4n);
-    expect(state.hasRecord(ALL_CHATS_PREDICATE)).toBe(true);
+    await app.uploadStorageService();
+    await phone.waitForStorageState({
+      after: state,
+      predicate: storageState => storageState.hasRecord(ALL_CHATS_PREDICATE),
+    });
   });
 
   it('should remove duplicate all chats folders from storage service', async () => {
     const { phone } = bootstrap;
     const window = await app.getWindow();
 
-    let state = await phone.expectStorageState('initial state');
-    // wait for initial creation of story distribution list and "all chats" chat folder
-    state = await phone.waitForStorageState({ after: state });
-
-    expect(countAllChatsInStorageState(state)).toBe(1);
+    await waitForAllChatsFolder(phone);
 
     await openChatFolderSettings(window);
     const allChatsListItem = getAllChatsListItem(window);
@@ -365,6 +355,7 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
     const ONE = generateUuid();
     const TWO = generateUuid();
 
+    let state = await phone.expectStorageState('before adding duplicates');
     state = state.addRecord(createAllChatsRecord(ONE));
     state = state.addRecord(createAllChatsRecord(TWO));
 
@@ -377,12 +368,15 @@ describe('storage service/chat folders', function (this: Mocha.Suite) {
     // It should not have created two "all chats" folders
     await expect(allChatsListItem).toHaveCount(1);
 
-    // Trigger another storage upload
+    // The extra folders aren't queued for deletion, so only an upload with a
+    // local change rewrites the manifest without them
     await groupPresetAddButton.click();
-    state = await phone.waitForStorageState({ after: state });
-
     // App should have removed one of the "all chats" folders
-    expect(countAllChatsInStorageState(state)).toBe(1);
+    state = await phone.waitForStorageState({
+      after: state,
+      predicate: storageState =>
+        countAllChatsInStorageState(storageState) === 1,
+    });
 
     // Make sure we took the updated id
     const item = state.findRecord(ALL_CHATS_PREDICATE);

@@ -6,10 +6,13 @@ import lodash from 'lodash';
 
 import { action } from '@storybook/addon-actions';
 import type { Meta, StoryFn } from '@storybook/react';
-import { tw } from '../../axo/tw.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
 
 import { SignalService } from '../../protobuf/index.std.ts';
-import { ConversationColors } from '../../types/Colors.std.ts';
+import {
+  ConversationColors,
+  DEFAULT_BUBBLE_COLOR,
+} from '../../types/ChatStyle.std.ts';
 import type { Props } from './TimelineMessage.dom.tsx';
 import { TimelineMessage } from './TimelineMessage.dom.tsx';
 import { MessageInteractivity, TextDirection } from './Message.dom.tsx';
@@ -26,12 +29,15 @@ import {
 } from '../../types/MIME.std.ts';
 import { ReadStatus } from '../../messages/MessageReadStatus.std.ts';
 import { MessageAudio } from './MessageAudio.dom.tsx';
-import { computePeaks } from '../VoiceNotesPlaybackContext.dom.tsx';
+import { computeWaveform } from '../VoiceNotesPlaybackContext.dom.tsx';
 import { pngUrl } from '../../storybook/Fixtures.std.ts';
 import { getDefaultConversation } from '../../test-helpers/getDefaultConversation.std.ts';
 import { WidthBreakpoint } from '../_util.std.ts';
 import { DAY, HOUR, MINUTE, SECOND } from '../../util/durations/index.std.ts';
-import { ContactFormType } from '../../types/EmbeddedContact.std.ts';
+import {
+  ContactFormType,
+  type EmbeddedContactForUIType,
+} from '../../types/EmbeddedContact.std.ts';
 import { GiftBadgeStates } from '../../types/GiftBadgeStates.std.ts';
 import {
   fakeAttachment,
@@ -44,7 +50,10 @@ import { PaymentEventKind } from '../../types/Payment.std.ts';
 import type { RenderAudioAttachmentProps } from '../../state/smart/renderAudioAttachment.preload.tsx';
 import type { PollVoteWithUserType } from '../../state/selectors/message.preload.ts';
 import { generateAci } from '../../test-helpers/serviceIdUtils.std.ts';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
+import { AxoColor } from '@signalapp/axo/AxoColor';
+import { Uint32 } from '@signalapp/types';
+import { FakeEmoji } from '../../test-helpers/fakeEmoji.std.ts';
 
 const { isBoolean, noop } = lodash;
 
@@ -53,7 +62,8 @@ const { i18n } = window.SignalContext;
 const quoteOptions = {
   none: undefined,
   basic: {
-    conversationColor: ConversationColors[2],
+    bubbleColor: { bubbleColorPreset: 'crimson' },
+    conversationTitle: 'Someone',
     text: 'The quoted message',
     isFromMe: false,
     sentAt: Date.now(),
@@ -63,7 +73,7 @@ const quoteOptions = {
     isViewOnce: false,
     isGiftBadge: false,
   },
-};
+} as const satisfies Record<string, Props['quote']>;
 
 export default {
   title: 'Components/Conversation/TimelineMessage',
@@ -99,7 +109,7 @@ const messageIdToAudioUrl = {
 
 function getJoyReaction() {
   return {
-    emoji: Emoji.JOY,
+    emoji: FakeEmoji.JOY,
     from: getDefaultConversation({
       id: '+14155552674',
       phoneNumber: '+14155552674',
@@ -150,6 +160,7 @@ function MessageAudioContainer({
 
     return {
       loadAndPlay(url: string, positionAsRatio: number) {
+        // oxlint-disable-next-line react/immutability
         onLoadedData = () => {
           play(positionAsRatio);
         };
@@ -159,12 +170,15 @@ function MessageAudioContainer({
       pause() {
         a.pause();
       },
+      // oxlint-disable-next-line react/todo
       set playbackRate(rate: number) {
         a.playbackRate = rate;
       },
+      // oxlint-disable-next-line react/todo
       set currentTime(value: number) {
         a.currentTime = value;
       },
+      // oxlint-disable-next-line react/todo
       get duration() {
         return a.duration;
       },
@@ -184,6 +198,7 @@ function MessageAudioContainer({
   };
 
   const setPlaybackRateAction = (rate: number) => {
+    // oxlint-disable-next-line react/immutability
     audioPlayer.playbackRate = rate;
     setPlaybackRate(rate);
   };
@@ -198,6 +213,7 @@ function MessageAudioContainer({
   };
 
   const setPosition = (value: number) => {
+    // oxlint-disable-next-line react/immutability
     audioPlayer.currentTime = value * audioPlayer.duration;
     setCurrentTime(audioPlayer.currentTime);
   };
@@ -215,7 +231,7 @@ function MessageAudioContainer({
     <MessageAudio
       {...props}
       active={active}
-      computePeaks={computePeaks}
+      computeWaveform={computeWaveform}
       isPinned={false}
       onPlayMessage={handlePlayMessage}
       played={_played}
@@ -242,17 +258,17 @@ const createProps = (overrideProps: Partial<Props> = {}): Props => ({
   canPinMessage: overrideProps.canPinMessage ?? true,
   canReact: true,
   canReply: true,
+  canReplyPrivately: overrideProps.canReplyPrivately ?? false,
   canSendPollVote: true,
   canDownload: true,
   canDeleteForEveryone: overrideProps.canDeleteForEveryone || false,
   canForward: true,
   canRetry: overrideProps.canRetry || false,
   canRetryDeleteForEveryone: overrideProps.canRetryDeleteForEveryone || false,
-  checkForAccount: action('checkForAccount'),
   clearTargetedMessage: action('clearSelectedMessage'),
   containerElementRef: createRef<HTMLElement | null>(),
   containerWidthBreakpoint: WidthBreakpoint.Wide,
-  conversationColor: overrideProps.conversationColor ?? ConversationColors[0],
+  bubbleColor: overrideProps.bubbleColor ?? DEFAULT_BUBBLE_COLOR,
   conversationTitle: overrideProps.conversationTitle ?? 'Conversation Title',
   conversationId: overrideProps.conversationId ?? '',
   conversationType: overrideProps.conversationType || 'direct',
@@ -270,15 +286,18 @@ const createProps = (overrideProps: Partial<Props> = {}): Props => ({
   expirationTimestamp: overrideProps.expirationTimestamp ?? 0,
   getPreferredBadge: overrideProps.getPreferredBadge || (() => undefined),
   giftBadge: overrideProps.giftBadge,
+  handleClickCtaButton: action('handleClickCtaButton'),
   handleDebugMessage: action('handleDebugMessage'),
   i18n,
   platform: 'darwin',
   id: overrideProps.id ?? 'random-message-id',
   // renderingContext: 'storybook',
   interactivity: MessageInteractivity.Normal,
-  interactionMode: overrideProps.interactionMode || 'keyboard',
   isSticker: isBoolean(overrideProps.isSticker)
     ? overrideProps.isSticker
+    : false,
+  isFavoriteSticker: isBoolean(overrideProps.isFavoriteSticker)
+    ? overrideProps.isFavoriteSticker
     : false,
   isBlocked: isBoolean(overrideProps.isBlocked)
     ? overrideProps.isBlocked
@@ -299,10 +318,14 @@ const createProps = (overrideProps: Partial<Props> = {}): Props => ({
   isTapToView: overrideProps.isTapToView,
   isTapToViewError: overrideProps.isTapToViewError,
   isTapToViewExpired: overrideProps.isTapToViewExpired,
+  isTargeted: false,
+  isTargetedCounter: null,
+  isTargetedSource: null,
   isVoiceMessagePlayed: false,
   cancelAttachmentDownload: action('cancelAttachmentDownload'),
   kickOffAttachmentDownload: action('kickOffAttachmentDownload'),
   markAttachmentAsCorrupted: action('markAttachmentAsCorrupted'),
+  markStickerAsFavorite: action('markStickerAsFavorite'),
   messageExpanded: action('messageExpanded'),
   showConversation: action('showConversation'),
   openGiftBadge: action('openGiftBadge'),
@@ -322,6 +345,7 @@ const createProps = (overrideProps: Partial<Props> = {}): Props => ({
   saveAttachment: action('saveAttachment'),
   saveAttachments: action('saveAttachments'),
   setQuoteByMessageId: action('setQuoteByMessageId'),
+  replyPrivately: action('replyPrivately'),
   retryMessageSend: action('retryMessageSend'),
   sendPollVote: overrideProps.sendPollVote ?? action('sendPollVote'),
   copyMessageText: action('copyMessageText'),
@@ -359,8 +383,11 @@ const createProps = (overrideProps: Partial<Props> = {}): Props => ({
   toggleDeleteMessagesModal: action('toggleDeleteMessagesModal'),
   toggleForwardMessagesModal: action('toggleForwardMessagesModal'),
   showLightbox: action('showLightbox'),
-  startConversation: action('startConversation'),
+  startConversationWithSharedContact: action(
+    'startConversationWithSharedContact'
+  ),
   status: overrideProps.status || 'sent',
+  stickerRef: overrideProps.stickerRef,
   text: overrideProps.text ?? '',
   textDirection: overrideProps.textDirection || TextDirection.Default,
   textAttachment: overrideProps.textAttachment || {
@@ -609,7 +636,7 @@ export function ReactionsWiderMessage(): JSX.Element {
     timestamp: Date.now() - 180 * 24 * 60 * 60 * 1000,
     reactions: [
       {
-        emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+        emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
         from: getDefaultConversation({
           isMe: true,
           id: '+14155552672',
@@ -620,7 +647,7 @@ export function ReactionsWiderMessage(): JSX.Element {
         timestamp: Date.now() - 10,
       },
       {
-        emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+        emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
         from: getDefaultConversation({
           id: '+14155552672',
           phoneNumber: '+14155552672',
@@ -630,7 +657,7 @@ export function ReactionsWiderMessage(): JSX.Element {
         timestamp: Date.now() - 10,
       },
       {
-        emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+        emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
         from: getDefaultConversation({
           id: '+14155552673',
           phoneNumber: '+14155552673',
@@ -640,7 +667,7 @@ export function ReactionsWiderMessage(): JSX.Element {
         timestamp: Date.now() - 10,
       },
       {
-        emoji: Emoji.JOY,
+        emoji: FakeEmoji.JOY,
         from: getDefaultConversation({
           id: '+14155552674',
           phoneNumber: '+14155552674',
@@ -650,7 +677,7 @@ export function ReactionsWiderMessage(): JSX.Element {
         timestamp: Date.now() - 10,
       },
       {
-        emoji: Emoji.RAGE,
+        emoji: FakeEmoji.RAGE,
         from: getDefaultConversation({
           id: '+14155552677',
           phoneNumber: '+14155552677',
@@ -660,7 +687,7 @@ export function ReactionsWiderMessage(): JSX.Element {
         timestamp: Date.now() - 10,
       },
       {
-        emoji: Emoji.getVariant(Emoji.THUMBS_DOWN, Emoji.SkinTone.None),
+        emoji: Emoji.getVariant(FakeEmoji.THUMBS_DOWN, Emoji.SkinTone.None),
         from: getDefaultConversation({
           id: '+14155552678',
           phoneNumber: '+14155552678',
@@ -670,7 +697,7 @@ export function ReactionsWiderMessage(): JSX.Element {
         timestamp: Date.now() - 10,
       },
       {
-        emoji: Emoji.HEART,
+        emoji: FakeEmoji.HEART,
         from: getDefaultConversation({
           id: '+14155552679',
           phoneNumber: '+14155552679',
@@ -694,7 +721,7 @@ export function ReactionsShortMessage(): JSX.Element {
     reactions: [
       ...joyReactions,
       {
-        emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+        emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
         from: getDefaultConversation({
           isMe: true,
           id: '+14155552672',
@@ -705,7 +732,7 @@ export function ReactionsShortMessage(): JSX.Element {
         timestamp: Date.now(),
       },
       {
-        emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+        emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
         from: getDefaultConversation({
           id: '+14155552672',
           phoneNumber: '+14155552672',
@@ -715,7 +742,7 @@ export function ReactionsShortMessage(): JSX.Element {
         timestamp: Date.now(),
       },
       {
-        emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+        emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
         from: getDefaultConversation({
           id: '+14155552673',
           phoneNumber: '+14155552673',
@@ -725,7 +752,7 @@ export function ReactionsShortMessage(): JSX.Element {
         timestamp: Date.now(),
       },
       {
-        emoji: Emoji.RAGE,
+        emoji: FakeEmoji.RAGE,
         from: getDefaultConversation({
           id: '+14155552677',
           phoneNumber: '+14155552677',
@@ -735,7 +762,7 @@ export function ReactionsShortMessage(): JSX.Element {
         timestamp: Date.now(),
       },
       {
-        emoji: Emoji.getVariant(Emoji.THUMBS_DOWN, Emoji.SkinTone.None),
+        emoji: Emoji.getVariant(FakeEmoji.THUMBS_DOWN, Emoji.SkinTone.None),
         from: getDefaultConversation({
           id: '+14155552678',
           phoneNumber: '+14155552678',
@@ -745,7 +772,7 @@ export function ReactionsShortMessage(): JSX.Element {
         timestamp: Date.now(),
       },
       {
-        emoji: Emoji.HEART,
+        emoji: FakeEmoji.HEART,
         from: getDefaultConversation({
           id: '+14155552679',
           phoneNumber: '+14155552679',
@@ -784,7 +811,7 @@ LabelInGroup.args = {
   text: 'Hello it is me, the saxophone.',
   contactNameColor: '260',
   contactLabel: {
-    labelEmoji: Emoji.POULTRY_LEG,
+    labelEmoji: Emoji.assertVariant('🍗'),
     labelString: 'Chicken Taster',
   },
 };
@@ -800,7 +827,7 @@ LabelInGroupWithLongName.args = {
   },
   contactNameColor: '260',
   contactLabel: {
-    labelEmoji: Emoji.POULTRY_LEG,
+    labelEmoji: Emoji.assertVariant('🍗'),
     labelString: 'Chicken Taster',
   },
 };
@@ -816,7 +843,7 @@ LabelInGroupWithLongNameAndLongMessage.args = {
   },
   contactNameColor: '260',
   contactLabel: {
-    labelEmoji: Emoji.POULTRY_LEG,
+    labelEmoji: Emoji.assertVariant('🍗'),
     labelString: 'Chicken Taster',
   },
 };
@@ -834,6 +861,40 @@ Sticker.args = {
   ],
   isSticker: true,
   status: 'sent',
+  stickerRef: { packId: 'abc', stickerId: 1 },
+};
+
+export const StickerThatFailsToLoad = Template.bind({});
+StickerThatFailsToLoad.args = {
+  attachments: [
+    fakeAttachment({
+      url: '/fixtures/this-sticker-does-not-exist.webp',
+      fileName: 'this-sticker-does-not-exist.webp',
+      contentType: IMAGE_WEBP,
+      width: 128,
+      height: 128,
+      blurHash: 'LDA,FDBnm+I=p{tkIUI;~UkpELV]',
+    }),
+  ],
+  isSticker: true,
+  status: 'sent',
+};
+
+export const StickerFavorite = Template.bind({});
+StickerFavorite.args = {
+  attachments: [
+    fakeAttachment({
+      url: '/fixtures/512x515-thumbs-up-lincoln.webp',
+      fileName: '512x515-thumbs-up-lincoln.webp',
+      contentType: IMAGE_WEBP,
+      width: 128,
+      height: 128,
+    }),
+  ],
+  isFavoriteSticker: true,
+  isSticker: true,
+  status: 'sent',
+  stickerRef: { packId: 'abc', stickerId: 1 },
 };
 
 export const StickerInGroup = Template.bind({});
@@ -851,6 +912,7 @@ StickerInGroup.args = {
   contactNameColor: '180',
   isSticker: true,
   status: 'sent',
+  stickerRef: { packId: 'abc', stickerId: 1 },
 };
 
 export const StickerWithLabelInGroup = Template.bind({});
@@ -867,9 +929,10 @@ StickerWithLabelInGroup.args = {
   conversationType: 'group',
   isSticker: true,
   status: 'sent',
+  stickerRef: { packId: 'abc', stickerId: 1 },
   contactNameColor: '260',
   contactLabel: {
-    labelEmoji: Emoji.POULTRY_LEG,
+    labelEmoji: Emoji.assertVariant('🍗'),
     labelString: 'Chicken Taster',
   },
 };
@@ -888,13 +951,14 @@ StickerWithLongNameAndLabelInGroup.args = {
   conversationType: 'group',
   isSticker: true,
   status: 'sent',
+  stickerRef: { packId: 'abc', stickerId: 1 },
   author: {
     ...getDefaultConversation(),
     title: 'Long long long long long long long long long long long name',
   },
   contactNameColor: '280',
   contactLabel: {
-    labelEmoji: Emoji.POULTRY_LEG,
+    labelEmoji: Emoji.assertVariant('🍗'),
     labelString: 'Chicken Taster',
   },
 };
@@ -903,7 +967,7 @@ export const Quote = Template.bind({});
 Quote.args = {
   quote: {
     text: 'hello my good friend',
-    conversationColor: 'ultramarine',
+    bubbleColor: DEFAULT_BUBBLE_COLOR,
     conversationTitle: 'Convo',
     isFromMe: false,
     sentAt: 0,
@@ -977,6 +1041,7 @@ DeletedWithExpireTimer.args = {
 
 export function DeletedPending(): JSX.Element {
   const props = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -990,6 +1055,7 @@ export function DeletedPending(): JSX.Element {
 
 export function AdminDeletedPending(): JSX.Element {
   const props = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1004,6 +1070,7 @@ export function AdminDeletedPending(): JSX.Element {
     direction: 'outgoing',
   });
   const propsIncoming = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1028,6 +1095,7 @@ export function AdminDeletedPending(): JSX.Element {
 
 export function DeletedWithError(): JSX.Element {
   const propsPartialError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1036,6 +1104,7 @@ export function DeletedWithError(): JSX.Element {
     direction: 'outgoing',
   });
   const propsError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1054,6 +1123,7 @@ export function DeletedWithError(): JSX.Element {
 
 export function DeletedWithErrorCanRetry(): JSX.Element {
   const propsPartialError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1063,6 +1133,7 @@ export function DeletedWithErrorCanRetry(): JSX.Element {
     direction: 'outgoing',
   });
   const propsError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1090,6 +1161,7 @@ export function AdminDeletedWithError(): JSX.Element {
     },
   };
   const propsOutgoingPartialError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1099,6 +1171,7 @@ export function AdminDeletedWithError(): JSX.Element {
     direction: 'outgoing',
   });
   const propsOutgoingError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1108,6 +1181,7 @@ export function AdminDeletedWithError(): JSX.Element {
     direction: 'outgoing',
   });
   const propsIncomingPartialError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1117,6 +1191,7 @@ export function AdminDeletedWithError(): JSX.Element {
     direction: 'incoming',
   });
   const propsIncomingError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1146,6 +1221,7 @@ export function AdminDeletedWithErrorCanRetry(): JSX.Element {
     },
   };
   const propsOutgoingPartialError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1156,6 +1232,7 @@ export function AdminDeletedWithErrorCanRetry(): JSX.Element {
     direction: 'outgoing',
   });
   const propsOutgoingError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1166,6 +1243,7 @@ export function AdminDeletedWithErrorCanRetry(): JSX.Element {
     direction: 'outgoing',
   });
   const propsIncomingPartialError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1176,6 +1254,7 @@ export function AdminDeletedWithErrorCanRetry(): JSX.Element {
     direction: 'incoming',
   });
   const propsIncomingError = createProps({
+    // oxlint-disable-next-line react/purity
     timestamp: Date.now() - 60 * 1000,
     conversationType: 'group',
     contactNameColor: '100',
@@ -1346,7 +1425,7 @@ LinkPreviewWithLongWord.args = {
 export const LinkPreviewWithQuote = Template.bind({});
 LinkPreviewWithQuote.args = {
   quote: {
-    conversationColor: ConversationColors[2],
+    bubbleColor: { bubbleColorPreset: 'vermilion' },
     conversationTitle: getDefaultConversation().title,
     text: 'The quoted message',
     isFromMe: false,
@@ -1393,6 +1472,32 @@ LinkPreviewWithSmallImage.args = {
         height: 50,
         url: pngUrl,
         width: 50,
+      }),
+      isStickerPack: false,
+      isCallLink: false,
+      title: 'Signal',
+      description:
+        'Say "hello" to a different messaging experience. An unexpected focus on privacy, combined with all of the features you expect.',
+      url: 'https://www.signal.org',
+      date: new Date(2020, 2, 10).valueOf(),
+    },
+  ],
+  status: 'sent',
+  text: 'Be sure to look at https://www.signal.org',
+};
+
+export const LinkPreviewImageThatFailsToLoad = Template.bind({});
+LinkPreviewImageThatFailsToLoad.args = {
+  previews: [
+    {
+      domain: 'signal.org',
+      image: fakeAttachment({
+        contentType: IMAGE_PNG,
+        fileName: 'the-sax.png',
+        height: 50,
+        url: '/fixtures/this-preview-does-not-exist.png',
+        width: 50,
+        blurHash: 'LDA,FDBnm+I=p{tkIUI;~UkpELV]',
       }),
       isStickerPack: false,
       isCallLink: false,
@@ -1802,6 +1907,7 @@ export function BrokenImageWithExpirationTimer(): JSX.Element {
       }),
     ],
     expirationLength: 30 * 1000,
+    // oxlint-disable-next-line react/purity
     expirationTimestamp: Date.now() + 30 * 1000,
     status: 'sent',
   });
@@ -1816,6 +1922,7 @@ export function BrokenImageWithExpirationTimer(): JSX.Element {
       }),
     ],
     expirationLength: 30 * 1000,
+    // oxlint-disable-next-line react/purity
     expirationTimestamp: Date.now() + 30 * 1000,
     status: 'sent',
   });
@@ -2049,6 +2156,7 @@ export function BrokenVideoWithExpirationTimer(): JSX.Element {
       }),
     ],
     expirationLength: 30 * 1000,
+    // oxlint-disable-next-line react/purity
     expirationTimestamp: Date.now() + 30 * 1000,
     status: 'sent',
   });
@@ -2070,6 +2178,7 @@ export function BrokenVideoWithExpirationTimer(): JSX.Element {
       }),
     ],
     expirationLength: 30 * 1000,
+    // oxlint-disable-next-line react/purity
     expirationTimestamp: Date.now() + 30 * 1000,
     status: 'sent',
   });
@@ -2253,6 +2362,86 @@ MultipleImagesWithBodyTextOneTooBig.args = {
   status: 'sent',
 };
 
+export const ImageTooLargeToDisplay = Template.bind({});
+ImageTooLargeToDisplay.args = {
+  attachments: [
+    fakeAttachment({
+      url: pngUrl,
+      fileName: 'enormous.png',
+      contentType: IMAGE_PNG,
+      height: 10000,
+      width: 10000,
+      blurHash: 'LDA,FDBnm+I=p{tkIUI;~UkpELV]',
+    }),
+  ],
+  status: 'sent',
+};
+
+export const ImageMissingDimensions = Template.bind({});
+ImageMissingDimensions.args = {
+  attachments: [
+    fakeAttachment({
+      url: pngUrl,
+      fileName: 'the-sax.png',
+      contentType: IMAGE_PNG,
+      height: undefined,
+      width: undefined,
+      blurHash: 'LDA,FDBnm+I=p{tkIUI;~UkpELV]',
+    }),
+  ],
+  status: 'sent',
+};
+
+export const MultipleImagesWithFirstTooLargeToDisplay = Template.bind({});
+MultipleImagesWithFirstTooLargeToDisplay.args = {
+  attachments: [
+    fakeAttachment({
+      url: pngUrl,
+      fileName: 'enormous.png',
+      contentType: IMAGE_PNG,
+      height: 10000,
+      width: 10000,
+      blurHash: 'LDA,FDBnm+I=p{tkIUI;~UkpELV]',
+    }),
+    fakeAttachment({
+      url: pngUrl,
+      fileName: 'the-sax.png',
+      contentType: IMAGE_PNG,
+      height: 240,
+      width: 320,
+    }),
+    fakeAttachment({
+      url: pngUrl,
+      fileName: 'the-sax.png',
+      contentType: IMAGE_PNG,
+      height: 240,
+      width: 320,
+    }),
+  ],
+  status: 'sent',
+};
+
+export const VideoTooLargeToDisplay = Template.bind({});
+VideoTooLargeToDisplay.args = {
+  attachments: [
+    fakeAttachment({
+      contentType: VIDEO_MP4,
+      fileName: 'enormous.mp4',
+      screenshot: {
+        url: pngUrl,
+        size: 100000,
+        width: 10000,
+        height: 10000,
+        contentType: IMAGE_PNG,
+      },
+      width: 10000,
+      height: 10000,
+      blurHash: 'LDA,FDBnm+I=p{tkIUI;~UkpELV]',
+    }),
+  ],
+  status: 'sent',
+};
+
 export const ImageWithCaption = Template.bind({});
 ImageWithCaption.args = {
   attachments: [
@@ -2313,6 +2502,22 @@ GifInAGroup.args = {
   ],
   conversationType: 'group',
   contactNameColor: '100',
+  status: 'sent',
+};
+
+export const GifThatFailsToLoad = Template.bind({});
+GifThatFailsToLoad.args = {
+  attachments: [
+    fakeAttachment({
+      contentType: VIDEO_MP4,
+      flags: SignalService.AttachmentPointer.Flags.GIF,
+      fileName: 'cat-gif.mp4',
+      url: '/fixtures/this-gif-does-not-exist.mp4',
+      blurHash: 'LDA,FDBnm+I=p{tkIUI;~UkpELV]',
+      width: 400,
+      height: 332,
+    }),
+  ],
   status: 'sent',
 };
 
@@ -2899,8 +3104,6 @@ export function PollAnimationPlayground(): JSX.Element {
         )}
       >
         <label className={tw('mb-2 flex cursor-pointer items-center gap-2')}>
-          {/* FIXME */}
-          {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
           <input
             type="checkbox"
             checked={allowMultiple}
@@ -2915,8 +3118,6 @@ export function PollAnimationPlayground(): JSX.Element {
         </label>
 
         <label className={tw('mb-4 flex cursor-pointer items-center gap-2')}>
-          {/* FIXME */}
-          {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
           <input
             type="checkbox"
             checked={badNetwork}
@@ -3231,7 +3432,7 @@ export function Colors(): JSX.Element {
         <div key={color}>
           {renderOneInBothDirections(
             createProps({
-              conversationColor: color,
+              bubbleColor: { bubbleColorPreset: color },
               text: `Here is a preview of the chat color: ${color}. The color is visible to only you.`,
             })
           )}
@@ -3307,18 +3508,24 @@ export function CustomColor(): JSX.Element {
       {renderThree({
         ...createProps({ text: 'Solid.' }),
         direction: 'outgoing',
-        customColor: {
-          start: { hue: 82, saturation: 35 },
+        bubbleColor: {
+          customColor: {
+            solid: AxoColor.parse('hsl(82, 35%, 30%)').argbInt(),
+          },
         },
       })}
       <br style={{ clear: 'both' }} />
       {renderThree({
         ...createProps({ text: 'Gradient.' }),
         direction: 'outgoing',
-        customColor: {
-          deg: 192,
-          start: { hue: 304, saturation: 85 },
-          end: { hue: 231, saturation: 76 },
+        bubbleColor: {
+          customColor: {
+            gradient: {
+              angle: Uint32.fromNumber(192),
+              start: AxoColor.parse('hsl(304, 85%, 40.33%)').argbInt(),
+              end: AxoColor.parse('hsl(231, 76%, 47%)').argbInt(),
+            },
+          },
         },
       })}
     </>
@@ -3399,7 +3606,7 @@ export const StoryReply = (): JSX.Element => {
     ...createProps({ direction: 'outgoing', text: 'Wow!' }),
     storyReplyContext: {
       authorTitle: conversation.firstName || conversation.title,
-      conversationColor: ConversationColors[0],
+      bubbleColor: DEFAULT_BUBBLE_COLOR,
       isFromMe: false,
       rawAttachment: fakeAttachment({
         url: '/fixtures/snow.jpg',
@@ -3417,7 +3624,7 @@ export const StoryReplyYours = (): JSX.Element => {
     ...createProps({ direction: 'incoming', text: 'Wow!' }),
     storyReplyContext: {
       authorTitle: conversation.firstName || conversation.title,
-      conversationColor: ConversationColors[0],
+      bubbleColor: DEFAULT_BUBBLE_COLOR,
       isFromMe: true,
       rawAttachment: fakeAttachment({
         url: '/fixtures/snow.jpg',
@@ -3435,8 +3642,8 @@ export const StoryReplyEmoji = (): JSX.Element => {
     ...createProps({ text: 'Wow!' }),
     storyReplyContext: {
       authorTitle: conversation.firstName || conversation.title,
-      conversationColor: ConversationColors[0],
-      emoji: Emoji.LIPSTICK,
+      bubbleColor: DEFAULT_BUBBLE_COLOR,
+      emoji: FakeEmoji.HEART,
       isFromMe: false,
       rawAttachment: fakeAttachment({
         url: '/fixtures/snow.jpg',
@@ -3447,7 +3654,8 @@ export const StoryReplyEmoji = (): JSX.Element => {
   });
 };
 
-const fullContact = {
+const aci = generateAci();
+const fullContact: EmbeddedContactForUIType = {
   avatar: {
     avatar: fakeAttachment({
       path: '/fixtures/giphy-GVNvOUpeYmI7e.gif',
@@ -3474,6 +3682,13 @@ const fullContact = {
       type: ContactFormType.HOME,
     },
   ],
+  aci,
+  note: 'note',
+  nickname: {
+    givenName: 'NickGiven',
+    familyName: 'NickFamily',
+  },
+  resolution: { type: 'aci', aci },
 };
 
 export const EmbeddedContactFullContact = Template.bind({});
@@ -3557,19 +3772,22 @@ EmbeddedContactAvatarPermanentError.args = {
 
 export const EmbeddedContactWithSendMessage = Template.bind({});
 EmbeddedContactWithSendMessage.args = {
-  contact: {
-    ...fullContact,
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    firstNumber: fullContact.number[0]!.value,
-    serviceId: generateAci(),
-  },
+  contact: fullContact,
   direction: 'incoming',
   canForward: false,
 };
 
+const emptyContact = {
+  aci: undefined,
+  nickname: undefined,
+  note: undefined,
+  resolution: { type: 'not-on-signal' },
+} satisfies EmbeddedContactForUIType;
+
 export const EmbeddedContactOnlyEmail = Template.bind({});
 EmbeddedContactOnlyEmail.args = {
   contact: {
+    ...emptyContact,
     email: fullContact.email,
   },
   canForward: false,
@@ -3578,6 +3796,7 @@ EmbeddedContactOnlyEmail.args = {
 export const EmbeddedContactGivenName = Template.bind({});
 EmbeddedContactGivenName.args = {
   contact: {
+    ...emptyContact,
     name: {
       givenName: 'Jerry',
     },
@@ -3585,9 +3804,22 @@ EmbeddedContactGivenName.args = {
   canForward: false,
 };
 
-export const EmbeddedContactOrganization = Template.bind({});
-EmbeddedContactOrganization.args = {
+export const EmbeddedContactOrganizationOnly = Template.bind({});
+EmbeddedContactOrganizationOnly.args = {
   contact: {
+    ...emptyContact,
+    organization: 'Company 5',
+  },
+  canForward: false,
+};
+
+export const EmbeddedContactNameAndOrganization = Template.bind({});
+EmbeddedContactNameAndOrganization.args = {
+  contact: {
+    ...emptyContact,
+    name: {
+      givenName: 'Jerry',
+    },
     organization: 'Company 5',
   },
   canForward: false,
@@ -3596,6 +3828,7 @@ EmbeddedContactOrganization.args = {
 export const EmbeddedContactGivenFamilyName = Template.bind({});
 EmbeddedContactGivenFamilyName.args = {
   contact: {
+    ...emptyContact,
     name: {
       givenName: 'Jerry',
       familyName: 'FamilyName',
@@ -3607,6 +3840,7 @@ EmbeddedContactGivenFamilyName.args = {
 export const EmbeddedContactFamilyName = Template.bind({});
 EmbeddedContactFamilyName.args = {
   contact: {
+    ...emptyContact,
     name: {
       familyName: 'FamilyName',
     },
@@ -3947,6 +4181,7 @@ export function PermanentlyUndownloadableAttachments(): JSX.Element {
     ],
     isSticker: true,
     status: 'sent',
+    stickerRef: { packId: 'abc', stickerId: 1 },
   });
   const longMessageProps = createProps({
     text: 'Hello there from a pal! I am sending a long message so that it will wrap a bit, since I like that look.',
@@ -4070,4 +4305,20 @@ SignalReleaseNoteMessage.args = {
       height: 400,
     }),
   ],
+};
+
+export const SignalReleaseNoteMessageCtaDonate = Template.bind({});
+SignalReleaseNoteMessageCtaDonate.args = {
+  isSignalConversation: true,
+  text: 'Signal. Proudly Nonprofit.\n\nDonating earns a badge on your profile. As an independent nonprofit, we rely on donations to securely send your messages, host your calls, and build new features.\n\nWe can’t do this without you.\n\nUS donations are tax deductible.',
+  attachments: [
+    fakeAttachment({
+      url: '/fixtures/donate-heart.png',
+      fileName: 'donate-heart.png',
+      contentType: IMAGE_PNG,
+      width: 400,
+      height: 400,
+    }),
+  ],
+  callToActionId: 'donate',
 };

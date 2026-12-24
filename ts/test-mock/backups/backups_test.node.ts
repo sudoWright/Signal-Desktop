@@ -24,13 +24,15 @@ import {
   getMessageInTimelineByTimestamp,
   sendTextMessage,
   sendReaction,
+  getLoadedImagesInside,
 } from '../helpers.node.ts';
 import { toBase64 } from '../../Bytes.std.ts';
 import { strictAssert } from '../../util/assert.std.ts';
 import { BackupLevel } from '../../services/backups/types.std.ts';
 import { generateNotificationProfileId } from '../../types/NotificationProfile-node.node.ts';
 import { generateAci } from '../../test-helpers/serviceIdUtils.std.ts';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
+import { FakeEmoji } from '../../test-helpers/fakeEmoji.std.ts';
 
 export const debug = createDebug('mock:test:backups');
 
@@ -200,9 +202,7 @@ describe('backups', function (this: Mocha.Suite) {
       await conversationStack
         .getByRole('button', { name: 'Chat color' })
         .click();
-      await conversationStack
-        .locator('.ChatColorPicker__bubble--infrared')
-        .click();
+      await conversationStack.getByRole('option', { name: 'infrared' }).click();
 
       const backButton = conversationStack.locator(
         '.ConversationPanel__header__back-button'
@@ -259,7 +259,7 @@ describe('backups', function (this: Mocha.Suite) {
           targetMessageTimestamp: ourTimestamp,
           reactionTimestamp,
           desktop,
-          emoji: Emoji.getDefaultVariant(Emoji.THUMBS_UP),
+          emoji: Emoji.getDefaultVariant(FakeEmoji.THUMBS_UP),
         })
       );
     }
@@ -286,13 +286,13 @@ describe('backups', function (this: Mocha.Suite) {
     let catPlaintextHash: string;
     {
       const window = await app.getWindow();
-      await getMessageInTimelineByTimestamp(window, catTimestamp)
-        .locator('img')
-        .waitFor();
+      await getLoadedImagesInside(
+        getMessageInTimelineByTimestamp(window, catTimestamp)
+      ).waitFor();
 
       const [catMessage] = await app.getMessagesBySentAt(catTimestamp);
       const [image] = catMessage?.attachments ?? [];
-      strictAssert(image.plaintextHash, 'plaintextHash was calculated');
+      strictAssert(image?.plaintextHash, 'plaintextHash was calculated');
       strictAssert(image.digest, 'digest was calculated at download time');
       strictAssert(
         ciphertextCat.digest,
@@ -314,6 +314,19 @@ describe('backups', function (this: Mocha.Suite) {
 
         debug('Waiting for messages to pinned contact to come through');
         await pinnedElem.click();
+        await window
+          .locator('.ConversationPanel')
+          .locator('.module-message', { hasText: 'cat photo' })
+          .waitFor();
+
+        debug('Waiting for pinned conversation to be marked read');
+        await expect(
+          leftPane
+            .getByTestId(pinned.device.aci)
+            .locator(
+              '.module-conversation-list__item--contact-or-conversation__unread-indicator'
+            )
+        ).toBeHidden();
 
         const contactElem = leftPane.locator(
           `[data-testid="${friend.device.aci}"] >> "respond 4"`
@@ -335,7 +348,8 @@ describe('backups', function (this: Mocha.Suite) {
         debug('Going into the conversation');
         await contactElem.click();
         await window
-          .locator('.ConversationView .module-message >> "respond 4"')
+          .locator('.ConversationPanel')
+          .locator('.module-message', { hasText: 'respond 4' })
           .waitFor();
 
         debug('Waiting for conversation to be marked read');
@@ -345,23 +359,32 @@ describe('backups', function (this: Mocha.Suite) {
         await window.getByTestId('NavTabsItem--Stories').click();
 
         debug('Opening story privacy');
-        await window.locator('.StoriesTab__MoreActionsIcon').click();
+        await window
+          .locator('.NavSidebar__HeaderActions')
+          .getByRole('button', { name: 'More actions' })
+          .click();
         await window.getByRole('menuitem', { name: 'Story Privacy' }).click();
+
+        const dialog = window.getByRole('dialog', { name: 'Story privacy' });
+        await dialog.waitFor();
         await expect(
-          window.locator('.StoriesSettingsModal__overlay')
+          window.locator('.StoriesSettingsModal .module-modal-host__overlay')
         ).toHaveCSS('opacity', '1');
 
         await snapshot('story privacy');
 
         debug('Closing story privacy dialog');
-        await window.locator('.module-Modal__close-button').click();
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await dialog.waitFor({ state: 'detached' });
 
         debug('Switching to settings tab');
-        await window.getByTestId('NavTabsItem--Settings').click();
+        await window.getByRole('tab', { name: 'Settings' }).click();
 
         debug('Opening Notification Profiles list screen');
         await window.getByRole('button', { name: 'Notifications' }).click();
-        await window.getByTestId('ManageNotificationProfiles').click();
+        await window
+          .getByRole('button', { name: 'Notification profiles' })
+          .click();
         await expect(
           window.getByTestId(`EditProfile--${notificationProfileName1}`)
         ).toBeVisible();
@@ -400,12 +423,12 @@ describe('backups', function (this: Mocha.Suite) {
       const [image] = catMessage?.attachments ?? [];
       if (!bootstrapLinkParams.localBackup) {
         strictAssert(
-          image.digest,
+          image?.digest,
           'digest was calculated after download from media tier'
         );
         assert.strictEqual(image.digest, toBase64(ciphertextCat.digest));
       }
-      assert.strictEqual(image.plaintextHash, catPlaintextHash);
+      assert.strictEqual(image?.plaintextHash, catPlaintextHash);
     }
 
     await comparator(app);

@@ -4,17 +4,15 @@
 import classNames from 'classnames';
 import { forwardRef } from 'react';
 import type { ForwardedRef, HTMLAttributes, ReactNode, JSX } from 'react';
-import { tw } from '../../../axo/tw.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
 import type { LocalizerType } from '../../../types/I18N.std.ts';
-import { AxoSymbol } from '../../../axo/AxoSymbol.dom.tsx';
+import { AxoSymbol } from '@signalapp/axo/AxoSymbol';
 import type { ChatFolderPresetId } from './PreferencesChatFoldersPage.dom.tsx';
 
 export const itemClassName = classNames(
   tw('group'),
   'Preferences__ChatFolders__ChatSelection__Item'
 );
-export const itemListItemClassName =
-  'Preferences__ChatFolders__ChatSelection__Item--ListItem';
 export const itemClickableClassName =
   'Preferences__ChatFolders__ChatSelection__Item--Clickable';
 export const itemButtonClassName =
@@ -35,12 +33,25 @@ export const ItemContent = forwardRef(function ItemContent(
   );
 });
 
-export function ItemAvatar(props: {
-  kind: 'Folder' | 'Add' | ChatFolderPresetId;
-}): JSX.Element {
+type ItemAvatarKind = 'Folder' | 'Add' | ChatFolderPresetId;
+
+const ITEM_AVATAR_KINDS: Record<ItemAvatarKind, string> = {
+  Folder: 'Preferences__ChatFolders__ChatSelection__ItemAvatar--Folder',
+  Add: 'Preferences__ChatFolders__ChatSelection__ItemAvatar--Add',
+  UnreadChats:
+    'Preferences__ChatFolders__ChatSelection__ItemAvatar--UnreadChats',
+  DirectChats:
+    'Preferences__ChatFolders__ChatSelection__ItemAvatar--DirectChats',
+  GroupChats: 'Preferences__ChatFolders__ChatSelection__ItemAvatar--GroupChats',
+};
+
+export function ItemAvatar(props: { kind: ItemAvatarKind }): JSX.Element {
   return (
     <span
-      className={`Preferences__ChatFolders__ChatSelection__ItemAvatar Preferences__ChatFolders__ChatSelection__ItemAvatar--${props.kind}`}
+      className={classNames(
+        'Preferences__ChatFolders__ChatSelection__ItemAvatar',
+        ITEM_AVATAR_KINDS[props.kind]
+      )}
     />
   );
 }

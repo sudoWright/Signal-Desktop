@@ -3,7 +3,6 @@
 
 import { assert } from 'chai';
 import * as sinon from 'sinon';
-import { EventEmitter } from 'node:events';
 import { v4 as uuid } from 'uuid';
 
 import { ReleaseNoteAndMegaphoneFetcher } from '../../services/releaseNoteAndMegaphoneFetcher.preload.ts';
@@ -11,8 +10,8 @@ import * as durations from '../../util/durations/index.std.ts';
 import { saveNewMessageBatcher } from '../../util/messageBatcher.preload.ts';
 import type { CIType } from '../../CI.preload.ts';
 import type { ConversationModel } from '../../models/conversations.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
-import { DataReader, DataWriter } from '../../sql/Client.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
+import { DataReader, DataWriter } from '../../sql/Client.dom.ts';
 import type { RemoteMegaphoneId } from '../../types/Megaphone.std.ts';
 import { generateAci } from '../../test-helpers/serviceIdUtils.std.ts';
 
@@ -84,6 +83,7 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
     manifestHash?: string;
     manifestAnnouncements?: Array<{
       uuid: string;
+      countries?: string;
       desktopMinVersion: string;
       ctaId: string;
       link: string;
@@ -91,6 +91,7 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
     manifestMegaphones?: Array<{
       uuid: string;
       priority: number;
+      countries?: string;
       desktopMinVersion: string;
       dontShowBeforeEpochSeconds: number;
       dontShowAfterEpochSeconds: number;
@@ -150,7 +151,6 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
       now = 1621500000000,
     } = options;
 
-    const events = new EventEmitter();
     const fakeNoteUuid = uuid();
     fakeMegaphoneUuid = uuid();
 
@@ -222,14 +222,18 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
         ],
       }),
       getReleaseNoteHash: sandbox.stub().resolves('note-hash-1'),
-      getReleaseNote: sandbox.stub().resolves(
-        releaseNote || {
-          uuid: fakeNoteUuid,
-          title: 'New Release',
-          body: 'This is the body text of the release note',
-          bodyRanges: [{ start: 0, length: 4, style: 'bold' }],
-        }
-      ),
+      getReleaseNote: sandbox
+        .stub()
+        .callsFake(async ({ uuid: requestUuid }) => {
+          return (
+            releaseNote ?? {
+              uuid: requestUuid,
+              title: 'New Release',
+              body: 'This is the body text of the release note',
+              bodyRanges: [{ start: 0, length: 4, style: 'bold' }],
+            }
+          );
+        }),
       getReleaseNoteImageAttachment: sandbox.stub().resolves({
         imageData: new Uint8Array([1, 2, 3]),
         contentType: 'image/png',
@@ -239,10 +243,6 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
     // Stub other globals
     sandbox.stub(window.SignalContext, 'getI18nLocale').returns('en-US');
     sandbox.stub(window, 'getVersion').returns(currentVersion);
-
-    // Mock Whisper events
-    const fakeWhisperEvents = new EventEmitter();
-    sandbox.stub(window.Whisper, 'events').value(fakeWhisperEvents);
 
     // Mock saveNewMessageBatcher
     sandbox.stub(saveNewMessageBatcher, 'add').resolves();
@@ -254,11 +254,7 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
 
     // Helper to run fetcher and wait for completion
     const runFetcherAndWaitForCompletion = async () => {
-      await ReleaseNoteAndMegaphoneFetcher.init(
-        serverStubs,
-        events,
-        isNewVersion
-      );
+      await ReleaseNoteAndMegaphoneFetcher.init(serverStubs, isNewVersion);
 
       // Wait for SignalCI.handleEvent to be called
       const signalCI = window.SignalCI as unknown as {
@@ -309,7 +305,6 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
     return {
       // Core objects
       sandbox,
-      events,
       fakeConversation,
       serverStubs,
 
@@ -350,7 +345,7 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
     window.SignalCI = originalSignalCI!;
 
     // Reset storage state
-    await itemStorage.fetch();
+    await itemStorage.fetch({ DataReader, DataWriter });
 
     // Reset conversation controller for next test
     window.ConversationController.reset();
@@ -461,6 +456,69 @@ describe('ReleaseNoteAndMegaphoneFetcher', () => {
       sinon.assert.called(window.MessageCache.register as sinon.SinonStub);
 
       assert.strictEqual(getCurrentWatermark(), 'v1.37.0');
+    });
+
+    it('processes only release notes with matching countries value', async () => {
+      const noteVersion = 'v1.37.0';
+      const baseNote = {
+        desktopMinVersion: noteVersion,
+        ctaId: 'test-cta',
+        link: 'https://signal.org',
+      };
+      const noteForMyCountry = {
+        ...baseNote,
+        uuid: uuid(),
+        countries: '1:1000000',
+      };
+      const noteForDifferentCountry = {
+        ...baseNote,
+        uuid: uuid(),
+        countries: '20:1000000,212:1000000,213:1000000,216:1000000',
+      };
+      const noteForMyCountryBucketZeroPPM = {
+        ...baseNote,
+        uuid: uuid(),
+        countries: '1:0',
+      };
+      const noteWildcard = {
+        ...baseNote,
+        uuid: uuid(),
+        countries: '*:1000000',
+      };
+      const manifestAnnouncements = [
+        noteForDifferentCountry,
+        noteForMyCountry,
+        noteForMyCountryBucketZeroPPM,
+        noteWildcard,
+      ];
+
+      const { setupStorage, runFetcherAndWaitForCompletion, serverStubs } =
+        await setupTest({
+          storedPreviousManifestHash: 'old-hash',
+          manifestHash: 'new-hash-123',
+          currentVersion: noteVersion,
+          noteVersion,
+          storedVersionWatermark: 'v1.36.0',
+          isNewVersion: true,
+          manifestAnnouncements,
+        });
+
+      await setupStorage();
+      await runFetcherAndWaitForCompletion();
+
+      sinon.assert.calledTwice(serverStubs.getReleaseNote);
+      sinon.assert.calledWithMatch(
+        serverStubs.getReleaseNote,
+        sinon.match({ uuid: noteForMyCountry.uuid })
+      );
+      sinon.assert.calledWithMatch(
+        serverStubs.getReleaseNote,
+        sinon.match({ uuid: noteWildcard.uuid })
+      );
+
+      const messageRegisterStub = window.MessageCache
+        .register as sinon.SinonStub;
+      sinon.assert.calledTwice(messageRegisterStub);
     });
 
     it('processes megaphones', async () => {

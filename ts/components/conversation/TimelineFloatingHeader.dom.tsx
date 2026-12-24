@@ -10,7 +10,7 @@ import type { LocalizerType } from '../../types/Util.std.ts';
 import { drop } from '../../util/drop.std.ts';
 import { TimelineDate } from './TimelineDateHeader.dom.tsx';
 import { Spinner } from '../Spinner.dom.tsx';
-import { tw } from '../../axo/tw.dom.tsx';
+import { tw } from '@signalapp/axo/tw';
 
 export type PropsType = Readonly<{
   i18n: LocalizerType;
@@ -73,10 +73,9 @@ export function TimelineFloatingHeader({
       aria-level={5}
       className={classNames(
         'TimelineFloatingHeader',
-        `TimelineFloatingHeader--${
-          // oxlint-disable-next-line signal-desktop/enforce-tw
-          visible && hasRendered ? 'visible' : 'hidden'
-        }`
+        visible && hasRendered
+          ? 'TimelineFloatingHeader--visible'
+          : 'TimelineFloatingHeader--hidden'
       )}
       role="heading"
       style={style}

@@ -5,7 +5,7 @@ import { assert } from 'chai';
 import fsExtra from 'fs-extra';
 import { v4 as generateUuid } from 'uuid';
 import { readdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { join, dirname } from 'node:path';
 
 import { missingCaseError } from '../util/missingCaseError.std.ts';
 import {
@@ -14,22 +14,27 @@ import {
 } from '../../app/attachments.node.ts';
 
 import { IMAGE_JPEG, LONG_MESSAGE } from '../types/MIME.std.ts';
-import type { MessageAttributesType } from '../model-types.d.ts';
+import type { MessageAttributesType } from '../model-types.std.ts';
 import type { AttachmentType } from '../types/Attachment.std.ts';
 import {
   getAbsoluteAttachmentPath,
   getAbsoluteDownloadsPath,
-  getAbsoluteDraftPath,
   maybeDeleteAttachmentFile,
 } from '../util/migrations.preload.ts';
+import { getDraftPath } from '../../app/attachments.node.ts';
 import { strictAssert } from '../util/assert.std.ts';
 import {
   cleanupAllMessageAttachmentFiles,
   cleanupAttachmentFiles,
   cleanupMessages,
 } from '../util/cleanup.preload.ts';
-import { DataReader, DataWriter } from '../sql/Client.preload.ts';
+import { applyDeleteAttachmentFromMessage } from '../util/deleteForMe.preload.ts';
+import { DataReader, DataWriter } from '../sql/Client.dom.ts';
+import { MessageModel } from '../models/messages.dom.ts';
+import { MessageCache } from '../services/MessageCache.preload.ts';
+import { itemStorage } from '../textsecure/Storage.dom.ts';
 import {
+  testAttachmentDigest,
   testAttachmentLocalKey,
   testPlaintextHash,
 } from '../test-helpers/attachments.node.ts';
@@ -47,7 +52,7 @@ function getAbsolutePath(
     case 'download':
       return getAbsoluteDownloadsPath(path);
     case 'draft':
-      return getAbsoluteDraftPath(path);
+      return join(getDraftPath(window.SignalContext.config.userDataPath), path);
     default:
       throw missingCaseError(type);
   }
@@ -173,6 +178,9 @@ describe('deleteMessageAttachments', () => {
       attachments: [composeAttachment(), composeAttachment()],
       contact: [
         {
+          aci: undefined,
+          note: undefined,
+          nickname: undefined,
           avatar: {
             isProfile: false,
             avatar: composeAttachment(),
@@ -302,7 +310,7 @@ describe('deleteMessageAttachments', () => {
     });
 
     it('is not safe to delete if the file is protected, even if no references', async () => {
-      await DataWriter._protectAttachmentPathFromDeletion({
+      await DataWriter.protectAttachmentPathFromDeletion({
         path: 'attachment0',
       });
 
@@ -362,6 +370,7 @@ describe('deleteMessageAttachments', () => {
         ...message1,
         id: generateUuid(),
         attachments: [
+          // @ts-expect-error - broken after renaming model-types
           {
             ...attachment1,
             ...existingDataForMessage2,
@@ -372,6 +381,7 @@ describe('deleteMessageAttachments', () => {
         ...message1,
         id: generateUuid(),
         attachments: [
+          // @ts-expect-error - broken after renaming model-types
           {
             ...attachment1,
             ...existingDataForMessage3,
@@ -465,6 +475,7 @@ describe('deleteMessageAttachments', () => {
       await writeFiles(NUM_ATTACHMENT_FILES_IN_MESSAGE, 'attachment');
       await writeFiles(NUM_DOWNLOAD_FILES_IN_MESSAGE, 'download');
       const message1 = composeMessageWithAllAttachments();
+      // @ts-expect-error - broken after renaming model-types
       const duplicatedAttachment: AttachmentType = message1.attachments?.[0];
       const message2: MessageAttributesType = {
         ...composeMessage(),
@@ -494,6 +505,7 @@ describe('deleteMessageAttachments', () => {
       await writeFiles(NUM_ATTACHMENT_FILES_IN_MESSAGE, 'attachment');
       await writeFiles(NUM_DOWNLOAD_FILES_IN_MESSAGE, 'download');
       const message1 = composeMessageWithAllAttachments();
+      // @ts-expect-error - broken after renaming model-types
       const attachment1: AttachmentType = message1.attachments?.[0];
 
       assert.strictEqual(attachmentIndex, NUM_ATTACHMENT_FILES_IN_MESSAGE);
@@ -620,13 +632,85 @@ describe('deleteMessageAttachments', () => {
         },
       };
 
-      await DataWriter._protectAttachmentPathFromDeletion({
+      await DataWriter.protectAttachmentPathFromDeletion({
         path: 'attachment0',
       });
       await cleanupAttachmentFiles(attachment);
       assert.sameDeepMembers(listFiles('attachment'), [
         'attachment0',
         'attachment4',
+      ]);
+    });
+  });
+
+  describe('applyDeleteAttachmentFromMessage', () => {
+    beforeEach(async () => {
+      await itemStorage.user.setAciAndDeviceId(generateAci(), 1);
+      MessageCache.install();
+      await writeFiles(4, 'attachment');
+    });
+
+    it('deletes the attachment from edit history', async () => {
+      const clientUuid = generateUuid();
+      const photo: AttachmentType = {
+        size: 1,
+        contentType: IMAGE_JPEG,
+        version: 2,
+        path: 'attachment0',
+        clientUuid,
+        digest: testAttachmentDigest(),
+        plaintextHash: testPlaintextHash(),
+        thumbnail: { size: 1, contentType: IMAGE_JPEG, path: 'attachment1' },
+      };
+      const otherPhoto: AttachmentType = {
+        size: 1,
+        contentType: IMAGE_JPEG,
+        version: 2,
+        path: 'attachment2',
+        clientUuid: generateUuid(),
+        digest: testAttachmentDigest(),
+        plaintextHash: testPlaintextHash(),
+        thumbnail: { size: 1, contentType: IMAGE_JPEG, path: 'attachment3' },
+      };
+      const attributes: MessageAttributesType = {
+        ...composeMessage(),
+        attachments: [photo, otherPhoto],
+        editHistory: [
+          {
+            timestamp: Date.now(),
+            received_at: Date.now(),
+            attachments: [photo, otherPhoto],
+          },
+          {
+            timestamp: Date.now() - 1,
+            received_at: Date.now() - 1,
+            attachments: [{ ...photo }],
+          },
+        ],
+      };
+      const message = window.MessageCache.register(
+        new MessageModel(attributes)
+      );
+
+      await applyDeleteAttachmentFromMessage(
+        message,
+        { clientUuid },
+        { logId: 'test', shouldSave: false }
+      );
+
+      assert.deepStrictEqual(
+        message.get('attachments')?.map(item => item.path),
+        ['attachment2']
+      );
+      assert.deepStrictEqual(
+        message.get('editHistory')?.map(edit => {
+          return edit.attachments?.map(item => item.path);
+        }),
+        [['attachment2'], []]
+      );
+      assert.sameDeepMembers(listFiles('attachment'), [
+        'attachment2',
+        'attachment3',
       ]);
     });
   });

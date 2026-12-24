@@ -2,14 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { ReactNode, JSX, RefObject, MouseEvent } from 'react';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import classNames from 'classnames';
 import lodash from 'lodash';
 import type { DraftBodyRanges } from '../types/BodyRange.std.ts';
 import type { LocalizerType } from '../types/Util.std.ts';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import type { InputApi } from './CompositionInput.dom.tsx';
-import type { PreferredBadgeSelectorType } from '../state/selectors/badges.preload.ts';
+import type { PreferredBadgeSelectorType } from '../state/selectors/badges.std.ts';
 import type { ReplyType, StorySendStateType } from '../types/Stories.std.ts';
 import { StoryViewTargetType } from '../types/Stories.std.ts';
 import { Avatar, AvatarSize } from './Avatar.dom.tsx';
@@ -28,18 +35,19 @@ import { Tabs } from './Tabs.dom.tsx';
 import { Theme } from '../util/theme.std.ts';
 import { ThemeType } from '../types/Util.std.ts';
 import { WidthBreakpoint } from './_util.std.ts';
-import { getAvatarColor } from '../types/Colors.std.ts';
+import { DEFAULT_BUBBLE_COLOR } from '../types/ChatStyle.std.ts';
+import { getAvatarColor } from '../types/Avatar.std.ts';
 import { shouldNeverBeCalled } from '../util/shouldNeverBeCalled.std.ts';
 import { FunEmojiPicker } from './fun/FunEmojiPicker.dom.tsx';
 import { FunEmojiPickerButton } from './fun/FunButton.dom.tsx';
 import type { FunEmojiSelection } from './fun/panels/FunPanelEmojis.dom.tsx';
 import { useConfirmDiscard } from '../hooks/useConfirmDiscard.dom.tsx';
-import { AxoContextMenu } from '../axo/AxoContextMenu.dom.tsx';
-import type { AxoMenuBuilder } from '../axo/AxoMenuBuilder.dom.tsx';
+import { AxoContextMenu } from '@signalapp/axo/AxoContextMenu';
+import type { AxoMenuBuilder } from '@signalapp/axo/AxoMenuBuilder';
 import { drop } from '../util/drop.std.ts';
 import type { ContactModalStateType } from '../types/globalModals.std.ts';
-import type { Emoji } from '../axo/emoji.std.ts';
-import { AxoConfirmDialog } from '../axo/AxoConfirmDialog.dom.tsx';
+import type { Emoji } from '@signalapp/emoji';
+import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
 import { strictAssert } from '../util/assert.std.ts';
 
 const { noop, orderBy } = lodash;
@@ -52,7 +60,6 @@ const MESSAGE_DEFAULT_PROPS = {
   canRetryDeleteForEveryone: false,
   canSendPollVote: false,
   retryDeleteForEveryone: shouldNeverBeCalled,
-  checkForAccount: shouldNeverBeCalled,
   clearTargetedMessage: shouldNeverBeCalled,
   containerWidthBreakpoint: WidthBreakpoint.Medium,
   doubleCheckMissingQuoteReference: shouldNeverBeCalled,
@@ -62,6 +69,7 @@ const MESSAGE_DEFAULT_PROPS = {
   isSelected: false,
   isSelectMode: false,
   isSMS: false,
+  handleClickCtaButton: shouldNeverBeCalled,
   onToggleSelect: shouldNeverBeCalled,
   onReplyToMessage: shouldNeverBeCalled,
   kickOffAttachmentDownload: shouldNeverBeCalled,
@@ -87,7 +95,7 @@ const MESSAGE_DEFAULT_PROPS = {
   showLightboxForViewOnceMedia: shouldNeverBeCalled,
   showMediaNoLongerAvailableToast: shouldNeverBeCalled,
   showTapToViewNotAvailableModal: shouldNeverBeCalled,
-  startConversation: shouldNeverBeCalled,
+  startConversationWithSharedContact: shouldNeverBeCalled,
   theme: ThemeType.dark,
   viewStory: shouldNeverBeCalled,
 };
@@ -221,6 +229,11 @@ export function StoryViewsNRepliesModal({
     }
   }, [currentTab, replies.length]);
 
+  // Only on open: switching tabs must leave focus on the tab
+  useEffect(() => {
+    inputApiRef.current?.focus();
+  }, []);
+
   const tryClose = useRef<(() => void) | null>(null);
   const [confirmDiscardModal, confirmDiscardIf] = useConfirmDiscard({
     i18n,
@@ -234,6 +247,7 @@ export function StoryViewsNRepliesModal({
   const onTryClose = useCallback(() => {
     confirmDiscardIf(emojiPickerOpen || messageBodyText.length > 0, onClose);
   }, [confirmDiscardIf, emojiPickerOpen, messageBodyText, onClose]);
+  // oxlint-disable-next-line react/refs
   tryClose.current = onTryClose;
 
   if (group && group.left) {
@@ -246,6 +260,7 @@ export function StoryViewsNRepliesModal({
     composerElement = (
       <>
         <ReactionPicker
+          autoFocus={false}
           i18n={i18n}
           onPick={emoji => {
             onReact(emoji);
@@ -265,7 +280,7 @@ export function StoryViewsNRepliesModal({
               inputApi={inputApiRef}
               isActive
               isFormattingEnabled={isFormattingEnabled}
-              moduleClassName="StoryViewsNRepliesModal__input"
+              className="StoryViewsNRepliesModal__input"
               onCloseLinkPreview={noop}
               showRecoveryKeyPasteWarning={false}
               onEditorStateChange={({ messageText }) => {
@@ -392,7 +407,7 @@ export function StoryViewsNRepliesModal({
     );
   } else if (sortedViews.length) {
     viewsElement = (
-      <div className="StoryViewsNRepliesModal__views">
+      <div>
         {sortedViews.map(view => (
           <div
             className="StoryViewsNRepliesModal__view"
@@ -416,7 +431,7 @@ export function StoryViewsNRepliesModal({
             {view.updatedAt && (
               <MessageTimestamp
                 i18n={i18n}
-                module="StoryViewsNRepliesModal__view--timestamp"
+                className="StoryViewsNRepliesModal__view--timestamp"
                 timestamp={view.updatedAt}
               />
             )}
@@ -437,7 +452,7 @@ export function StoryViewsNRepliesModal({
       <Tabs
         selectedTab={currentTab}
         onTabChange={onTabChange}
-        moduleClassName="StoryViewsNRepliesModal__tabs"
+        className="StoryViewsNRepliesModal__tabs"
         tabs={[
           {
             id: StoryViewsNRepliesTab.Views,
@@ -476,7 +491,7 @@ export function StoryViewsNRepliesModal({
       <Modal
         modalName="StoryViewsNRepliesModal"
         i18n={i18n}
-        moduleClassName={classNames({
+        className={classNames({
           StoryViewsNRepliesModal: true,
           'StoryViewsNRepliesModal--group': Boolean(group),
         })}
@@ -655,7 +670,7 @@ function ReplyOrReactionMessage({
             <MessageTimestamp
               i18n={i18n}
               isRelativeTime
-              module="StoryViewsNRepliesModal__reply--timestamp"
+              className="StoryViewsNRepliesModal__reply--timestamp"
               timestamp={reply.timestamp}
             />
           </div>
@@ -673,7 +688,7 @@ function ReplyOrReactionMessage({
         bodyRanges={reply.bodyRanges}
         contactNameColor={reply.contactNameColor}
         containerElementRef={containerElementRef}
-        conversationColor="ultramarine"
+        bubbleColor={DEFAULT_BUBBLE_COLOR}
         conversationId={reply.conversationId}
         conversationTitle={reply.author.title}
         conversationType="group"
@@ -685,7 +700,6 @@ function ReplyOrReactionMessage({
         platform={platform}
         id={reply.id}
         interactivity={MessageInteractivity.Normal}
-        interactionMode="mouse"
         isSpoilerExpanded={isSpoilerExpanded}
         isSignalConversation={false}
         isVoiceMessagePlayed={false}
@@ -700,6 +714,9 @@ function ReplyOrReactionMessage({
         showContactModal={showContactModal}
         showSpoiler={showSpoiler}
         text={reply.body}
+        isTargeted={false}
+        isTargetedCounter={null}
+        isTargetedSource={null}
         textDirection={TextDirection.Default}
         timestamp={reply.timestamp}
       />

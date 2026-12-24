@@ -28,8 +28,9 @@ import type {
 
 import type { SmartContactRendererType } from '../../groupChange.std.ts';
 import { renderChange } from '../../groupChange.std.ts';
-import { AxoConfirmDialog } from '../../axo/AxoConfirmDialog.dom.tsx';
-import { AxoDialog } from '../../axo/AxoDialog.dom.tsx';
+import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
+import { AxoDialog } from '@signalapp/axo/AxoDialog';
+import { tw } from '@signalapp/axo/tw';
 
 const { get } = lodash;
 
@@ -215,10 +216,11 @@ function GroupV2Detail({
             </AxoDialog.Header>
             <AxoDialog.Body>
               <AxoDialog.Description>
-                <GroupDescriptionText text={detail.description} />
+                <div className={tw('text-primary')}>
+                  <GroupDescriptionText text={detail.description} />
+                </div>
               </AxoDialog.Description>
             </AxoDialog.Body>
-            <AxoDialog.Footer />
           </AxoDialog.Content>
         </AxoDialog.Root>
       );
@@ -328,6 +330,7 @@ export function GroupV2Change(props: PropsType): ReactElement {
   return (
     <>
       {renderChange<JSX.Element>(change, {
+        areWeAdmin,
         i18n,
         ourAci,
         ourPni,

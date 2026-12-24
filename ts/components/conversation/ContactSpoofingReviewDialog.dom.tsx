@@ -5,7 +5,7 @@ import type { ReactNode, JSX } from 'react';
 import { useState } from 'react';
 import type { LocalizerType, ThemeType } from '../../types/Util.std.ts';
 import type { ConversationType } from '../../state/ducks/conversations.preload.ts';
-import type { PreferredBadgeSelectorType } from '../../state/selectors/badges.preload.ts';
+import type { PreferredBadgeSelectorType } from '../../state/selectors/badges.std.ts';
 import {
   MessageRequestActionsConfirmation,
   MessageRequestState,
@@ -17,9 +17,10 @@ import { assertDev } from '../../util/assert.std.ts';
 import { missingCaseError } from '../../util/missingCaseError.std.ts';
 import { isInSystemContacts } from '../../util/isInSystemContacts.std.ts';
 import type { ContactModalStateType } from '../../types/globalModals.std.ts';
-import { AxoDialog } from '../../axo/AxoDialog.dom.tsx';
-import { tw } from '../../axo/tw.dom.tsx';
-import { AxoButton } from '../../axo/AxoButton.dom.tsx';
+import { AxoDialog } from '@signalapp/axo/AxoDialog';
+import { tw } from '@signalapp/axo/tw';
+import { AxoButton } from '@signalapp/axo/AxoButton';
+import { isSignalConversation } from '../../util/isReservedConversation.dom.ts';
 
 export type ReviewPropsType = Readonly<
   | {
@@ -60,11 +61,13 @@ export type PropsType = {
   toggleSignalConnectionsModal: () => void;
   getPreferredBadge: PreferredBadgeSelectorType;
   i18n: LocalizerType;
+  isGroupSuperRemoveEnabled: boolean;
   onClose: () => void;
   showContactModal: (payload: ContactModalStateType) => void;
   removeMember: (
     conversationId: string,
-    memberConversationId: string
+    memberConversationId: string,
+    options?: { deleteData: boolean }
   ) => unknown;
   theme: ThemeType;
 } & ReviewPropsType;
@@ -86,6 +89,7 @@ export function ContactSpoofingReviewDialog(props: PropsType): JSX.Element {
     toggleSignalConnectionsModal,
     getPreferredBadge,
     i18n,
+    isGroupSuperRemoveEnabled,
     onClose,
     showContactModal,
     removeMember,
@@ -120,6 +124,7 @@ export function ContactSpoofingReviewDialog(props: PropsType): JSX.Element {
             conversationName={affectedConversation}
             i18n={i18n}
             isBlocked={affectedConversation.isBlocked ?? false}
+            isSignalConversation={isSignalConversation(affectedConversation)}
             isReported={affectedConversation.isReported ?? false}
             state={
               type === ConfirmationStateType.ConfirmingDelete
@@ -171,11 +176,12 @@ export function ContactSpoofingReviewDialog(props: PropsType): JSX.Element {
             conversation={affectedConversation}
             group={group}
             i18n={i18n}
+            isGroupSuperRemoveEnabled={isGroupSuperRemoveEnabled}
             onClose={() => {
               setConfirmationState(undefined);
             }}
-            onRemove={() => {
-              removeMember(conversationId, affectedConversation.id);
+            onRemove={(options?: { deleteData: boolean }) => {
+              removeMember(conversationId, affectedConversation.id, options);
             }}
           />
         );
@@ -203,14 +209,14 @@ export function ContactSpoofingReviewDialog(props: PropsType): JSX.Element {
       title = i18n('icu:ContactSpoofingReviewDialog__title');
       contents = (
         <>
-          <div className={tw('mb-2.5 type-body-medium text-secondary')}>
+          <div className={tw('mb-2.5')}>
             <AxoDialog.Description>
               {i18n('icu:ContactSpoofingReviewDialog__description')}
             </AxoDialog.Description>
           </div>
-          <h2 className={tw('type-title-small text-primary')}>
+          <h3 className={tw('font-semibold text-primary')}>
             {i18n('icu:ContactSpoofingReviewDialog__possibly-unsafe-title')}
-          </h2>
+          </h3>
           <ContactSpoofingReviewDialogPerson
             conversation={possiblyUnsafe.conversation}
             getPreferredBadge={getPreferredBadge}
@@ -249,9 +255,9 @@ export function ContactSpoofingReviewDialog(props: PropsType): JSX.Element {
             </div>
           </ContactSpoofingReviewDialogPerson>
           <hr className={tw('my-2.5 border-0 border-t border-t-secondary')} />
-          <h2 className={tw('type-title-small text-primary')}>
+          <h3 className={tw('type-body-medium font-semibold text-primary')}>
             {i18n('icu:ContactSpoofingReviewDialog__safe-title')}
-          </h2>
+          </h3>
           <ContactSpoofingReviewDialogPerson
             conversation={safe.conversation}
             getPreferredBadge={getPreferredBadge}
@@ -402,7 +408,6 @@ export function ContactSpoofingReviewDialog(props: PropsType): JSX.Element {
           <AxoDialog.Close />
         </AxoDialog.Header>
         <AxoDialog.Body>{contents}</AxoDialog.Body>
-        <AxoDialog.Footer />
       </AxoDialog.Content>
     </AxoDialog.Root>
   );

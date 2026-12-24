@@ -8,7 +8,7 @@ import { isEqual } from 'lodash';
 import { Timeline } from '../../components/conversation/Timeline.dom.tsx';
 import { useCallingActions } from '../ducks/calling.preload.ts';
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
-import { getPreferredBadgeSelector } from '../selectors/badges.preload.ts';
+import { getPreferredBadgeSelector } from '../selectors/badges.std.ts';
 import {
   getConversationMessagesSelector,
   getConversationSelector,
@@ -33,7 +33,7 @@ import { getCallHistorySelector } from '../selectors/callHistory.std.ts';
 import { getCallIdFromEra } from '../../util/callDisposition.preload.ts';
 import { mapItemsIntoCollapseSets } from '../../util/CollapseSet.std.ts';
 import type { CollapseSet } from '../../util/CollapseSet.std.ts';
-import { isSignalConversation } from '../../util/isSignalConversation.dom.ts';
+import { isSignalConversation } from '../../util/isReservedConversation.dom.ts';
 import { getIsInFullScreenCall } from '../selectors/isInFullScreenCall.std.ts';
 
 type ExternalProps = {
@@ -131,6 +131,7 @@ export const SmartTimeline = memo(function SmartTimeline({
   } = conversationMessages;
 
   const previousCollapseSet = useRef<Array<CollapseSet> | undefined>(undefined);
+  // oxlint-disable-next-line react/purity
   const midnightToday = getMidnight(Date.now());
   const { collapseSets, updatedOldestLastSeenIndex, updatedScrollToIndex } =
     useMemo(() => {
@@ -154,12 +155,16 @@ export const SmartTimeline = memo(function SmartTimeline({
       // But we need to massage items based on the values from these params. So, if we
       // generate the same data, we would like to return the same object.
       if (
+        // oxlint-disable-next-line react/refs
         previousCollapseSet.current &&
+        // oxlint-disable-next-line react/refs
         isEqual(resultSets, previousCollapseSet.current)
       ) {
+        // oxlint-disable-next-line react/refs
         resultSets = previousCollapseSet.current;
       }
 
+      // oxlint-disable-next-line react/refs
       previousCollapseSet.current = resultSets;
 
       return {

@@ -24,7 +24,8 @@ import type { FunGifSelection, GifType } from './panels/FunPanelGifs.dom.tsx';
 import { FunPickerTabKey } from './constants.dom.tsx';
 import type { FunEmojiSelection } from './panels/FunPanelEmojis.dom.tsx';
 import type { FunStickerSelection } from './panels/FunPanelStickers.dom.tsx';
-import type { Emoji } from '../../axo/emoji.std.ts';
+import type { Emoji } from '@signalapp/emoji';
+import type { ShowToastAction } from '../../state/ducks/toast.dom.ts';
 
 export type FunContextSmartProps = Readonly<{
   i18n: LocalizerType;
@@ -41,11 +42,18 @@ export type FunContextSmartProps = Readonly<{
   onSelectEmoji: (emojiSelection: FunEmojiSelection) => void;
 
   // Stickers
+  favoriteStickers: ReadonlyArray<StickerType>;
+  isFavoriteStickersEnabled: boolean;
   isStickerReplySendEnabled: boolean;
   installedStickerPacks: ReadonlyArray<StickerPackType>;
   showStickerPickerHint: boolean;
   onClearStickerPickerHint: () => unknown;
   onSelectSticker: (stickerSelection: FunStickerSelection) => void;
+  onMarkStickerAsFavorite: (
+    stickerSelection: FunStickerSelection,
+    markAsFavorite: boolean
+  ) => void;
+  showToast: ShowToastAction;
 
   // GIFs
   fetchGiphyTrending: typeof fetchGiphyTrending;
@@ -58,7 +66,8 @@ export type FunContextSmartProps = Readonly<{
 export type FunContextProps = FunContextSmartProps &
   Readonly<{
     // Open state
-    onOpenChange: (open: boolean) => void;
+    isAnyOpen: boolean;
+    onAnyOpenChange: (open: boolean) => void;
 
     // Current Tab
     tab: FunPickerTabKey;
@@ -69,10 +78,6 @@ export type FunContextProps = FunContextSmartProps &
     onStoredSearchInputChange: (nextSearchInput: string) => void;
     shouldAutoFocus: boolean;
     onChangeShouldAutoFocus: (shouldAutoFocus: boolean) => void;
-
-    // Sticker reply
-    stagedStickerReply: FunStickerSelection | null;
-    onStageStickerReply: (selection: FunStickerSelection | null) => void;
   }>;
 
 const FunContext = createContext<FunContextProps | null>(null);
@@ -81,6 +86,11 @@ export function useFunContext(): FunContextProps {
   const fun = useContext(FunContext);
   strictAssert(fun != null, 'Must be wrapped with <FunProvider>');
   return fun;
+}
+
+export function useFunContextIsAnyOpen(): boolean {
+  const fun = useFunContext();
+  return fun.isAnyOpen;
 }
 
 type FunProviderInnerProps = FunContextProps & {
@@ -102,40 +112,20 @@ export type FunProviderProps = FunContextSmartProps & {
 export const FunProvider = memo(function FunProvider(
   props: FunProviderProps
 ): JSX.Element {
+  // Open state
+  const [isAnyOpen, setIsAnyOpen] = useState(false);
+
   // Current Tab
   const [tab, setTab] = useState<FunPickerTabKey>(FunPickerTabKey.EmojisTab);
-  const handleChangeTab = useCallback((key: FunPickerTabKey) => {
-    setTab(key);
-  }, []);
 
   // Search Input
   const [storedSearchInput, setStoredSearchInput] = useState<string>('');
-  const handleStoredSearchInputChange = useCallback(
-    (newSearchInput: string) => {
-      setStoredSearchInput(newSearchInput);
-    },
-    []
-  );
-
-  // Sticker reply
-  const [stagedStickerReply, setStagedStickerReply] =
-    useState<FunStickerSelection | null>(null);
-  const handleStageStickerReply = useCallback(
-    (selection: FunStickerSelection | null) => {
-      setStagedStickerReply(selection);
-    },
-    []
-  );
 
   const [shouldAutoFocus, setShouldAutoFocus] = useState(true);
-  const handleChangeShouldAutofocus = useCallback(
-    (nextShouldAutoFocus: boolean) => {
-      setShouldAutoFocus(nextShouldAutoFocus);
-    },
-    []
-  );
 
-  const handleOpenChange = useCallback((open: boolean) => {
+  // Callbacks
+  const handleAnyOpenChange = useCallback((open: boolean) => {
+    setIsAnyOpen(open);
     if (open) {
       return;
     }
@@ -143,11 +133,30 @@ export const FunProvider = memo(function FunProvider(
     setShouldAutoFocus(true);
   }, []);
 
+  const handleChangeTab = useCallback((key: FunPickerTabKey) => {
+    setTab(key);
+  }, []);
+
+  const handleStoredSearchInputChange = useCallback(
+    (newSearchInput: string) => {
+      setStoredSearchInput(newSearchInput);
+    },
+    []
+  );
+
+  const handleChangeShouldAutofocus = useCallback(
+    (nextShouldAutoFocus: boolean) => {
+      setShouldAutoFocus(nextShouldAutoFocus);
+    },
+    []
+  );
+
   return (
     <FunProviderInner
       i18n={props.i18n}
       // Open state
-      onOpenChange={handleOpenChange}
+      isAnyOpen={isAnyOpen}
+      onAnyOpenChange={handleAnyOpenChange}
       // Current Tab
       tab={tab}
       onChangeTab={handleChangeTab}
@@ -168,13 +177,15 @@ export const FunProvider = memo(function FunProvider(
       }
       onSelectEmoji={props.onSelectEmoji}
       // Stickers
+      favoriteStickers={props.favoriteStickers}
+      isFavoriteStickersEnabled={props.isFavoriteStickersEnabled}
       isStickerReplySendEnabled={props.isStickerReplySendEnabled}
       installedStickerPacks={props.installedStickerPacks}
       showStickerPickerHint={props.showStickerPickerHint}
-      stagedStickerReply={stagedStickerReply}
       onClearStickerPickerHint={props.onClearStickerPickerHint}
       onSelectSticker={props.onSelectSticker}
-      onStageStickerReply={handleStageStickerReply}
+      onMarkStickerAsFavorite={props.onMarkStickerAsFavorite}
+      showToast={props.showToast}
       // GIFs
       fetchGiphyTrending={props.fetchGiphyTrending}
       fetchGiphySearch={props.fetchGiphySearch}

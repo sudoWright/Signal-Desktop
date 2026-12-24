@@ -10,9 +10,9 @@ import { MessageInteractivity } from './Message.dom.tsx';
 import { format } from '../../util/expirationTimer.std.ts';
 import { strictAssert } from '../../util/assert.std.ts';
 import { missingCaseError } from '../../util/missingCaseError.std.ts';
-import type { AxoSymbol } from '../../axo/AxoSymbol.dom.tsx';
-import { tw } from '../../axo/tw.dom.tsx';
-import { AxoButton } from '../../axo/AxoButton.dom.tsx';
+import type { AxoSymbol } from '@signalapp/axo/AxoSymbol';
+import { tw } from '@signalapp/axo/tw';
+import { AxoButton } from '@signalapp/axo/AxoButton';
 import { MessageContextMenu } from './MessageContextMenu.dom.tsx';
 
 import type { WidthBreakpoint } from '../_util.std.ts';
@@ -35,7 +35,7 @@ export type Props = CollapseSet & {
   isSelectMode: boolean;
   isSelected: boolean;
   renderItem: (props: RenderItemProps) => JSX.Element;
-  targetedMessage: TargetedMessageType | undefined;
+  targetedMessage: TargetedMessageType | null;
   toggleDeleteMessagesModal: (props: DeleteMessagesPropsType) => void;
   toggleSelectMessage: (
     conversationId: string,
@@ -106,6 +106,7 @@ export function CollapseSetViewer(props: Props): JSX.Element {
     });
 
     if (hasChanged) {
+      // oxlint-disable-next-line react/set-state-in-effect
       setMessageCache(newCache);
     }
   }, [messages, messageCache, setMessageCache]);
@@ -325,7 +326,7 @@ function CollapseSetButton(
     "CollapseSetButton should never render a 'none' set"
   );
 
-  let symbol: AxoSymbol.InlineGlyphName;
+  let symbol: AxoSymbol.Name;
   let text: string;
 
   // Note: no need for labels for these icons, since they have full text descriptions
@@ -389,6 +390,7 @@ function CollapseSetButton(
       onDownload={null}
       onEdit={null}
       onReplyToMessage={null}
+      onReplyPrivately={null}
       onReact={null}
       onEndPoll={null}
       onRetryMessageSend={null}
@@ -399,6 +401,8 @@ function CollapseSetButton(
       onMoreInfo={null}
       onPinMessage={null}
       onUnpinMessage={null}
+      onFavoriteSticker={null}
+      onUnfavoriteSticker={null}
     >
       <AxoButton.Root
         size="md"

@@ -5,22 +5,28 @@ import { useCallback, useMemo, memo } from 'react';
 import { useSelector } from 'react-redux';
 import { CompositionArea } from '../../components/CompositionArea.dom.tsx';
 import { useContactNameData } from '../../components/conversation/ContactName.dom.tsx';
+import { canSendInHighQuality } from '../../types/AttachmentSize.std.ts';
 import type {
   DraftBodyRanges,
   HydratedBodyRangesType,
 } from '../../types/BodyRange.std.ts';
+import { TranscodingTargetQuality } from '../../types/transcoding.std.ts';
 import { hydrateRanges } from '../../util/BodyRange.node.ts';
 import { strictAssert } from '../../util/assert.std.ts';
-import { getAddedByForGroup } from '../../util/getAddedByForGroup.preload.ts';
+import { getAddedByForGroup } from '../../util/getAddedByForGroup.dom.ts';
 import { AutoSubstituteAsciiEmojis } from '../../quill/auto-substitute-ascii-emojis/index.dom.tsx';
 import { imageToBlurHash } from '../../util/imageToBlurHash.dom.ts';
 import { isConversationSMSOnly } from '../../util/isConversationSMSOnly.std.ts';
-import { isSignalConversation } from '../../util/isSignalConversation.dom.ts';
+import {
+  isSignalConversation,
+  isReservedConversation,
+} from '../../util/isReservedConversation.dom.ts';
+import { useHydrateDraftLinkPreview } from '../../hooks/useHydrateDraftLinkPreview.std.ts';
 import {
   getErrorDialogAudioRecorderType,
   getRecordingState,
 } from '../selectors/audioRecorder.std.ts';
-import { getPreferredBadgeSelector } from '../selectors/badges.preload.ts';
+import { getPreferredBadgeSelector } from '../selectors/badges.std.ts';
 import { getComposerStateForConversationIdSelector } from '../selectors/composer.preload.ts';
 import {
   getCachedConversationMemberColorsSelector,
@@ -32,9 +38,9 @@ import {
   isMissingRequiredProfileSharing,
 } from '../selectors/conversations.dom.ts';
 import { getHasPanelOpen } from '../selectors/nav.std.ts';
+import { getBubbleColorResolver } from '../selectors/chatColors.std.ts';
 import { getSharedGroupNames } from '../../util/sharedGroupNames.dom.ts';
 import {
-  getDefaultConversationColor,
   getEmojiSkinToneDefault,
   getItems,
   getTextFormattingEnabled,
@@ -48,20 +54,25 @@ import {
   getVersion,
 } from '../selectors/user.std.ts';
 import { SmartCompositionRecording } from './CompositionRecording.preload.tsx';
+import type { SmartShareContactDialogProps } from './ShareContactDialog.preload.tsx';
+import { SmartShareContactDialog } from './ShareContactDialog.preload.tsx';
 import type { SmartCompositionRecordingDraftProps } from './CompositionRecordingDraft.preload.tsx';
 import { SmartCompositionRecordingDraft } from './CompositionRecordingDraft.preload.tsx';
 import { useComposerActions } from '../ducks/composer.preload.ts';
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
 import { useAudioRecorderActions } from '../ducks/audioRecorder.preload.ts';
-import { useEmojisActions } from '../ducks/emojis.preload.ts';
+import { useEmojisActions } from '../ducks/emojis.dom.ts';
 import { useGlobalModalActions } from '../ducks/globalModals.preload.ts';
-import { useToastActions } from '../ducks/toast.preload.ts';
+import { useToastActions } from '../ducks/toast.dom.ts';
 import { isShowingAnyModal } from '../selectors/globalModals.std.ts';
-import { isConversationEverUnregistered } from '../../util/isConversationUnregistered.dom.ts';
+import { isConversationEverUnregistered } from '../../util/isConversationEverUnregistered.std.ts';
 import { isDirectConversation } from '../../util/whatTypeOfConversation.dom.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import { useNavActions } from '../ducks/nav.std.ts';
 import { isFeaturedEnabledSelector } from '../../util/isFeatureEnabled.dom.ts';
+import { getMaxVideoDuration } from '../../util/getTranscodingOptions.dom.ts';
+import { getValue as getRemoteConfigValue } from '../../RemoteConfig.std.ts';
+import { useStickersActions } from '../ducks/stickers.preload.ts';
 
 function renderSmartCompositionRecording() {
   return <SmartCompositionRecording />;
@@ -71,6 +82,10 @@ function renderSmartCompositionRecordingDraft(
   draftProps: SmartCompositionRecordingDraftProps
 ) {
   return <SmartCompositionRecordingDraft {...draftProps} />;
+}
+
+function renderShareContactDialog(props: SmartShareContactDialogProps) {
+  return <SmartShareContactDialog {...props} />;
 }
 
 export const SmartCompositionArea = memo(function SmartCompositionArea({
@@ -124,6 +139,8 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
     shouldSendHighQualityAttachments,
   } = composerState;
 
+  const linkPreviewForUI = useHydrateDraftLinkPreview(linkPreviewResult);
+
   const isDisabled = disabledCounter > 0;
 
   const areSelectedMessagesForwardable = useMemo(() => {
@@ -153,7 +170,10 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       return getAddedByForGroup(conversation);
     }
     return null;
-  }, [conversation]);
+  }, [
+    // oxlint-disable-next-line react/preserve-manual-memoization
+    conversation,
+  ]);
 
   const conversationName = useContactNameData(conversation);
   strictAssert(conversationName, 'conversationName is required');
@@ -161,7 +181,11 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
 
   const hydratedDraftBodyRanges = useMemo(() => {
     return hydrateRanges(draftBodyRanges, conversationSelector);
-  }, [conversationSelector, draftBodyRanges]);
+  }, [
+    conversationSelector,
+    // oxlint-disable-next-line react/preserve-manual-memoization
+    draftBodyRanges,
+  ]);
 
   const convertDraftBodyRangesIntoHydrated = useCallback(
     (
@@ -181,22 +205,23 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
   }
 
   const ourConversationId = useSelector(getUserConversationId);
-  const defaultConversationColor = useSelector(getDefaultConversationColor);
+  const bubbleColorResolver = useSelector(getBubbleColorResolver);
 
   const quotedMessageProps = useMemo(() => {
     return quotedMessage
       ? getPropsForQuote(quotedMessage, {
           conversationSelector,
           ourConversationId,
-          defaultConversationColor,
+          bubbleColorResolver,
           isGroup,
         })
       : undefined;
   }, [
+    // oxlint-disable-next-line react/preserve-manual-memoization
     quotedMessage,
     conversationSelector,
     ourConversationId,
-    defaultConversationColor,
+    bubbleColorResolver,
     isGroup,
   ]);
 
@@ -245,6 +270,7 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
   } = useGlobalModalActions();
   const { showToast } = useToastActions();
   const { onEditorStateChange } = useComposerActions();
+  const { markStickerAsFavorite } = useStickersActions();
 
   AutoSubstituteAsciiEmojis.enable(itemStorage.get('autoConvertEmoji', true));
   const { accountEntropyPool } = items;
@@ -265,6 +291,15 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
     [accountEntropyPool]
   );
 
+  const maxHighQualityVideoDuration = getMaxVideoDuration(
+    TranscodingTargetQuality.High
+  );
+
+  const showMediaQualitySelector = canSendInHighQuality(draftAttachments, {
+    getRemoteConfigValue,
+    maxHighQualityVideoDuration,
+  });
+
   return (
     <CompositionArea
       // Base
@@ -280,6 +315,12 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       isPollSend1to1Enabled={isFeaturedEnabledSelector({
         betaKey: 'desktop.pollSend1to1.beta',
         prodKey: 'desktop.pollSend1to1.prod',
+        currentVersion: version,
+        remoteConfig: items.remoteConfig,
+      })}
+      isShareContactEnabled={isFeaturedEnabledSelector({
+        betaKey: 'desktop.shareContact.beta',
+        prodKey: 'desktop.shareContact.prod',
         currentVersion: version,
         remoteConfig: items.remoteConfig,
       })}
@@ -316,6 +357,7 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       // MediaEditor
       imageToBlurHash={imageToBlurHash}
       // MediaQualitySelector
+      showMediaQualitySelector={showMediaQualitySelector}
       shouldSendHighQualityAttachments={
         shouldSendHighQualityAttachments !== undefined
           ? shouldSendHighQualityAttachments
@@ -324,12 +366,13 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       setMediaQualitySetting={setMediaQualitySetting}
       // StagedLinkPreview
       linkPreviewLoading={linkPreviewLoading}
-      linkPreviewResult={linkPreviewResult ?? null}
+      linkPreviewResult={linkPreviewForUI ?? null}
       // Quote
       quotedMessageId={quotedMessage?.quote?.messageId ?? null}
       quotedMessageProps={quotedMessageProps ?? null}
       quotedMessageAuthorAci={quotedMessage?.quote?.authorAci ?? null}
       quotedMessageSentAt={quotedMessage?.quote?.id ?? null}
+      quotedMessageGroupId={quotedMessage?.quote?.groupId ?? null}
       setQuoteByMessageId={setQuoteByMessageId}
       // View Once
       isViewOnce={isViewOnce}
@@ -337,6 +380,7 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       // Fun Picker
       emojiSkinToneDefault={emojiSkinToneDefault}
       onSelectEmoji={onUseEmoji}
+      onMarkStickerAsFavorite={markStickerAsFavorite}
       // Message Requests
       acceptedMessageRequest={conversation.acceptedMessageRequest ?? null}
       removalStage={conversation.removalStage ?? null}
@@ -363,6 +407,7 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       getSharedGroupNames={getSharedGroupNames}
       // Signal Conversation
       isSignalConversation={isSignalConversation(conversation)}
+      isReservedConversation={isReservedConversation(conversation)}
       // Groups
       groupVersion={conversation.groupVersion ?? null}
       isGroupV1AndDisabled={conversation.isGroupV1AndDisabled ?? null}
@@ -377,6 +422,7 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       renderSmartCompositionRecordingDraft={
         renderSmartCompositionRecordingDraft
       }
+      renderShareContactDialog={renderShareContactDialog}
       showGV2MigrationDialog={showGV2MigrationDialog}
       cancelJoinRequest={cancelJoinRequest}
       sortedGroupMembers={conversation.sortedGroupMembers ?? null}

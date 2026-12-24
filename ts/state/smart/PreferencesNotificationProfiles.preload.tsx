@@ -14,16 +14,18 @@ import {
   getAllConversationsForNotificationProfiles,
   getConversationSelector,
 } from '../selectors/conversations.dom.ts';
-import { getPreferredBadgeSelector } from '../selectors/badges.preload.ts';
+import { getPreferredBadgeSelector } from '../selectors/badges.std.ts';
 import { useNotificationProfilesActions } from '../ducks/notificationProfiles.preload.ts';
 import {
   getActiveProfile,
   getLoading,
   getProfiles,
 } from '../selectors/notificationProfiles.dom.ts';
-import type { SettingsLocation } from '../../types/Nav.std.ts';
 import { getItems } from '../selectors/items.dom.ts';
 import { useItemsActions } from '../ducks/items.preload.ts';
+import { getDoWeHaveOtherDevices } from '../selectors/linkedDevices.std.ts';
+
+import type { SettingsLocation } from '../../types/Nav.std.ts';
 
 export type ExternalProps = {
   contentsRef: MutableRefObject<HTMLDivElement | null>;
@@ -42,6 +44,7 @@ export const SmartNotificationProfilesHome = memo(
     const allProfiles = useSelector(getProfiles);
     const activeProfile = useSelector(getActiveProfile);
     const loading = useSelector(getLoading);
+    const doWeHaveOtherDevices = useSelector(getDoWeHaveOtherDevices);
 
     const conversations = useSelector(
       getAllConversationsForNotificationProfiles
@@ -64,13 +67,13 @@ export const SmartNotificationProfilesHome = memo(
 
     const setIsSyncEnabled = useCallback(
       (value: boolean) => {
-        originalSetIsSyncEnabled(value, { fromStorageService: false });
+        void originalSetIsSyncEnabled(value, { fromStorageService: false });
       },
       [originalSetIsSyncEnabled]
     );
     const setHasOnboardingBeenSeen = useCallback(
       (value: boolean) => {
-        putItem('hasSeenNotificationProfileOnboarding', value);
+        void putItem('hasSeenNotificationProfileOnboarding', value);
       },
       [putItem]
     );
@@ -82,6 +85,7 @@ export const SmartNotificationProfilesHome = memo(
         contentsRef={contentsRef}
         conversations={conversations}
         conversationSelector={conversationSelector}
+        doWeHaveOtherDevices={doWeHaveOtherDevices}
         i18n={i18n}
         isSyncEnabled={isSyncEnabled}
         hasOnboardingBeenSeen={hasOnboardingBeenSeen}

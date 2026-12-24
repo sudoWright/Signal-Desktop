@@ -17,6 +17,7 @@ import {
   BodyRange,
   collapseRangesToDisplayNodes,
   groupContiguousSpoilers,
+  removeHiddenLinks,
 } from '../../types/BodyRange.std.ts';
 import { AtMention } from './AtMention.dom.tsx';
 import { isLinkSneaky } from '../../types/LinkPreview.std.ts';
@@ -24,7 +25,7 @@ import { Emojify } from './Emojify.dom.tsx';
 import { AddNewLines } from './AddNewLines.dom.tsx';
 import type { LocalizerType } from '../../types/Util.std.ts';
 import type { FunJumboEmojiSize } from '../fun/FunEmoji.dom.tsx';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
 
 const { sortBy } = lodash;
 
@@ -37,6 +38,22 @@ export enum RenderLocation {
   StoryViewer = 'StoryViewer',
   Timeline = 'Timeline',
 }
+
+const RenderLocationClassNames: Record<RenderLocation, string> = {
+  [RenderLocation.ConversationList]:
+    'MessageTextRenderer__formatting--spoiler-ConversationList',
+  [RenderLocation.Quote]: 'MessageTextRenderer__formatting--spoiler-Quote',
+  [RenderLocation.MediaEditor]:
+    'MessageTextRenderer__formatting--spoiler-MediaEditor',
+  [RenderLocation.PinnedMessagesBar]:
+    'MessageTextRenderer__formatting--spoiler-PinnedMessagesBar',
+  [RenderLocation.SearchResult]:
+    'MessageTextRenderer__formatting--spoiler-SearchResult',
+  [RenderLocation.StoryViewer]:
+    'MessageTextRenderer__formatting--spoiler-StoryViewer',
+  [RenderLocation.Timeline]:
+    'MessageTextRenderer__formatting--spoiler-Timeline',
+};
 
 type Props = {
   bodyRanges: BodyRangesForDisplayType;
@@ -81,6 +98,8 @@ export function MessageTextRenderer({
     // Prepare ranges (assign spoiler ids, drop ones that don't apply
     let spoilerCount = 0;
     const preparedRanges: Array<DisplayBodyRangeType> = [];
+    // Collapsed spoilers and mentions don't show the original text
+    const hiddenRanges: Array<DisplayBodyRangeType> = [];
     for (const range of sortedRanges) {
       if (
         BodyRange.isFormatting(range) &&
@@ -88,19 +107,32 @@ export function MessageTextRenderer({
       ) {
         spoilerCount += 1;
         preparedRanges.push({ ...range, spoilerId: spoilerCount });
+        if (!isSpoilerExpanded[spoilerCount]) {
+          hiddenRanges.push(range);
+        }
       } else if (range.start < textLength) {
         preparedRanges.push(range);
+        if (BodyRange.isMention(range)) {
+          hiddenRanges.push(range);
+        }
       }
     }
 
     const nodes = collapseRangesToDisplayNodes(messageText, [
-      ...links,
+      ...removeHiddenLinks(links, hiddenRanges),
       ...preparedRanges,
     ]);
 
     // Group all contigusous spoilers to create one parent spoiler element in the DOM
     return groupContiguousSpoilers(nodes);
-  }, [bodyRanges, disableLinks, messageText, originalMessageText, textLength]);
+  }, [
+    bodyRanges,
+    disableLinks,
+    isSpoilerExpanded,
+    messageText,
+    originalMessageText,
+    textLength,
+  ]);
 
   return (
     <>
@@ -167,10 +199,7 @@ function renderNode({
 
     if (!isSpoilerHidden) {
       return (
-        <span
-          key={key}
-          className="MessageTextRenderer__formatting--spoiler--revealed"
-        >
+        <span key={key} data-spoiler>
           {content}
         </span>
       );
@@ -180,16 +209,18 @@ function renderNode({
       // oxlint-disable-next-line jsx_a11y/no-static-element-interactions
       <span
         key={key}
+        data-spoiler
         tabIndex={disableLinks ? undefined : 0}
         role={disableLinks ? undefined : 'button'}
         aria-label={i18n('icu:MessageTextRenderer--spoiler--label')}
         aria-expanded={false}
         className={classNames(
           'MessageTextRenderer__formatting--spoiler',
-          `MessageTextRenderer__formatting--spoiler-${renderLocation}`,
-          direction
-            ? `MessageTextRenderer__formatting--spoiler-${renderLocation}--${direction}`
-            : null,
+          RenderLocationClassNames[renderLocation],
+          direction === 'incoming' &&
+            'MessageTextRenderer__formatting--spoiler-incoming',
+          direction === 'outgoing' &&
+            'MessageTextRenderer__formatting--spoiler-outgoing',
           disableLinks
             ? 'MessageTextRenderer__formatting--spoiler--noninteractive'
             : null
@@ -261,7 +292,7 @@ function renderNode({
   if (
     node.url &&
     SUPPORTED_PROTOCOLS.test(node.url) &&
-    isLinkSneaky(node.url) !== 'yes'
+    !isLinkSneaky(node.url)
   ) {
     return (
       <a
@@ -270,6 +301,7 @@ function renderNode({
         href={node.url}
         target="_blank"
         rel="noreferrer"
+        data-monospace={node.isMonospace ? true : undefined}
       >
         {content}
       </a>
@@ -277,7 +309,11 @@ function renderNode({
   }
 
   return (
-    <span key={key} className={formattingClasses}>
+    <span
+      key={key}
+      className={formattingClasses}
+      data-monospace={node.isMonospace ? true : undefined}
+    >
       {content}
     </span>
   );

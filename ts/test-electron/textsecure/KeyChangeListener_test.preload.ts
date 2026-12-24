@@ -3,14 +3,14 @@
 
 import { assert } from 'chai';
 
-import { DataWriter } from '../../sql/Client.preload.ts';
+import { DataReader, DataWriter } from '../../sql/Client.dom.ts';
 import { getRandomBytes } from '../../Crypto.node.ts';
 import { Address } from '../../types/Address.std.ts';
 import { explodePromise } from '../../util/explodePromise.std.ts';
 import { SignalProtocolStore } from '../../SignalProtocolStore.preload.ts';
 import type { ConversationModel } from '../../models/conversations.preload.ts';
 import * as KeyChangeListener from '../../textsecure/KeyChangeListener.dom.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import * as Bytes from '../../Bytes.std.ts';
 import { cleanupMessages } from '../../util/cleanup.preload.ts';
 import { removeConversation } from '../../util/Conversation.preload.ts';
@@ -40,7 +40,7 @@ describe('KeyChangeListener', () => {
   after(async () => {
     await DataWriter.removeAll();
 
-    await itemStorage.fetch();
+    await itemStorage.fetch({ DataReader, DataWriter });
 
     if (oldNumberId) {
       await itemStorage.put('number_id', oldNumberId);
@@ -81,11 +81,24 @@ describe('KeyChangeListener', () => {
     it('generates a key change notice in the private conversation with this contact', async () => {
       const original = convo.addKeyChange;
       const { resolve, promise } = explodePromise<void>();
-      convo.addKeyChange = async () => {
+      convo.addKeyChange = async (_reason, _keyChangedId, options) => {
+        assert.isTrue(options?.resetSenderKey);
         convo.addKeyChange = original;
         resolve();
       };
       await store.saveIdentity(address, newKey);
+      return promise;
+    });
+
+    it('generates a key change notice without a sender key reset for a received identity switch', async () => {
+      const original = convo.addKeyChange;
+      const { resolve, promise } = explodePromise<void>();
+      convo.addKeyChange = async (_reason, _keyChangedId, options) => {
+        assert.isFalse(options?.resetSenderKey);
+        convo.addKeyChange = original;
+        resolve();
+      };
+      await store.recordReceivedIdentity(address, newKey);
       return promise;
     });
   });
@@ -121,13 +134,29 @@ describe('KeyChangeListener', () => {
       const original = groupConvo.addKeyChange;
 
       const { resolve, promise } = explodePromise<void>();
-      groupConvo.addKeyChange = async (_, keyChangedId) => {
+      groupConvo.addKeyChange = async (_, keyChangedId, options) => {
         assert.equal(ourServiceIdWithKeyChange, keyChangedId);
+        assert.notStrictEqual(options?.resetSenderKey, false);
         groupConvo.addKeyChange = original;
         resolve();
       };
 
       await store.saveIdentity(address, newKey);
+      return promise;
+    });
+
+    it('generates a key change notice without a sender key reset in the group for a received identity switch', async () => {
+      const original = groupConvo.addKeyChange;
+
+      const { resolve, promise } = explodePromise<void>();
+      groupConvo.addKeyChange = async (_, keyChangedId, options) => {
+        assert.equal(ourServiceIdWithKeyChange, keyChangedId);
+        assert.isFalse(options?.resetSenderKey);
+        groupConvo.addKeyChange = original;
+        resolve();
+      };
+
+      await store.recordReceivedIdentity(address, newKey);
       return promise;
     });
   });

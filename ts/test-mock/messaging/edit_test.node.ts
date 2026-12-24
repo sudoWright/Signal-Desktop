@@ -21,9 +21,10 @@ import { strictAssert } from '../../util/assert.std.ts';
 import { toNumber } from '../../util/toNumber.std.ts';
 import { IMAGE_GIF } from '../../types/MIME.std.ts';
 import { typeIntoInput, waitForEnabledComposer } from '../helpers.node.ts';
-import type { MessageAttributesType } from '../../model-types.d.ts';
+import type { MessageAttributesType } from '../../model-types.std.ts';
 import { sleep } from '../../util/sleep.std.ts';
 import { generateAci } from '../../test-helpers/serviceIdUtils.std.ts';
+import { expect } from 'playwright/test';
 
 export const debug = createDebug('mock:test:edit');
 
@@ -152,6 +153,8 @@ describe('editing', function (this: Mocha.Suite) {
     const input = await waitForEnabledComposer(page);
     await typeIntoInput(input, additionalText, previousText);
     await input.press('Enter');
+    // The send can reach the server before the composer leaves edit mode
+    await expect(input).toHaveText('');
   }
 
   beforeEach(async () => {
@@ -240,7 +243,7 @@ describe('editing', function (this: Mocha.Suite) {
         .waitFor();
 
       const messages = window.locator('.module-message__text');
-      assert.strictEqual(await messages.count(), 1, 'message count');
+      await expect(messages).toHaveCount(1);
     });
 
     it('handles incoming edited messages contact to desktop', async () => {
@@ -318,7 +321,7 @@ describe('editing', function (this: Mocha.Suite) {
         .waitFor();
 
       const messages = window.locator('.module-message__text');
-      assert.strictEqual(await messages.count(), 1, 'message count');
+      await expect(messages).toHaveCount(1);
 
       debug('waiting for receipt for edited message');
       const editedReceipt = await friend.waitForReceipt();
@@ -426,7 +429,7 @@ describe('editing', function (this: Mocha.Suite) {
         .getByRole('dialog', { name: 'Edit History' })
         .locator('.module-message');
 
-      assert.strictEqual(await history.count(), 3);
+      await expect(history).toHaveCount(3);
 
       assert.isTrue(await history.locator('"edit message 1"').isVisible());
       assert.isTrue(await history.locator('"edit message 1.2"').isVisible());
@@ -501,7 +504,7 @@ describe('editing', function (this: Mocha.Suite) {
       await window.locator('.module-message__text >> "v5"').waitFor();
 
       const messages = window.locator('.module-message__text');
-      assert.strictEqual(await messages.count(), 1, 'message count');
+      await expect(messages).toHaveCount(1);
     });
 
     it('is fine with out of order edits with quotes removed', async () => {
@@ -546,9 +549,9 @@ describe('editing', function (this: Mocha.Suite) {
       debug('checking for latest message');
       await window.locator('.module-message__text >> "v2"').waitFor();
       const messages = window.locator('.module-message__text');
-      assert.strictEqual(await messages.count(), 1, 'message count');
+      await expect(messages).toHaveCount(1);
       const quotes = window.locator('.module-quote');
-      assert.strictEqual(await quotes.count(), 0, 'quote count');
+      await expect(quotes).toHaveCount(0);
     });
 
     it('tracks message send state for edits', async () => {
@@ -654,7 +657,8 @@ describe('editing', function (this: Mocha.Suite) {
       }
 
       debug("testing message's send state (original)");
-      {
+
+      await expect(async () => {
         debug('getting message from app (original)');
         const message = await getMessageFromApp(originalMessageTimestamp);
 
@@ -668,7 +672,7 @@ describe('editing', function (this: Mocha.Suite) {
           'send state is delivered for main message'
         );
         assert.isUndefined(message.editHistory, 'no edit history, yet');
-      }
+      }).toPass();
 
       // Sending a v2 edited message targetting the original
       const editMessageV2Text = '12';
@@ -676,6 +680,13 @@ describe('editing', function (this: Mocha.Suite) {
 
       debug('sending edit message v2 desktop -> friend');
       await sendEditedMessage(page, originalMessageTimestamp, '2', '1');
+
+      debug("waiting for message on friend's device (original)");
+      const { editMessage: editMessageV2 } = await friend.waitForEditMessage();
+      assert.strictEqual(editMessageV2.dataMessage?.body, editMessageV2Text);
+      debug('v2 message', {
+        timestamp: toNumber(editMessageV2.dataMessage?.timestamp),
+      });
 
       {
         const readReceiptTimestamp = bootstrap.getTimestamp();
@@ -703,7 +714,7 @@ describe('editing', function (this: Mocha.Suite) {
       }
 
       debug("testing message's send state (current(v2) and original (v1))");
-      {
+      await expect(async () => {
         const message = await getMessageFromApp(originalMessageTimestamp);
         strictAssert(message.editHistory, 'edit history exists');
         // oxlint-disable-next-line typescript/no-unused-vars
@@ -718,14 +729,7 @@ describe('editing', function (this: Mocha.Suite) {
           SendStatus.Read,
           'original message is marked read'
         );
-      }
-
-      debug("waiting for message on friend's device (original)");
-      const { editMessage: editMessageV2 } = await friend.waitForEditMessage();
-      assert.strictEqual(editMessageV2.dataMessage?.body, editMessageV2Text);
-      debug('v2 message', {
-        timestamp: toNumber(editMessageV2.dataMessage?.timestamp),
-      });
+      }).toPass();
 
       // Sending a v3 edited message targetting v2
       // v3 will be read after we receive v4
@@ -800,8 +804,8 @@ describe('editing', function (this: Mocha.Suite) {
       }
 
       debug("testing v4's send state");
-      {
-        debug('getting edited message from app (v4)');
+      // We allow retries here to wait for the read sync to be processed
+      await expect(async () => {
         const message = await getMessageFromApp(originalMessageTimestamp);
 
         strictAssert(
@@ -850,7 +854,7 @@ describe('editing', function (this: Mocha.Suite) {
           message.body,
           'body is same for v4 and main message'
         );
-      }
+      }).toPass();
     });
   });
 
@@ -902,9 +906,9 @@ describe('editing', function (this: Mocha.Suite) {
       debug('checking for latest message');
       await window.locator('.module-message__text >> "v2"').waitFor();
       const messages = window.locator('.module-message__text');
-      assert.strictEqual(await messages.count(), 1, 'message count');
+      await expect(messages).toHaveCount(1);
       const quotes = window.locator('.module-quote');
-      assert.strictEqual(await quotes.count(), 0, 'quote count');
+      await expect(quotes).toHaveCount(0);
     });
 
     it('is fine with out of order edit processing', async () => {
@@ -975,7 +979,7 @@ describe('editing', function (this: Mocha.Suite) {
       await window.locator('.module-message__text >> "v5"').waitFor();
 
       const messages = window.locator('.module-message__text');
-      assert.strictEqual(await messages.count(), 1, 'message count');
+      await expect(messages).toHaveCount(1);
     });
   });
 });

@@ -153,6 +153,21 @@ import updateToSchemaVersion1730 from './1730-protected-attachments-dedupe-token
 import updateToSchemaVersion1740 from './1740-cleanup-groups.node.ts';
 import updateToSchemaVersion1750 from './1750-fts-url.std.ts';
 import updateToSchemaVersion1760 from './1760-delete-story-reply-attachment.std.ts';
+import updateToSchemaVersion1770 from './1770-add-blocked-at.std.ts';
+import updateToSchemaVersion1780 from './1780-fts-reindex.std.ts';
+import updateToSchemaVersion1790 from './1790-notify-for-mentions-if-muted.std.ts';
+import updateToSchemaVersion1800 from './1800-deleted-fields-for-defunct-call-links.std.ts';
+import updateToSchemaVersion1810 from './1810-sync-conversation-group-id.std.ts';
+import updateToSchemaVersion1820 from './1820-persist-waveform.std.ts';
+import updateToSchemaVersion1830 from './1830-fix-salt-storage.node.ts';
+import updateToSchemaVersion1840 from './1840-transcoding.std.ts';
+import updateToSchemaVersion1850 from './1850-audio-preferences.std.ts';
+import updateToSchemaVersion1860 from './1860-favorite-stickers.std.ts';
+import updateToSchemaVersion1870 from './1870-account-and-chat-colors.std.ts';
+import updateToSchemaVersion1880 from './1880-linked-devices.std.ts';
+import updateToSchemaVersion1890 from './1890-hidden-sticker-packs.std.ts';
+import updateToSchemaVersion1900 from './1900-profile-avatar-urls.std.ts';
+import updateToSchemaVersion1910 from './1910-profiles.std.ts';
 
 import { DataWriter } from '../Server.node.ts';
 import { strictAssert } from '../../util/assert.std.ts';
@@ -1463,13 +1478,23 @@ function updateToSchemaVersion40(db: Database): void {
   );
 }
 
+/** What migrations get from the app besides the database */
+export type SchemaUpdateData = Readonly<{
+  userDataPath: string;
+  /** Stored profile avatar paths were relative to this CDN */
+  cdn0Url: string;
+}>;
+
+/** For tests, which don't load the app's config */
+export const TEST_CDN0_URL = 'https://cdn.example.org';
+
 export type SchemaUpdateType = Readonly<{
   version: number;
   update: (
     db: WritableDB,
     logger: LoggerType,
     startingVersion: number,
-    data: { userDataPath: string }
+    data: SchemaUpdateData
   ) => void | 'vacuum';
 }>;
 
@@ -1662,6 +1687,7 @@ export const SCHEMA_VERSIONS: ReadonlyArray<SchemaUpdateType> = [
   { version: 1670, update: updateToSchemaVersion1670 },
   { version: 1680, update: updateToSchemaVersion1680 },
   { version: 1690, update: updateToSchemaVersion1690 },
+
   { version: 1700, update: updateToSchemaVersion1700 },
   { version: 1710, update: updateToSchemaVersion1710 },
   { version: 1720, update: updateToSchemaVersion1720 },
@@ -1669,6 +1695,22 @@ export const SCHEMA_VERSIONS: ReadonlyArray<SchemaUpdateType> = [
   { version: 1740, update: updateToSchemaVersion1740 },
   { version: 1750, update: updateToSchemaVersion1750 },
   { version: 1760, update: updateToSchemaVersion1760 },
+  { version: 1770, update: updateToSchemaVersion1770 },
+  { version: 1780, update: updateToSchemaVersion1780 },
+  { version: 1790, update: updateToSchemaVersion1790 },
+
+  { version: 1800, update: updateToSchemaVersion1800 },
+  { version: 1810, update: updateToSchemaVersion1810 },
+  { version: 1820, update: updateToSchemaVersion1820 },
+  { version: 1830, update: updateToSchemaVersion1830 },
+  { version: 1840, update: updateToSchemaVersion1840 },
+  { version: 1850, update: updateToSchemaVersion1850 },
+  { version: 1860, update: updateToSchemaVersion1860 },
+  { version: 1870, update: updateToSchemaVersion1870 },
+  { version: 1880, update: updateToSchemaVersion1880 },
+  { version: 1890, update: updateToSchemaVersion1890 },
+  { version: 1900, update: updateToSchemaVersion1900 },
+  { version: 1910, update: updateToSchemaVersion1910 },
 ];
 
 class DBVersionFromFutureError extends Error {
@@ -1703,7 +1745,7 @@ function enableFTS5SecureDelete(db: Database, logger: LoggerType): void {
 export function updateSchema(
   db: WritableDB,
   logger: LoggerType,
-  data: { userDataPath: string }
+  data: SchemaUpdateData
 ): void {
   const sqliteVersion = getSQLiteVersion(db);
   const sqlcipherVersion = getSQLCipherVersion(db);

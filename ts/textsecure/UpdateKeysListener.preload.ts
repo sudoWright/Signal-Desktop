@@ -3,23 +3,21 @@
 
 import * as durations from '../util/durations/index.std.ts';
 import { clearTimeoutIfNecessary } from '../util/clearTimeoutIfNecessary.std.ts';
-import * as Registration from '../util/registration.preload.ts';
+import * as Registration from '../util/registration.dom.ts';
 import { ServiceIdKind } from '../types/ServiceId.std.ts';
 import { createLogger } from '../logging/log.std.ts';
 import * as Errors from '../types/errors.std.ts';
 import { HTTPError } from '../types/HTTPError.std.ts';
-import { isOnline } from './WebAPI.preload.ts';
-import { itemStorage } from './Storage.preload.ts';
+import { isOnline, onOnline } from './WebAPI.preload.ts';
+import { itemStorage } from './Storage.dom.ts';
 import { accountManager } from './AccountManager.preload.ts';
+import { checkOurPniIdentityKey } from '../util/checkOurPniIdentityKey.preload.ts';
+import { onTimeTravel } from '../util/startTimeTravelDetector.std.ts';
 
 const log = createLogger('UpdateKeysListener');
 
 const UPDATE_INTERVAL = 2 * durations.DAY;
 const UPDATE_TIME_STORAGE_KEY = 'nextScheduledUpdateKeyTime';
-
-export type MinimalEventsType = {
-  on: (event: 'timetravel', callback: () => void) => void;
-};
 
 let initComplete = false;
 
@@ -60,19 +58,21 @@ export class UpdateKeysListener {
       try {
         await accountManager.maybeUpdateKeys(ServiceIdKind.PNI);
       } catch (error) {
-        if (
-          error instanceof HTTPError &&
-          (error.code === 422 || error.code === 403)
-        ) {
-          log.error(`run: Got a ${error.code} uploading PNI keys; unlinking`);
-          window.Whisper.events.emit('unlinkAndDisconnect');
-        } else {
-          const errorString =
-            error instanceof HTTPError
-              ? error.code.toString()
-              : Errors.toLogFormat(error);
+        log.error(
+          `run: Failure uploading PNI keys. Not trying again. ${Errors.toLogFormat(error)}`
+        );
+
+        // Server rejects PNI keys signed with an identity key it no longer has
+        // (ex: after the primary changed number), but that failure is reported
+        // to us as an IoError, which we can't distinguish from other network
+        // failures. Instead of just unlinking immediately, we can check the key
+        // directly and unlink if it doesn't match
+        try {
+          await checkOurPniIdentityKey();
+        } catch (checkError) {
           log.error(
-            `run: Failure uploading PNI keys. Not trying again. ${errorString}`
+            'run: Failed to check our PNI identity key',
+            Errors.toLogFormat(checkError)
           );
         }
       }
@@ -94,15 +94,14 @@ export class UpdateKeysListener {
       void this.#run();
     } else {
       log.info('We are offline; will update keys when we are next online');
-      const listener = () => {
-        window.Whisper.events.off('online', listener);
+      const unsubscribe = onOnline(() => {
+        unsubscribe();
         this.setTimeoutForNextRun();
-      };
-      window.Whisper.events.on('online', listener);
+      });
     }
   }
 
-  public static init(events: MinimalEventsType, newVersion: boolean): void {
+  public static init(newVersion: boolean): void {
     if (initComplete) {
       log.info('Already initialized');
       return;
@@ -116,7 +115,7 @@ export class UpdateKeysListener {
     }
     listener.setTimeoutForNextRun();
 
-    events.on('timetravel', () => {
+    onTimeTravel(() => {
       if (Registration.isDone()) {
         listener.setTimeoutForNextRun();
       }

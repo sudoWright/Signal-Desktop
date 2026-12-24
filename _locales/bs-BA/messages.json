@@ -2,8 +2,20 @@
   "icu:AxoAlertDialog.Cancel": {
     "messageformat": "Otkaži"
   },
+  "icu:AxoAlertDialog.Ok": {
+    "messageformat": "OK"
+  },
   "icu:AxoButton.Pending": {
     "messageformat": "U obradi"
+  },
+  "icu:AxoColorSlider.Hue": {
+    "messageformat": "Nijansa"
+  },
+  "icu:AxoColorSlider.Saturation": {
+    "messageformat": "Zasićenost"
+  },
+  "icu:AxoColorSlider.Lightness": {
+    "messageformat": "Svjetlina"
   },
   "icu:AxoDialog.Back": {
     "messageformat": "Natrag"
@@ -11,8 +23,44 @@
   "icu:AxoDialog.Close": {
     "messageformat": "Zatvori"
   },
+  "icu:AxoLoadingIndicator.Loading": {
+    "messageformat": "Učitavam"
+  },
+  "icu:AxoMediaButton.Play": {
+    "messageformat": "Reproduciranje"
+  },
+  "icu:AxoMediaButton.Pause": {
+    "messageformat": "Pauziranje"
+  },
+  "icu:AxoMediaButton.Download": {
+    "messageformat": "Preuzmi"
+  },
+  "icu:AxoMediaButton.CancelDownload": {
+    "messageformat": "Otkaži preuzimanje"
+  },
+  "icu:AxoOutgoingStatus.Sending": {
+    "messageformat": "Slanje"
+  },
+  "icu:AxoOutgoingStatus.Sent": {
+    "messageformat": "Poslano"
+  },
+  "icu:AxoOutgoingStatus.Delivered": {
+    "messageformat": "Isporučeno"
+  },
+  "icu:AxoOutgoingStatus.Read": {
+    "messageformat": "Pročitano"
+  },
+  "icu:AxoOutgoingStatus.Paused": {
+    "messageformat": "Slanje je pauzirano"
+  },
+  "icu:AxoOutgoingStatus.Error": {
+    "messageformat": "Slanje nije uspjelo"
+  },
   "icu:AxoPasswordField.Reveal": {
     "messageformat": "Prikaži lozinku"
+  },
+  "icu:AxoProgressIndicator.Loading": {
+    "messageformat": "Učitavam"
   },
   "icu:AxoTextField.Clear": {
     "messageformat": "Ukloni"
@@ -64,6 +112,18 @@
   },
   "icu:Preferences__DonateTitle": {
     "messageformat": "Donirajte za Signal"
+  },
+  "icu:LinkedDevicesOnboardingDialog__description": {
+    "messageformat": "<bold>Povezani uređaji</bold> omogućavaju vam siguran pristup Signal računu i porukama na svim dodatnim uređajima."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--1": {
+    "messageformat": "Možete povezati računar, tablet ili dodatni telefon."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--2": {
+    "messageformat": "Vaš primarni uređaj upravlja povezanim uređajima. Možete povezati najviše 5 uređaja."
+  },
+  "icu:LinkedDevicesOnboardingDialog__bullet--3--2": {
+    "messageformat": "Postavkama računa i zaštićenim sigurnosnim kopijama Signala može se upravljati samo na primarnom uređaju."
   },
   "icu:sentMediaQualityStandard": {
     "messageformat": "Standardni"
@@ -242,6 +302,12 @@
   "icu:messageContextMenuButton": {
     "messageformat": "Više radnji"
   },
+  "icu:messageContextMenu__sticker--addFavorite": {
+    "messageformat": "Dodaj u Omiljeno"
+  },
+  "icu:messageContextMenu__sticker--removeFavorite": {
+    "messageformat": "Ukloni iz Omiljenog"
+  },
   "icu:contextMenuCopyLink": {
     "messageformat": "Kopiraj link"
   },
@@ -262,6 +328,9 @@
   },
   "icu:archivedConversations": {
     "messageformat": "Arhivirani chatovi"
+  },
+  "icu:LeftPane__MoreActionsLabel": {
+    "messageformat": "Više radnji"
   },
   "icu:LeftPane__MoreActionsMenu__AddChatFolder": {
     "messageformat": "Dodaj folder chata"
@@ -320,9 +389,6 @@
   "icu:LeftPaneChatFolders__ItemLabel--All": {
     "messageformat": "Svi razgovori"
   },
-  "icu:LeftPaneChatFolders__ItemUnreadBadge__MaxCount": {
-    "messageformat": "{maxCount,number}+"
-  },
   "icu:LeftPaneChatFolders__ItemUnreadBadge__AccessibleLabel": {
     "messageformat": "{count, plural, one {{count,number} nepročitana poruka} few {{count,number} nepročitane poruke} many {{count,number} nepročitanih poruka} other {{count,number} nepročitanih poruka}}"
   },
@@ -367,9 +433,6 @@
   },
   "icu:NavTabs__ItemIconLabel--UnreadCount": {
     "messageformat": "{count,number} nepročitano"
-  },
-  "icu:NavTabs__ItemIconLabel--MarkedUnread": {
-    "messageformat": "Označeno kao nepročitano"
   },
   "icu:NavTabs__ItemLabel--Chats": {
     "messageformat": "Chatovi"
@@ -629,23 +692,20 @@
   "icu:SafetyNumberViewer__KeyTransparency__popup--unavailable__body": {
     "messageformat": "Signal može automatski provjeriti šifriranje samo u chatovima u kojima ste povezani s nekim putem telefonskog broja. Ako je chat započet s korisničkim imenom ili zajedničkom grupom, provjerite sveobuhvatno šifriranje upoređivanjem brojeva na prethodnom ekranu ili skeniranjem koda na njihovom uređaju."
   },
-  "icu:SafetyNumberViewer__KeyTransparency__popup__okay": {
-    "messageformat": "U redu"
-  },
   "icu:SafetyNumberNotReady__body": {
     "messageformat": "Sa ovom osobom će se kreirati sigurnosni broj nakon što s njom razmijenite poruke."
   },
   "icu:SafetyNumberNotReady__learn-more": {
     "messageformat": "Saznajte više"
   },
-  "icu:KeyTransparencyErrorDialog__Title": {
-    "messageformat": "Automatska potvrda ključa trenutno nije dostupna za vaš uređaj. Pošalji zapisnik o otklanjanju grešaka?"
+  "icu:KeyTransparencyErrorDialog__Title-v2": {
+    "messageformat": "Automatska potvrda ključa trenutno nije dostupna za vaš uređaj. Poslati izvještaj kako biste nam pomogli da se poboljšamo?"
   },
-  "icu:KeyTransparencyErrorDialog__Description": {
-    "messageformat": "Evidencije o otklanjanju grešaka nam pomažu da utvrdimo i riješimo problem, te ne sadrže informacije za identifikaciju."
+  "icu:KeyTransparencyErrorDialog__Description-v2": {
+    "messageformat": "Uključivanje zapisa o otklanjanju grešaka pomaže nam da dijagnosticiramo i riješimo problem, a ti zapisi ne sadrže identifikacijske podatke. Dijeljenje je opcionalno."
   },
-  "icu:KeyTransparencyErrorDialog__ShareDebugLog__Label": {
-    "messageformat": "Podijeli zapisnik o otklanjanju grešaka"
+  "icu:KeyTransparencyErrorDialog__ShareDebugLog__Label-v2": {
+    "messageformat": "Uvrstiti zapis za ispravljanje grešaka"
   },
   "icu:KeyTransparencyErrorDialog__ShareDebugLog__ViewButton": {
     "messageformat": "Pregled"
@@ -653,11 +713,14 @@
   "icu:KeyTransparencyErrorDialog__Submit": {
     "messageformat": "Šalji"
   },
+  "icu:KeyTransparencyErrorDialog__Cancel": {
+    "messageformat": "Ne, hvala"
+  },
   "icu:KeyTransparencyOnboardingDialog__Title": {
     "messageformat": "Signal sada može automatski provjeriti šifriranje"
   },
-  "icu:KeyTransparencyOnboardingDialog__Description": {
-    "messageformat": "Za kontakte s kojima ste povezani putem telefonskog broja, Signal može automatski potvrditi da li je veza sigurna pomoću procesa koji se naziva transparentnost ključa. Za dodatnu sigurnost, i dalje možete ručno provjeriti veze pomoću QR koda ili sigurnosnog broja."
+  "icu:KeyTransparencyOnboardingDialog__Description-v2": {
+    "messageformat": "<paragraph>Za kontakte s kojima ste povezani putem telefonskog broja, Signal može automatski potvrditi da li je veza sigurna pomoću postupka koji se naziva transparentnost ključa.</paragraph> <paragraph>Za dodatnu sigurnost možete i dalje ručno provjeriti veze pomoću QR koda ili poređenjem sigurnosnih brojeva.</paragraph>"
   },
   "icu:KeyTransparencyOnboardingDialog__Continue": {
     "messageformat": "Nastavi"
@@ -740,6 +803,18 @@
   "icu:Toast--ChatFolderCreated": {
     "messageformat": "Dodano foldera: {chatFolderName}."
   },
+  "icu:Toast--LinkedDeviceAdded": {
+    "messageformat": "Novi uređaj \"{name}\" uspješno je povezan"
+  },
+  "icu:Toast--LinkedDeviceRemoved": {
+    "messageformat": "Veza \"{name}\" je prekinuta"
+  },
+  "icu:Toast--LinkedDeviceNameUpdated": {
+    "messageformat": "Naziv uređaja je ažuriran"
+  },
+  "icu:Toast--LinkedDeviceSyncComplete": {
+    "messageformat": "Sinhronizacija poruka je završena"
+  },
   "icu:cannotSelectPhotosAndVideosAlongWithFiles": {
     "messageformat": "Ne možete odabrati fgotografije i videozapise zajedno s datotekama."
   },
@@ -749,17 +824,14 @@
   "icu:maximumAttachments": {
     "messageformat": "Ne možete dodati više priloga u ovoj poruci."
   },
-  "icu:fileSizeWarning": {
-    "messageformat": "Sorry, the selected file exceeds message size restrictions. {limit,number} {units}"
-  },
-  "icu:videoFileSizeWarning": {
-    "messageformat": "Žao nam je, odabrana datoteka videozapisa prelazi ograničenja veličine poruke. {limit,number}{units}"
-  },
   "icu:fileTooLargeWarning": {
-    "messageformat": "Can’t send this file because it’s too large. You can send files up to {limit,number}{units}."
+    "messageformat": "Nije moguće poslati ovu datoteku jer je prevelika. Možete slati datoteke do {limit,number}{units}."
   },
   "icu:videoFileTooLargeWarning": {
-    "messageformat": "Can’t send this video file because it’s too large. You can send video files up to {limit,number}{units}."
+    "messageformat": "Nije moguće poslati ovu video datoteku jer je prevelika. Možete slati video datoteke do {limit,number}{units}."
+  },
+  "icu:videoFileTooLongWarning": {
+    "messageformat": "Nije moguće poslati videozapis jer je duži od {maxDuration}"
   },
   "icu:unableToLoadAttachment": {
     "messageformat": "Nije moguće učitati odabrane priloge."
@@ -781,6 +853,9 @@
   },
   "icu:checkNetworkConnection": {
     "messageformat": "Check your network connection."
+  },
+  "icu:clockSkewDetected": {
+    "messageformat": "Datum vašeg uređaja nije tačan. Podesite sat i pokušajte ponovo. Datum i vrijeme vašeg uređaja su:"
   },
   "icu:submitDebugLog": {
     "messageformat": "Zapis za ispravljanje grešaka"
@@ -908,24 +983,6 @@
   "icu:sendMessageToContact": {
     "messageformat": "Pošalji poruku"
   },
-  "icu:home": {
-    "messageformat": "kuća"
-  },
-  "icu:work": {
-    "messageformat": "posao"
-  },
-  "icu:mobile": {
-    "messageformat": "mobilni telefon"
-  },
-  "icu:email": {
-    "messageformat": "e-pošta"
-  },
-  "icu:phone": {
-    "messageformat": "telefon"
-  },
-  "icu:address": {
-    "messageformat": "adresa"
-  },
   "icu:poBox": {
     "messageformat": "Poštansko sanduče"
   },
@@ -983,6 +1040,9 @@
   "icu:videoCallingPermissionNeeded": {
     "messageformat": "Za vidio pozivanje, morate dozvoliti Signal Desktopu da pristupi vašoj kameri."
   },
+  "icu:cameraPermissionNeeded": {
+    "messageformat": "Dozvolite aplikaciji Signal Desktop pristup kameri."
+  },
   "icu:allowAccess": {
     "messageformat": "Dozvoli pristup"
   },
@@ -1003,6 +1063,9 @@
   },
   "icu:mute": {
     "messageformat": "Isključi zvuk"
+  },
+  "icu:muted": {
+    "messageformat": "Zvuk je isključen"
   },
   "icu:cannotUpdateDetail-v2": {
     "messageformat": "Signal se nije mogao ažurirati. <retryUpdateButton>Ponovo pokušajte ažurirati</retryUpdateButton> ili posjetite {url} da ga instalirate ručno. Zatim, <contactSupportLink>kontaktirajte podršku</contactSupportLink> u vezi s ovim problemom"
@@ -1334,9 +1397,6 @@
   "icu:PinMessageDisappearingMessagesWarningDialog__Description": {
     "messageformat": "Nestajuće poruke bit će otkačene kada im istekne tajmer, a poruka će biti uklonjena iz chata."
   },
-  "icu:PinMessageDisappearingMessagesWarningDialog__Okay": {
-    "messageformat": "U redu"
-  },
   "icu:PinnedMessagesBar__AccessibilityLabel": {
     "messageformat": "{pinsCount, plural, one {Zakačena poruka} few {Zakačene poruke} many {Zakačenih poruka} other {Zakačene poruke}}"
   },
@@ -1465,6 +1525,9 @@
   },
   "icu:ConversationMerge--learn-more": {
     "messageformat": "Saznaj više"
+  },
+  "icu:ConversationMerge--explainer-dialog--label": {
+    "messageformat": "Historija poruka je spojena"
   },
   "icu:ConversationMerge--explainer-dialog--line-1": {
     "messageformat": "Nakon razmjene poruka sa {obsoleteConversationTitle} saznali ste da ovaj broj pripada korisniku/ci {conversationTitle}. Broj telefona te osobe je privatan."
@@ -1622,9 +1685,6 @@
   "icu:Preferences__EmojiSkinToneDefaultSetting__Label": {
     "messageformat": "Ton kože emoji sličice"
   },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__Title": {
-    "messageformat": "Folderi chata"
-  },
   "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Title": {
     "messageformat": "Dodaj folder chata"
   },
@@ -1636,12 +1696,6 @@
   },
   "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Description--WithChatFolders": {
     "messageformat": "{chatFoldersCount, plural, one {{chatFoldersCount,number} folder} few {{chatFoldersCount,number} foldera} many {{chatFoldersCount,number} foldera} other {{chatFoldersCount,number} foldera}}"
-  },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Button": {
-    "messageformat": "Postavi"
-  },
-  "icu:Preferences__ChatsPage__ChatFoldersSection__AddChatFolderItem__Button--WithChatFolders": {
-    "messageformat": "Upravljaj"
   },
   "icu:Preferences__ChatsPage__ChatFoldersSection__ChatFolderItem__ContextMenu__EditFolder": {
     "messageformat": "Uredi folder"
@@ -1736,6 +1790,9 @@
   "icu:Preferences__EditChatFolderPage__SelectChatsDialog__Search__Placeholder": {
     "messageformat": "Traži"
   },
+  "icu:Preferences__EditChatFolderPage__SelectChatsDialog__NoChats": {
+    "messageformat": "Nema chatova"
+  },
   "icu:Preferences__EditChatFolderPage__SelectChatsDialog__ChatTypesSection__Title": {
     "messageformat": "Vrste chata"
   },
@@ -1798,6 +1855,15 @@
   },
   "icu:Preferences__EditChatFolderPage__CancelButton": {
     "messageformat": "Otkaži"
+  },
+  "icu:Preferences__PrivacyPage__SealedSender": {
+    "messageformat": "Zapečaćeni pošiljalac"
+  },
+  "icu:Preferences__PrivacyPage__AllowFromAnyone__Label": {
+    "messageformat": "Dopusti svakom"
+  },
+  "icu:Preferences__PrivacyPage__AllowFromAnyone__Description": {
+    "messageformat": "Aktivira opciju zapečaćenog pošiljaoca za poruke koje dolaze od osoba koje nisu među Vašim kontaktima i s kojima niste razmijenili profile. <learnMoreLink>Saznajte više.</learnMoreLink>"
   },
   "icu:Preferences__PrivacyPage__ShowStatusIcon__Label": {
     "messageformat": "Prikaži sličicu statusa"
@@ -2228,6 +2294,24 @@
   "icu:deleteAccountDialogBody": {
     "messageformat": "Ovim ćete izbrisati svoje informacije o računu, profil i sve svoje poruke. Također ćete biti uklonjeni iz Signal Grupa. Aplikacija će se zatvoriti nakon što se ovaj postupak završi."
   },
+  "icu:DeleteAccountConfirmDialog--Title": {
+    "messageformat": "Izbriši račun"
+  },
+  "icu:DeleteAccountConfirmDialog--Description": {
+    "messageformat": "Ovim ćete izbrisati svoje informacije o računu, profil i sve svoje poruke. Također ćete biti uklonjeni iz Signal Grupa."
+  },
+  "icu:DeleteAccountConfirmDialog--ConfirmNumber": {
+    "messageformat": "Potvrdite svoj broj telefona"
+  },
+  "icu:DeleteAccountConfirmDialog--CountryCodePlaceholder": {
+    "messageformat": "Državni kōd"
+  },
+  "icu:DeleteAccountConfirmDialog--NumberPlaceholder": {
+    "messageformat": "Broj telefona"
+  },
+  "icu:DeleteAccountConfirmDialog--DeleteButton": {
+    "messageformat": "Izbriši"
+  },
   "icu:deleteOldIndexedDBData": {
     "messageformat": "Imate zastarjele podatke od ranije instalacije Signal Desktopa. Ako se odlučite nastaviti, izbrisat će se i počet ćete ispočetka."
   },
@@ -2254,6 +2338,24 @@
   },
   "icu:notificationPollVoteMessage": {
     "messageformat": "{sender} je glasao/la u anketi: \"{pollQuestion}\""
+  },
+  "icu:notification--YouLinkedDevice--title": {
+    "messageformat": "You linked a new device"
+  },
+  "icu:notification--YouLinkedDevice--body": {
+    "messageformat": "A new device was linked to your account at {time}. Click to view."
+  },
+  "icu:megaphone--YouLinkedDevice--body": {
+    "messageformat": "A new device was linked to your account at {time}"
+  },
+  "icu:notification--YouLinkedDevice--view-button": {
+    "messageformat": "View device"
+  },
+  "icu:notification--YouLinkedDevice--DeviceMissingDialog--title": {
+    "messageformat": "Device unlinked"
+  },
+  "icu:notification--YouLinkedDevice--DeviceMissingDialog--description": {
+    "messageformat": "The device that was linked on {day} at {time} is no longer linked."
   },
   "icu:sendFailed": {
     "messageformat": "Neuspjelo slanje"
@@ -2381,9 +2483,6 @@
   "icu:callRingtoneNotificationDescription": {
     "messageformat": "Reproduciraj zvukove poziva"
   },
-  "icu:callSystemNotificationDescription": {
-    "messageformat": "Prikaži obavještenja za pozive"
-  },
   "icu:incomingCallNotificationDescription": {
     "messageformat": "Omogući dolazne pozive"
   },
@@ -2395,9 +2494,6 @@
   },
   "icu:SafetyNumberModal__title": {
     "messageformat": "Provjeri sigurnosni broj"
-  },
-  "icu:safetyNumberChanged": {
-    "messageformat": "Sigurnosni broj se promijenio"
   },
   "icu:safetyNumberChanges": {
     "messageformat": "Promjene sigurnosnog broja"
@@ -2419,6 +2515,9 @@
   },
   "icu:ConversationDetails__GroupTerminatedBanner": {
     "messageformat": "Ova grupa je okončana"
+  },
+  "icu:ConversationDetails__NoLongerMemberBanner": {
+    "messageformat": "Više niste član ove grupe"
   },
   "icu:SafetyNumberNotification__viewSafetyNumber": {
     "messageformat": "Vidi Sigurnosni broj"
@@ -2813,6 +2912,15 @@
   "icu:stickers--StickerManager--ReceivedPacksDescription": {
     "messageformat": "Kada primite naljepnicu od nekoga, paket naljepnica će se pojaviti ovdje."
   },
+  "icu:stickers--StickerManager--HiddenPacks": {
+    "messageformat": "Skriveni paketi naljepnica"
+  },
+  "icu:stickers--StickerManager--ShowHiddenPacks": {
+    "messageformat": "Prikaži skrivene pakete naljepnica"
+  },
+  "icu:stickers--StickerManager--HideHiddenPacks": {
+    "messageformat": "Skrivanje paketa naljepnica"
+  },
   "icu:stickers--StickerManager--Install": {
     "messageformat": "Instaliraj"
   },
@@ -2825,17 +2933,44 @@
   "icu:stickers--StickerManager--UninstallWarning": {
     "messageformat": "Možda nećete moći ponovo instalirati ovaj paket naljepnica ako više nemate izvornu poruku."
   },
+  "icu:stickers--StickerManager--UninstallWarning--Title": {
+    "messageformat": "Ukloniti paket naljepnica?"
+  },
+  "icu:stickers--StickerManager--UninstallWarning--Body": {
+    "messageformat": "Na ovaj način će se ukloniti paket naljepnica. Ne možete ga ponovo dodati bez linka ili poruke s naljepnicom."
+  },
+  "icu:stickers--StickerManager--UninstallWarning--Remove": {
+    "messageformat": "Ukloni"
+  },
   "icu:stickers--StickerManagerHeader--All": {
     "messageformat": "Sve"
   },
   "icu:stickers--StickerManagerHeader--MyStickers": {
     "messageformat": "Moje naljepnice"
   },
+  "icu:stickers--StickerManagerHidePackDialog--Title": {
+    "messageformat": "Sakriti paket naljepnica?"
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Body": {
+    "messageformat": "Na ovaj način će se ukloniti paket naljepnica. Ne možete ga ponovo dodati bez linka ili poruke s naljepnicom."
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Body-2": {
+    "messageformat": "Ovime ćete sakriti paket naljepnica iz liste dostupnih paketa."
+  },
+  "icu:stickers--StickerManagerHidePackDialog--Hide": {
+    "messageformat": "Sakrij"
+  },
   "icu:stickers--StickerManagerPackContextMenu--Add": {
     "messageformat": "Dodaj"
   },
   "icu:stickers--StickerManagerPackContextMenu--Remove": {
     "messageformat": "Ukloni"
+  },
+  "icu:stickers--StickerManagerPackContextMenu--Hide": {
+    "messageformat": "Sakrij"
+  },
+  "icu:stickers--StickerManagerPackContextMenu--Unhide": {
+    "messageformat": "Poništi skrivanje"
   },
   "icu:stickers--StickerManagerPackDragHandle--Label": {
     "messageformat": "Prevucite da promijenite redoslijed paketa naljepnica"
@@ -2873,8 +3008,41 @@
   "icu:stickers--StickerPreview--StickerNoEmojiAriaLabel": {
     "messageformat": "Naljepnica bez emoji sličice"
   },
+  "icu:stickers--StickerPreview--SeeStickerDetails": {
+    "messageformat": "Prikaz detalja o naljepnici"
+  },
+  "icu:stickers--StickerPreview--StickerDetailsTitle": {
+    "messageformat": "Detalji o naljepnici"
+  },
+  "icu:stickers--StickerPreview--AddFavorite": {
+    "messageformat": "Dodaj u Omiljeno"
+  },
+  "icu:stickers--StickerPreview--RemoveFavorite": {
+    "messageformat": "Ukloni iz Omiljenog"
+  },
   "icu:stickers--StickerPackLinkPreviewDescription": {
     "messageformat": "Paket naljepnica od {author}"
+  },
+  "icu:stickers--Toast--StickerFavoriteAdded": {
+    "messageformat": "Naljepnica je dodana u Omiljene"
+  },
+  "icu:stickers--Toast--StickerFavoriteRemoved": {
+    "messageformat": "Naljepnica je uklonjena iz Omiljenih"
+  },
+  "icu:stickers--Toast--StickerFavoritesHint": {
+    "messageformat": "Kliknite desnim klikom na naljepnicu da biste je dodali u Omiljene"
+  },
+  "icu:stickers--Toast--StickerFavoritesTooMany": {
+    "messageformat": "{count, plural, one {Možete dodati samo {count,number} naljepnicu u Omiljene} few {Možete dodati samo {count,number} naljepnice u Omiljene} many {Možete dodati samo {count,number} naljepnica u Omiljene} other {Možete dodati samo {count,number} naljepnica u Omiljene}}"
+  },
+  "icu:stickers--Toast--StickerPackHidden": {
+    "messageformat": "Paket naljepnica je skriven"
+  },
+  "icu:stickers--Toast--StickerPackHidden--Undo": {
+    "messageformat": "Vrati"
+  },
+  "icu:stickers--Toast--StickerPackUnhidden": {
+    "messageformat": "Paket naljepnica više nije skriven"
   },
   "icu:stickers--ViewPack": {
     "messageformat": "Prikaži paket"
@@ -2984,6 +3152,9 @@
   "icu:FunPanelSticker__SubNavLabel": {
     "messageformat": "Paketi naljepnica"
   },
+  "icu:FunPanelStickers__SubNavCategoryLabel--Favorites": {
+    "messageformat": "Omiljeno"
+  },
   "icu:FunPanelStickers__SubNavCategoryLabel--Recents": {
     "messageformat": "Nedavno korištene"
   },
@@ -2996,11 +3167,20 @@
   "icu:FunPanelStickers__SectionTitle--Recents": {
     "messageformat": "Nedavno korištene"
   },
+  "icu:FunPanelStickers__SectionTitle--Favorites": {
+    "messageformat": "Omiljeno"
+  },
   "icu:FunPanelStickers__SectionTitle--Featured": {
     "messageformat": "Istaknuto"
   },
   "icu:FunPanelStickers__SearchResults__EmptyHeading": {
     "messageformat": "Nije pronađena nijedna naljepnica"
+  },
+  "icu:FunPanelStickers__StickerContextMenu--AddFavorite": {
+    "messageformat": "Dodaj u Omiljeno"
+  },
+  "icu:FunPanelStickers__StickerContextMenu--RemoveFavorite": {
+    "messageformat": "Ukloni iz Omiljenog"
   },
   "icu:FunPanelStickers__LightboxDialog__Label": {
     "messageformat": "Pregled naljepnice"
@@ -3059,9 +3239,6 @@
   "icu:FunPanelGifs__GiphyAttribution__AccessibilityLabel": {
     "messageformat": "Pokreće GIPHY"
   },
-  "icu:FunSearch__ClearButtonLabel": {
-    "messageformat": "Obriši pretraživanje"
-  },
   "icu:FunSkinTones__List": {
     "messageformat": "Ton kože"
   },
@@ -3091,18 +3268,6 @@
   },
   "icu:FunButton__Label--StickerPicker": {
     "messageformat": "Dodaj naljepnicu"
-  },
-  "icu:FunPicker__Label--StickerReply": {
-    "messageformat": "Odgovori"
-  },
-  "icu:FunPicker__Label--SendStickerReply": {
-    "messageformat": "Pošalji"
-  },
-  "icu:FunPicker__Label--CancelStickerReply": {
-    "messageformat": "Otkaži"
-  },
-  "icu:FunPicker__Label--Sticker": {
-    "messageformat": "Naljepnica"
   },
   "icu:confirmation-dialog--Cancel": {
     "messageformat": "Otkaži"
@@ -3338,6 +3503,9 @@
   "icu:FormatMenu--guide--spoiler": {
     "messageformat": "Spojler"
   },
+  "icu:FormatMenu__ToolbarLabel": {
+    "messageformat": "Formatiranje teksta"
+  },
   "icu:Keyboard--scroll-to-top": {
     "messageformat": "Kliznite na vrh liste"
   },
@@ -3418,6 +3586,9 @@
   },
   "icu:ReactionsViewer--all": {
     "messageformat": "Sve"
+  },
+  "icu:ReactionViewer__Label": {
+    "messageformat": "Reakcije"
   },
   "icu:SafetyTipsModal__Title-v2": {
     "messageformat": "Sigurnosni savjeti"
@@ -3509,6 +3680,9 @@
   "icu:MessageRequests--unblock-group-confirm-body": {
     "messageformat": "Članovi grupe moći će Vas ponovo uvrstiti u grupu."
   },
+  "icu:MessageRequests--unblock-signal-confirm-body": {
+    "messageformat": "Primat ćete ažuriranja i novosti od Signala."
+  },
   "icu:MessageRequests--block-and-report-spam-success-toast": {
     "messageformat": "Prijavljeno kao neželjena poruka i blokirano."
   },
@@ -3523,6 +3697,9 @@
   },
   "icu:MessageRequests--block-group-confirm-body": {
     "messageformat": "Nećete više primati poruke ni novosti iz ove grupe, a članovi vas više neće moći dodati u ovu grupu."
+  },
+  "icu:MessageRequests--block-signal-confirm-body": {
+    "messageformat": "Više nećete primati ažuriranja i novosti od Signala."
   },
   "icu:MessageRequests--reportAndMaybeBlock": {
     "messageformat": "Prijavi..."
@@ -3848,8 +4025,8 @@
   "icu:CallControls__MenuItemRaiseHand--lower": {
     "messageformat": "Spusti ruku"
   },
-  "icu:callingDeviceSelection__settings": {
-    "messageformat": "Podešavanja"
+  "icu:callingDeviceSelection__settings-v2": {
+    "messageformat": "Postavke poziva"
   },
   "icu:calling__participants--pluralized": {
     "messageformat": "{people, plural, one {U pozivu: {people,number}} few {U pozivu: {people,number}} many {U pozivu: {people,number}} other {U pozivu: {people,number}}}"
@@ -3878,38 +4055,29 @@
   "icu:calling__pip--off": {
     "messageformat": "Poziv na cijelom ekranu"
   },
+  "icu:CallingPip__RegionLabel": {
+    "messageformat": "Poziv sa {conversationTitle}"
+  },
   "icu:calling__preview--maximize": {
     "messageformat": "Maksimizirajte pregled"
   },
   "icu:calling__preview--minimize": {
     "messageformat": "Minimizirajte pregled"
   },
-  "icu:calling__change-view": {
-    "messageformat": "Promijeni pregled"
-  },
-  "icu:calling__view_mode--paginated": {
-    "messageformat": "Sličice"
-  },
-  "icu:calling__view_mode--overflow": {
-    "messageformat": "Prikaz bočne trake"
-  },
-  "icu:calling__view_mode--speaker": {
-    "messageformat": "Prikaz govornika"
-  },
   "icu:calling__view_mode--updated": {
     "messageformat": "Prikaz je ažuriran"
   },
   "icu:calling__change-layout": {
-    "messageformat": "Change layout"
+    "messageformat": "Promijeni prikaz"
   },
   "icu:calling__layout--paginated": {
-    "messageformat": "Grid"
+    "messageformat": "Mreža"
   },
   "icu:calling__layout--overflow": {
-    "messageformat": "Sidebar"
+    "messageformat": "Bočna traka"
   },
   "icu:calling__layout--speaker": {
-    "messageformat": "Speaker"
+    "messageformat": "Govornik"
   },
   "icu:calling__SelectPresentingSourcesModal--title": {
     "messageformat": "Dijelite ekran"
@@ -3965,8 +4133,14 @@
   "icu:callingDeviceSelection__select--no-device": {
     "messageformat": "Nijedan uređaj nije dostupan"
   },
-  "icu:callingDeviceSelection__select--default": {
-    "messageformat": "Standardno"
+  "icu:callingDeviceSelection__select--default-nonwin": {
+    "messageformat": "Zadano: {deviceName}"
+  },
+  "icu:callingDeviceSelection__select--default_console": {
+    "messageformat": "Zadano: {deviceName}"
+  },
+  "icu:callingDeviceSelection__select--default_communications": {
+    "messageformat": "Zadano za komunikaciju: {deviceName}"
   },
   "icu:muteNotificationsTitle": {
     "messageformat": "Isključi zvuk obavijesti"
@@ -3974,23 +4148,47 @@
   "icu:notMuted": {
     "messageformat": "Zvuk nije isključen"
   },
-  "icu:muteHour": {
-    "messageformat": "Isključi zvuk na jedan sat"
-  },
-  "icu:muteEightHours": {
-    "messageformat": "Isključi zvuk na osam sati"
-  },
-  "icu:muteDay": {
-    "messageformat": "Isključi zvuk na jedan dan"
-  },
-  "icu:muteWeek": {
-    "messageformat": "Isključi zvuk na jednu sedmicu"
-  },
-  "icu:muteAlways": {
-    "messageformat": "Trajno isključi zvuk"
-  },
   "icu:unmute": {
     "messageformat": "Uključi zvuk"
+  },
+  "icu:MuteMenu__label": {
+    "messageformat": "Utišaj ovaj chat na…"
+  },
+  "icu:MuteMenu__hour": {
+    "messageformat": "1 sat"
+  },
+  "icu:MuteMenu__eightHours": {
+    "messageformat": "8 sati"
+  },
+  "icu:MuteMenu__day": {
+    "messageformat": "1 dan"
+  },
+  "icu:MuteMenu__week": {
+    "messageformat": "1 sedmica"
+  },
+  "icu:MuteMenu__until": {
+    "messageformat": "Do…"
+  },
+  "icu:MuteMenu__always": {
+    "messageformat": "Stalno"
+  },
+  "icu:DatePicker__popupTitle": {
+    "messageformat": "Odaberite datum"
+  },
+  "icu:TimePicker__popupTitle": {
+    "messageformat": "Odaberite vrijeme"
+  },
+  "icu:MuteUntilDialog__title": {
+    "messageformat": "Utišaj ovaj razgovor do…"
+  },
+  "icu:MuteUntilDialog__dateLabel": {
+    "messageformat": "Datumu"
+  },
+  "icu:MuteUntilDialog__timeLabel": {
+    "messageformat": "Vrijeme"
+  },
+  "icu:MuteUntilDialog__timeZoneNote": {
+    "messageformat": "Sva vremena u {timeZone}"
   },
   "icu:muteExpirationLabelAlways": {
     "messageformat": "Zvuk je trajno isključen"
@@ -4012,9 +4210,6 @@
   },
   "icu:DebugLogErrorModal__SubmitDebugLog__Cancel": {
     "messageformat": "Ne, hvala"
-  },
-  "icu:Confirmation--confirm": {
-    "messageformat": "Uredu"
   },
   "icu:MessageMaxEditsModal__Title": {
     "messageformat": "Nije moguće urediti poruku"
@@ -4304,17 +4499,26 @@
   "icu:GroupV2--member-remove--other--other": {
     "messageformat": "{adminName} je uklonio/la člana {memberName}."
   },
+  "icu:GroupV2--member-super-remove--other--other": {
+    "messageformat": "{adminName} je uklonio/la osobu {memberName} i izbrisao/la poruke grupe s njenog uređaja."
+  },
   "icu:GroupV2--member-remove--other--self": {
     "messageformat": "{memberName} je napustio/la grupu."
   },
   "icu:GroupV2--member-remove--other--you": {
     "messageformat": "Uklonili ste člana {memberName}."
   },
+  "icu:GroupV2--member-remove-super--other--you": {
+    "messageformat": "Uklonili ste osobu {memberName} i izbrisali poruke grupe s njenog uređaja."
+  },
   "icu:GroupV2--member-remove--other--unknown": {
     "messageformat": "Član je uklonio člana {memberName}."
   },
   "icu:GroupV2--member-remove--you--other": {
     "messageformat": "{adminName} vas je uklonio/la."
+  },
+  "icu:GroupV2--member-remove-super--you--other": {
+    "messageformat": "{adminName} vas je uklonio/la iz grupe i izbrisao/la poruke grupe s vašeg uređaja."
   },
   "icu:GroupV2--member-remove--you--you": {
     "messageformat": "Napustili ste grupu."
@@ -4553,8 +4757,14 @@
   "icu:GroupV2--terminated--you": {
     "messageformat": "Okončali ste grupu"
   },
+  "icu:GroupV2--terminated-super--you": {
+    "messageformat": "Okončali ste grupu i izbrisali poruke grupe."
+  },
   "icu:GroupV2--terminated--other": {
     "messageformat": "{memberName} je okončao/la grupu"
+  },
+  "icu:GroupV2--terminated-super--other": {
+    "messageformat": "{memberName} je okončao/la grupu i izbrisao/la poruke grupe."
   },
   "icu:GroupV2--terminated--unknown": {
     "messageformat": "Ova grupa je okončana"
@@ -4568,23 +4778,14 @@
   "icu:GroupV1--Migration--learn-more": {
     "messageformat": "Saznaj više"
   },
-  "icu:GroupV1--Migration--migrate": {
-    "messageformat": "Upgrade"
-  },
   "icu:GroupV1--Migration--info--title": {
     "messageformat": "Šta su nove grupe?"
-  },
-  "icu:GroupV1--Migration--migrate--title": {
-    "messageformat": "Preinači staru u novu grupu"
   },
   "icu:GroupV1--Migration--info--summary": {
     "messageformat": "Nove grupe posjeduju mogućnosti poput @spomena i administratora grupe, a više će mogućnosti dobiti u budućnosti."
   },
   "icu:GroupV1--Migration--info--keep-history": {
     "messageformat": "Historija poruka i datoteke sačuvane su prije nadogradnje."
-  },
-  "icu:GroupV1--Migration--migrate--keep-history": {
-    "messageformat": "Historija poruka i datoteke bit će sačuvani prije nadogradnje."
   },
   "icu:GroupV1--Migration--info--invited--you": {
     "messageformat": "Morate prihvatiti novu pozivnicu za pristupanje grupi i dok to ne učinite nećete primati grupne poruke."
@@ -4597,15 +4798,6 @@
   },
   "icu:GroupV1--Migration--info--invited--count": {
     "messageformat": "{count, plural, one {{count,number} član će morati prihvatiti poziv da se ponovo pridruži ovoj grupi i neće primati grupne poruke dok ne prihvati.} few {{count,number} člana će morati prihvatiti poziv da se ponovo pridruže ovoj grupi i neće primati grupne poruke dok ne prihvate.} many {{count,number} članova će morati prihvatiti poziv da se ponovo pridruže ovoj grupi i neće primati grupne poruke dok ne prihvate.} other {{count,number} članova će morati prihvatiti poziv da se ponovo pridruže ovoj grupi i neće primati grupne poruke dok ne prihvate.}}"
-  },
-  "icu:GroupV1--Migration--info--removed--before--many": {
-    "messageformat": "Ovi članovi ne mogu pristupiti novim grupama i stoga će biti uklonjeni iz grupe:"
-  },
-  "icu:GroupV1--Migration--info--removed--before--one": {
-    "messageformat": "Ovaj član nije u mogućnosti pridružiti se Novim grupama i bit će uklonjen iz grupe:"
-  },
-  "icu:GroupV1--Migration--info--removed--before--count": {
-    "messageformat": "{count, plural, one {{count,number} član se ne može pridružiti novim grupama i bit će uklonjen iz grupe.} few {{count,number} člana se ne mogu pridružiti novim grupama i bit će uklonjeni iz grupe.} many {{count,number} članova se ne mogu pridružiti novim grupama i bit će uklonjeni iz grupe.} other {{count,number} člana se ne mogu pridružiti novim grupama i bit će uklonjeni iz grupe.}}"
   },
   "icu:GroupV1--Migration--info--removed--after--many": {
     "messageformat": "Ovi članovi nisu u mogućnosti pridružiti se Novim grupama i uklonjeni su iz grupe:"
@@ -4715,6 +4907,9 @@
   "icu:BackupMediaDownloadProgress__title-paused": {
     "messageformat": "Sinhronizacija je pauzirana"
   },
+  "icu:BackupMediaDownloadProgress__title-paused-for-call": {
+    "messageformat": "Sinhronizacija je pauzirana tokom poziva"
+  },
   "icu:BackupMediaDownloadProgress__title-idle": {
     "messageformat": "Vraćeno je {currentSize} od {totalSize}"
   },
@@ -4760,6 +4955,9 @@
   "icu:BackupMediaDownloadProgressSettings__paused--description": {
     "messageformat": "Kliknite na \"{resumeButtonText} \" da biste nastavili sinhronizaciju"
   },
+  "icu:BackupMediaDownloadProgressSettings__paused-for-call--description": {
+    "messageformat": "Sinhronizacija će se nastaviti nakon završetka poziva"
+  },
   "icu:BackupMediaDownloadProgressSettings__button-resume": {
     "messageformat": "Životopis"
   },
@@ -4796,6 +4994,69 @@
   "icu:CompositionArea__AttachMenu__Poll": {
     "messageformat": "Anketa"
   },
+  "icu:CompositionArea__AttachMenu__Contact": {
+    "messageformat": "Kontakt"
+  },
+  "icu:ShareContactDialog__SelectContact__Title": {
+    "messageformat": "Odaberi kontakt"
+  },
+  "icu:ShareContactDialog__SelectContact__SearchPlaceholder": {
+    "messageformat": "Traži"
+  },
+  "icu:ShareContactDialog__SelectContact__EmptyState": {
+    "messageformat": "Nema kontakata"
+  },
+  "icu:ShareContactDialog__SelectContact__NoResults": {
+    "messageformat": "Nema rezultata za “{searchQuery}”"
+  },
+  "icu:ShareContactDialog__ShareContact__Title": {
+    "messageformat": "Podijeli kontakt"
+  },
+  "icu:ShareContactDialog__ShareContact__Description": {
+    "messageformat": "Svako s kim podijelite ovaj profil moći će poslati poruku {name}."
+  },
+  "icu:ShareContactDialog__ShareContact__Send": {
+    "messageformat": "Pošalji kontakt"
+  },
+  "icu:ShareContactDialog__ShareContact__EditName": {
+    "messageformat": "Uredi ime"
+  },
+  "icu:ShareContactDialog__EditName__Title": {
+    "messageformat": "Uredi ime"
+  },
+  "icu:ShareContactDialog__EditName__Prefix": {
+    "messageformat": "Prefiks"
+  },
+  "icu:ShareContactDialog__EditName__GivenName": {
+    "messageformat": "Ime"
+  },
+  "icu:ShareContactDialog__EditName__MiddleName": {
+    "messageformat": "Drugo ime"
+  },
+  "icu:ShareContactDialog__EditName__FamilyName": {
+    "messageformat": "Prezime"
+  },
+  "icu:ShareContactDialog__EditName__Suffix": {
+    "messageformat": "Sufiks"
+  },
+  "icu:ShareContactDialog__EditName__Organization": {
+    "messageformat": "Organizacija"
+  },
+  "icu:ShareContactDialog__ShareContact__EditPhoto": {
+    "messageformat": "Obradi fotografiju"
+  },
+  "icu:ShareContactDialog__SelectPhoto__Title": {
+    "messageformat": "Odaberite fotografiju"
+  },
+  "icu:ShareContactDialog__SelectPhoto__ContactPhoto": {
+    "messageformat": "Slika kontakta"
+  },
+  "icu:ShareContactDialog__SelectPhoto__ProfilePhoto": {
+    "messageformat": "Profilna fotografija"
+  },
+  "icu:ShareContactDialog__SelectPhoto__DefaultAvatar": {
+    "messageformat": "Zadani avatar"
+  },
   "icu:CompositionArea--attach-plus": {
     "messageformat": "Dodaj prilog ili anketu"
   },
@@ -4826,6 +5087,9 @@
   "icu:CompositionArea--group-terminated": {
     "messageformat": "Ne možete slati poruke jer je ova grupa okončana."
   },
+  "icu:CompositionArea--group-no-longer-member": {
+    "messageformat": "Više ne možete slati poruke jer niste član ove grupe."
+  },
   "icu:CompositionArea--viewOnceToggle": {
     "messageformat": "Jednokratni pregled"
   },
@@ -4834,9 +5098,6 @@
   },
   "icu:CompositionInput__editing-message": {
     "messageformat": "Uredi poruku"
-  },
-  "icu:countMutedConversationsDescription": {
-    "messageformat": "Uključite chatove s isključenim zvukom u značku s brojem"
   },
   "icu:ContactModal--nickname": {
     "messageformat": "Nadimak"
@@ -4897,9 +5158,6 @@
   },
   "icu:showConversationDetails--direct": {
     "messageformat": "Podešavanja chata"
-  },
-  "icu:ConversationDetails__unmute--title": {
-    "messageformat": "Uključiti zvuk ovog chata?"
   },
   "icu:ConversationDetails--group-link": {
     "messageformat": "Link grupe"
@@ -5034,13 +5292,31 @@
     "messageformat": "Napusti"
   },
   "icu:ConversationDetailsActions--prompt-terminate-group-modal-title": {
-    "messageformat": "Okončaj \"{groupName}\"?"
+    "messageformat": "Okončati “{groupName}”?"
   },
   "icu:ConversationDetailsActions--prompt-terminate-group-modal-content": {
-    "messageformat": "Članovi više neće moći slati poruke ili pokretati pozive u grupi. Primit će obavještenje da ste okončali grupu te će i dalje imati pristup historiji poruka."
+    "messageformat": "Članovi više neće moći slati poruke ili pokretati pozive u grupi. Bit će obaviješteni da ste okončali grupu."
   },
   "icu:ConversationDetailsActions--terminate-group-modal-confirm": {
     "messageformat": "Okončaj grupu"
+  },
+  "icu:ConversationDetailsActions--terminate-group-modal-end-and-delete": {
+    "messageformat": "Okončaj grupu i izbriši poruke"
+  },
+  "icu:ConversationDetailsActions--terminate-group-modal-end-and-delete-title": {
+    "messageformat": "Okončati grupu \"{groupName}\" i izbrisati poruke svim članovima?"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-confirm-modal-content": {
+    "messageformat": "Ovim će se svim članovima izbrisati poruke grupe, evidencija poziva, priče i lista članova. Naziv grupe i podatak o tome ko je završio grupu ostat će sačuvani."
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-title": {
+    "messageformat": "Neki članovi ne mogu izbrisati poruke"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-content": {
+    "messageformat": "Brisanje poruka nije dostupno nekim članovima grupe. Želite li izbrisati poruke svim ostalim članovima?"
+  },
+  "icu:ConversationDetailsActions--super-remove-group-no-capability-confirm-modal-delete": {
+    "messageformat": "Svejedno izbriši poruke"
   },
   "icu:ConversationDetailsActions--confirm-terminate-group-confirm-modal-content": {
     "messageformat": "Ovim će se grupa okončati trajno. Sigurno želite nastaviti?"
@@ -5096,6 +5372,9 @@
   "icu:ConversationDetailsMembershipList--show-all": {
     "messageformat": "Vidi sve"
   },
+  "icu:ConversationDetailsMembershipList__Search__AccessibilityLabel": {
+    "messageformat": "Traži"
+  },
   "icu:ConversationDetailsGroups--title": {
     "messageformat": "{count, plural, one {{count,number} zajednička grupa} few {{count,number} zajedničke grupe} many {{count,number} zajedničkih grupa} other {{count,number} zajedničkih grupa}}"
   },
@@ -5132,17 +5411,110 @@
   "icu:EditNicknameAndNoteModal__Note__Placeholder": {
     "messageformat": "Napomena"
   },
-  "icu:ConversationNotificationsSettings__mentions__label": {
+  "icu:WhileMuted__title": {
+    "messageformat": "Dok je utišano"
+  },
+  "icu:WhileMuted__description": {
+    "messageformat": "Odaberite obavještenja koja će se prikazivati dok je ovaj razgovor utišan."
+  },
+  "icu:WhileMuted__calls__title": {
+    "messageformat": "Pozivi"
+  },
+  "icu:WhileMuted__calls__description": {
+    "messageformat": "Zvoni ili pošalji obavještenje kada se poziv započne dok je ovaj razgovor utišan."
+  },
+  "icu:WhileMuted__mentions__title": {
     "messageformat": "Spomen"
   },
-  "icu:ConversationNotificationsSettings__mentions__info": {
-    "messageformat": "Primite obavijesti kada vas neko spomene u chatovima s isključenim zvukom"
+  "icu:WhileMuted__mentions__description": {
+    "messageformat": "Pošalji obavještenje kada ste @spomenuti dok je ovaj chat utišan."
   },
-  "icu:ConversationNotificationsSettings__mentions__select__always-notify": {
-    "messageformat": "Uvijek obavijesti"
+  "icu:WhileMuted__replies__title": {
+    "messageformat": "Odgovori"
   },
-  "icu:ConversationNotificationsSettings__mentions__select__dont-notify-for-mentions-if-muted": {
-    "messageformat": "Nemoj obavještavati ako je zvuk isključen"
+  "icu:WhileMuted__replies__description": {
+    "messageformat": "Pošalji obavještenje kada neko odgovori na poruku dok je ovaj razgovor utišan."
+  },
+  "icu:WhileMuted__value--none": {
+    "messageformat": "Nijedno"
+  },
+  "icu:WhileMuted__value--calls": {
+    "messageformat": "Pozivi"
+  },
+  "icu:WhileMuted__value--mentions": {
+    "messageformat": "Spomen"
+  },
+  "icu:WhileMuted__value--replies": {
+    "messageformat": "Odgovori"
+  },
+  "icu:WhileMuted__value--calls-mentions": {
+    "messageformat": "Pozivi, spominjanja"
+  },
+  "icu:WhileMuted__value--calls-replies": {
+    "messageformat": "Pozivi, odgovori"
+  },
+  "icu:WhileMuted__value--mentions-replies": {
+    "messageformat": "Spominjanja, odgovori"
+  },
+  "icu:WhileMuted__value--calls-mentions-replies": {
+    "messageformat": "Pozivi, spominjanja, odgovori"
+  },
+  "icu:Preferences__WhileMuted__description": {
+    "messageformat": "Odaberite obavještenja koja će se prikazivati za utišane chatove."
+  },
+  "icu:Preferences__WhileMuted__calls__description": {
+    "messageformat": "Zvoni ili pošalji obavještenje kada se poziv započne u utišanim razgovorima."
+  },
+  "icu:Preferences__WhileMuted__mentions__description": {
+    "messageformat": "Pošalji obavještenje kada ste spomenuti u utišanim razgovorima."
+  },
+  "icu:Preferences__WhileMuted__replies__description": {
+    "messageformat": "Pošalji obavještenje kada neko odgovori na moju poruku u utišanim razgovorima."
+  },
+  "icu:UnreadReminders__title": {
+    "messageformat": "Podsjetnici za nepročitane poruke"
+  },
+  "icu:UnreadReminders__description": {
+    "messageformat": "Povremeno pošalji obavještenje kada ima nepročitanih poruka dok je ovaj razgovor utišan."
+  },
+  "icu:Preferences__UnreadReminders__description": {
+    "messageformat": "Povremeno pošalji obavještenje kada ima nepročitanih poruka u utišanim chatovima."
+  },
+  "icu:UnreadReminders__notification--messages--1": {
+    "messageformat": "{messageCount, plural, one {Imate {messageCount,number} nepročitanu poruku od {person1}.} few {Imate {messageCount,number} nepročitane poruke od {person1}.} many {Imate {messageCount,number} nepročitanih poruka od {person1}.} other {Imate {messageCount,number} nepročitane poruke od {person1}.}}"
+  },
+  "icu:UnreadReminders__notification--messages--2": {
+    "messageformat": "{messageCount, plural, one {Imate {messageCount,number} nepročitanu poruku od {person1} i {person2}.} few {Imate {messageCount,number} nepročitane poruke od {person1} i {person2}.} many {Imate {messageCount,number} nepročitanih poruka od {person1} i {person2}.} other {Imate {messageCount,number} nepročitane poruke od {person1} i {person2}.}}"
+  },
+  "icu:UnreadReminders__notification--messages--many": {
+    "messageformat": "{messageCount, plural, one {Imate {messageCount,number} nepročitanu poruku od {person1}, {person2} i drugih.} few {Imate {messageCount,number} nepročitane poruke od {person1}, {person2} i drugih.} many {Imate {messageCount,number} nepročitanih poruka od {person1}, {person2} i drugih.} other {Imate {messageCount,number} nepročitane poruke od {person1}, {person2} i drugih.}}"
+  },
+  "icu:UnreadReminders__notification--messages-including-mentions": {
+    "messageformat": "{messageCount, plural, one {Imate {messageCount,number} nepročitanu poruku, uključujući {mentionSummary}.} few {Imate {messageCount,number} nepročitane poruke, uključujući {mentionSummary}.} many {Imate {messageCount,number} nepročitanih poruka, uključujući {mentionSummary}.} other {Imate {messageCount,number} nepročitane poruke, uključujući {mentionSummary}.}}"
+  },
+  "icu:UnreadReminders__notification--messages-including-replies": {
+    "messageformat": "{messageCount, plural, one {Imate {messageCount,number} nepročitanu poruku, uključujući {replySummary}.} few {Imate {messageCount,number} nepročitane poruke, uključujući {replySummary}.} many {Imate {messageCount,number} nepročitanih poruka, uključujući {replySummary}.} other {Imate {messageCount,number} nepročitane poruke, uključujući {replySummary}.}}"
+  },
+  "icu:UnreadReminders__notification--counts--messages": {
+    "messageformat": "{messageCount, plural, one {Imate {messageCount,number} nepročitanu poruku.} few {Imate {messageCount,number} nepročitane poruke.} many {Imate {messageCount,number} nepročitanih poruka.} other {Imate {messageCount,number} nepročitane poruke.}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--1": {
+    "messageformat": "{mentionCount, plural, one {spomenuo vas je {person1}} few {{person1} vas je spomenuo/la {mentionCount,number} put} many {{person1} vas je spomenuo/la {mentionCount,number} puta} other {{person1} vas je spomenuo/la {mentionCount,number} put}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--2": {
+    "messageformat": "{mentionCount, plural, one {{person1} i {person2} su vas spomenuli {mentionCount,number} put} few {{person1} i {person2} su vas spomenuli {mentionCount,number} puta} many {{person1} i {person2} su vas spomenuli {mentionCount,number} puta} other {{person1} i {person2} su vas spomenuli {mentionCount,number} puta}}"
+  },
+  "icu:UnreadReminders__notification__mentionSummary--many": {
+    "messageformat": "{mentionCount, plural, one {{person1} i drugi su vas spomenuli {mentionCount,number} put} few {{person1} i drugi su vas spomenuli {mentionCount,number} puta} many {{person1} i drugi su vas spomenuli {mentionCount,number} puta} other {{person1} i drugi su vas spomenuli {mentionCount,number} puta}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--1": {
+    "messageformat": "{replyCount, plural, one {odgovor od {person1}} few {{replyCount,number} odgovora od {person1}} many {{replyCount,number} odgovora od {person1}} other {{replyCount,number} odgovora od {person1}}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--2": {
+    "messageformat": "{replyCount, plural, one {{replyCount,number} odgovor od {person1} i {person2}} few {{replyCount,number} odgovora od {person1} i {person2}} many {{replyCount,number} odgovora od {person1} i {person2}} other {{replyCount,number} odgovora od {person1} i {person2}}}"
+  },
+  "icu:UnreadReminders__notification__replySummary--many": {
+    "messageformat": "{replyCount, plural, one {{replyCount,number} odgovor od {person1} i drugih} few {{replyCount,number} odgovora od {person1} i drugih} many {{replyCount,number} odgovora od {person1} i drugih} other {{replyCount,number} odgovora od {person1} i drugih}}"
   },
   "icu:GroupLinkManagement--clipboard": {
     "messageformat": "Link grupe je kopiran."
@@ -5164,6 +5536,48 @@
   },
   "icu:GroupLinkManagement__CopyGroupLinkButtonLabel": {
     "messageformat": "Kopirajte vezu signal.group u međuspremnik"
+  },
+  "icu:GroupMembersSearchDialog__DialogTitle": {
+    "messageformat": "Pretraži članove"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder": {
+    "messageformat": "Traži"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder--FilteringByAdmins": {
+    "messageformat": "Pretraži administratore"
+  },
+  "icu:GroupMembersSearchDialog__SearchField__Placeholder--FilteringBySystemContacts": {
+    "messageformat": "Pretraži kontakte"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__Label": {
+    "messageformat": "Filter"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__AllMembers": {
+    "messageformat": "Svi članovi"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__Admins": {
+    "messageformat": "Administratori"
+  },
+  "icu:GroupMembersSearchDialog__FilterMenu__SystemContacts": {
+    "messageformat": "Kontakti"
+  },
+  "icu:GroupMembersSearchDialog__EmptyState__NoResults--WithoutSearchQuery": {
+    "messageformat": "Nema rezultata"
+  },
+  "icu:GroupMembersSearchDialog__EmptyState__NoResults--WithSearchQuery": {
+    "messageformat": "Nema rezultata za “{searchQuery}”"
+  },
+  "icu:GroupMembersSearchDialog__MemberItem__Admin": {
+    "messageformat": "Administrator"
+  },
+  "icu:GroupMembersSearchDialog__SearchResults__Title": {
+    "messageformat": "Rezultati pretraživanja"
+  },
+  "icu:GroupMembersSearchDialog__BottomActions__AddMembers": {
+    "messageformat": "Dodaj članove"
+  },
+  "icu:GroupMembersSearchDialog__BottomActions__InviteViaGroupLink": {
+    "messageformat": "Pozovi putem linka grupe"
   },
   "icu:PendingInvites--tab-requests": {
     "messageformat": "Zahtjevi ({count,number})"
@@ -5282,9 +5696,6 @@
   },
   "icu:DeleteAttachmentModal__Delete": {
     "messageformat": "Izbriši"
-  },
-  "icu:DeleteAttachmentModal__Cancel": {
-    "messageformat": "Otkaži"
   },
   "icu:SelectModeActions__toast--TooManyMessagesToForward": {
     "messageformat": "Možete proslijediti najviše 30 poruka"
@@ -5434,13 +5845,34 @@
     "messageformat": "Nedavno je promijenio/la ime profila sa {oldName} u {newName}"
   },
   "icu:RemoveGroupMemberConfirmation__remove-button": {
-    "messageformat": "Udalji iz grupe"
+    "messageformat": "Ukloni"
+  },
+  "icu:RemoveGroupMemberConfirmation__remove-and-delete-data-button": {
+    "messageformat": "Uklonite člana i izbrišite poruke"
+  },
+  "icu:RemoveGroupMemberConfirmation__super-remove-not-supported-text": {
+    "messageformat": "Brisanje poruka nije dostupno ovom korisniku."
   },
   "icu:RemoveGroupMemberConfirmation__description": {
     "messageformat": "Ukloniti korisnika \"{name}\" Iz grupe?"
   },
   "icu:RemoveGroupMemberConfirmation__description__with-link": {
     "messageformat": "Ukloniti korisnika \"{name}\" iz grupe? Neće se moći ponovo pridružiti putem linka grupe."
+  },
+  "icu:RemoveGroupMemberConfirmation__title": {
+    "messageformat": "Ukloniti {name} iz grupe?"
+  },
+  "icu:RemoveGroupMemberConfirmation__title--super-remove": {
+    "messageformat": "Ukloniti “{name}” i izbrisati poruke grupe s njihovog uređaja?"
+  },
+  "icu:RemoveGroupMemberConfirmation__description-2": {
+    "messageformat": "Ova osoba će biti obaviještena da ste je uklonili iz grupe."
+  },
+  "icu:RemoveGroupMemberConfirmation__description--with-link": {
+    "messageformat": "Ova osoba će biti obaviještena da ste je uklonili iz grupe. Neće se moći ponovo pridružiti grupi putem linka za grupu."
+  },
+  "icu:RemoveGroupMemberConfirmation__description--super-remove": {
+    "messageformat": "Ovim će se s uređaja te osobe izbrisati sve poruke, evidencija poziva, priče i lista članova grupe \"{groupName}\". Naziv grupe i podatak o tome ko je uklonio tu osobu ostat će sačuvani."
   },
   "icu:CaptchaDialog__title": {
     "messageformat": "Potvrdite da biste nastavili slanje poruka"
@@ -5450,6 +5882,9 @@
   },
   "icu:CaptchaDialog__second-paragraph": {
     "messageformat": "Nakon verifikacije, možete nastaviti sa slanjem poruka. Pauzirane poruke automatski će se poslati."
+  },
+  "icu:CaptchaDialog__continue": {
+    "messageformat": "Nastavi"
   },
   "icu:CaptchaDialog--can-close__title": {
     "messageformat": "Nastaviti bez potvrđivanja?"
@@ -5917,6 +6352,18 @@
   "icu:Preferences__message-audio-description": {
     "messageformat": "Možete čuti zvuk obavještenja za poslane i primljene poruke dok ste u chatu."
   },
+  "icu:Preferences__reaction-notifications-title": {
+    "messageformat": "Obavještenja o reakcijama"
+  },
+  "icu:Preferences__reaction-notifications-description": {
+    "messageformat": "Pošalji obavještenje kada neko reaguje na vašu poruku"
+  },
+  "icu:Preferences__button--account": {
+    "messageformat": "Račun"
+  },
+  "icu:Preferences__button--linked-devices": {
+    "messageformat": "Uvezani uređaji"
+  },
   "icu:Preferences__button--general": {
     "messageformat": "Općenito"
   },
@@ -5986,6 +6433,234 @@
   "icu:Preferences--system": {
     "messageformat": "Sistem"
   },
+  "icu:LinkDevice--OSPrompt--Mac": {
+    "messageformat": "Povežite novi uređaj"
+  },
+  "icu:LinkDevice--OSPrompt--Windows": {
+    "messageformat": "Potvrdite svoj identitet da biste povezali novi uređaj."
+  },
+  "icu:LinkDevice--OSPrompt--description--Linux": {
+    "messageformat": "Poveži uređaj"
+  },
+  "icu:LinkDevice--OSPrompt--message--Linux": {
+    "messageformat": "Za povezivanje novog uređaja potrebna je potvrda identiteta."
+  },
+  "icu:Preferences--LinkedDevices--title": {
+    "messageformat": "Povezani uređaji"
+  },
+  "icu:Preferences--LinkedDevices--description": {
+    "messageformat": "Koristite Signal na drugom uređaju. Vaše poruke će se sinhronizovati sa vašim povezanim uređajima. <learnMore>Saznajte više</learnMore>"
+  },
+  "icu:Preferences--LinkedDevices--button": {
+    "messageformat": "Povežite novi uređaj"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--title": {
+    "messageformat": "Povezani uređaji"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--defaultName": {
+    "messageformat": "Povezani uređaj"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--createdAt": {
+    "messageformat": "Povezan: {date}"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--lastSeenAt": {
+    "messageformat": "Zadnji put aktivan: {date}"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--openMenu": {
+    "messageformat": "Otvaranje menija"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--Menu--rename": {
+    "messageformat": "Promijeni naziv"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--Menu--unlink": {
+    "messageformat": "Prekini vezu"
+  },
+  "icu:Preferences--LinkedDevices--DeviceList--footer": {
+    "messageformat": "Poruke i informacije o chatu su zaštićene sveobuhvatnim šifriranjem na svim uređajima"
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--title": {
+    "messageformat": "Signal na povezanom uređaju"
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet1": {
+    "messageformat": "Sve poruke na povezanim uređajima su privatne"
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet2": {
+    "messageformat": "Poruke u Signalu sinhronizuju se sa Signalom na vašem računaru nakon povezivanja."
+  },
+  "icu:Preferences--LinkedDevices--LearnMoreDialog--bullet3": {
+    "messageformat": "Na drugom uređaju posjetite <linkToSignal>signal.org/download</linkToSignal> da biste instalirali Signal"
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--title": {
+    "messageformat": "Uredite naziv uređaja"
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--ErrorDialog--title": {
+    "messageformat": "Nije moguće promijeniti naziv uređaja"
+  },
+  "icu:Preferences--LinkedDevices--EditDeviceNameDialog--ErrorDialog--description": {
+    "messageformat": "Nije moguće promijeniti naziv uređaja. Provjerite vezu i pokušajte ponovno."
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--title": {
+    "messageformat": "Prekini vezu sa \"{name}\""
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--description": {
+    "messageformat": "Ako prekinete vezu s ovim uređajem, više neće moći slati ni primati poruke."
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--unlinkButton": {
+    "messageformat": "Prekini vezu"
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--ErrorDialog--title": {
+    "messageformat": "Nije moguće prekinuti vezu s uređajem"
+  },
+  "icu:Preferences--LinkedDevices--ConfirmUnlinkDialog--ErrorDialog--description": {
+    "messageformat": "Nije moguće prekinuti vezu s uređajem. Provjerite vezu i pokušajte ponovno."
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--title": {
+    "messageformat": "Skeniraj QR kôd"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--description": {
+    "messageformat": "Za povezivanje skenirajte QR kōd prikazan na uređaju"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--title": {
+    "messageformat": "Uvezivanje uređaja nije uspjelo"
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--description": {
+    "messageformat": "Provjerite koristite li najnoviju verziju Signala i skenirate li QR kod unutar Signala, a ne neke druge aplikacije."
+  },
+  "icu:Preferences--LinkedDevices--ScanQRCodeDialog--ErrorDialog--retry-button": {
+    "messageformat": "Pokušaj ponovo"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--title": {
+    "messageformat": "Dovršite povezivanje"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--linkNSync--title": {
+    "messageformat": "Prijenos historije poruka"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--linkNSync--description": {
+    "messageformat": "Prenesite svoje tekstualne poruke i zadnjih 45 dana medijskih sadržaja"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--doNotTransfer--title": {
+    "messageformat": "Ne prenosi"
+  },
+  "icu:Preferences--LinkedDevices--ChooseTransferMessageDialog--doNotTransfer--description": {
+    "messageformat": "Stare poruke ili mediji neće se prenijeti na vaš povezani uređaj"
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--title": {
+    "messageformat": "Sinhronizacija poruka..."
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--progress": {
+    "messageformat": "{percentage,number,percent} završeno"
+  },
+  "icu:Preferences--LinkedDevices--TransferringMessagesDialog--do-not-close": {
+    "messageformat": "Nemojte zatvarati Signal"
+  },
+  "icu:Preferences--LinkedDevices--LinkingDeviceDialog--title": {
+    "messageformat": "Povezujem uređaj"
+  },
+  "icu:Preferences--LinkedDevices--LinkingDeviceDialog--progress": {
+    "messageformat": "Vaš uređaj se povezuje..."
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--title": {
+    "messageformat": "Uvezivanje uređaja nije uspjelo"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--description": {
+    "messageformat": "Nešto nije u redu! Provjerite jesu li oba uređaja povezana s internetom i pokušajte ponovo."
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--contact-support": {
+    "messageformat": "Kontaktirajte podršku"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--learn-more": {
+    "messageformat": "Saznajte više"
+  },
+  "icu:Preferences--LinkedDevices--GenericErrorDialog--retry": {
+    "messageformat": "Pokušaj"
+  },
+  "icu:Preferences--LinkedDevices--NotEnoughSpaceDialog--title": {
+    "messageformat": "Nema dovoljno prostora za pohranu"
+  },
+  "icu:Preferences--LinkedDevices--NotEnoughSpaceDialog--description": {
+    "messageformat": "Nemate dovoljno slobodnog prostora za pohranu na uređaju za prijenos poruka. Oslobodite prostor i pokušajte ponovo ili povežite uređaj bez prenošenja poruka."
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--title": {
+    "messageformat": "Sinhroniziranje poruka nije uspjelo"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--description": {
+    "messageformat": "Vaš uređaj je uspješno povezan, ali vaše poruke se ne mogu prenijeti."
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--contact-support": {
+    "messageformat": "Kontaktirajte podršku"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--learn-more": {
+    "messageformat": "Saznajte više"
+  },
+  "icu:Preferences--LinkedDevices--FailedToMakeBackupDialog--continue": {
+    "messageformat": "Nastavi"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--title": {
+    "messageformat": "Sinhroniziranje poruka nije uspjelo"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--description": {
+    "messageformat": "Vaše poruke se nisu mogle prenijeti na vaš povezani uređaj. Možete pokušati ponovo povezati i prenijeti ili nastaviti bez prijenosa historije poruka."
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--continue-no-transfer": {
+    "messageformat": "Nastavite bez prijenosa"
+  },
+  "icu:Preferences--LinkedDevices--FailedToUploadError--retry": {
+    "messageformat": "Pokušaj ponovo"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--title": {
+    "messageformat": "Uključiti zapisnik o otklanjanju grešaka?"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--description": {
+    "messageformat": "Uključivanje zapisnika o otklanjanju grešaka pomaže nam da dijagnosticiramo i riješimo problem, a ti zapisnici ne sadrže identifikacijske podatke. Ta radnja nije obavezna."
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--include-log-checkbox": {
+    "messageformat": "Uvrstiti zapis za ispravljanje grešaka"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--view": {
+    "messageformat": "Pregled"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--no-thanks": {
+    "messageformat": "Ne, hvala"
+  },
+  "icu:Preferences--LinkedDevices--ContactSupportDialog--contact-support": {
+    "messageformat": "Kontaktirajte podršku"
+  },
+  "icu:Preferences--signal-login": {
+    "messageformat": "Signal Login"
+  },
+  "icu:Preferences--signal-login-description": {
+    "messageformat": "Vaš Signal Login koristi se za oporavak i obnavljanje računa. Čuvajte ove ključeve na sigurnom u upravitelju lozinki kojem vjerujete. <learnMoreLink>Saznajte više.</learnMoreLink>"
+  },
+  "icu:Preferences--signal-login-description--learn-more": {
+    "messageformat": "Saznajte više"
+  },
+  "icu:Preferences__SignalAccount__label": {
+    "messageformat": "Račun i oporavak"
+  },
+  "icu:Preferences__SignalAccount__description": {
+    "messageformat": "2 ključa"
+  },
+  "icu:Preferences__SignalAccountKeys__Title": {
+    "messageformat": "Vaš Signal Login"
+  },
+  "icu:Preferences__SignalAccountKeys__Description": {
+    "messageformat": "Sačuvajte ovo na sigurnom mjestu, podaci za prijavu su potrebni za oporavak računa i podataka. Nikada ih ne dijelite ni s kim."
+  },
+  "icu:Preferences__SignalAccountKeys__AccountID": {
+    "messageformat": "ID računa"
+  },
+  "icu:Preferences__SignalAccountKeys__RecoveryKey": {
+    "messageformat": "Ključ za oporavak"
+  },
+  "icu:Preferences__SignalAccountKeys__Save": {
+    "messageformat": "Pohrani"
+  },
+  "icu:Preferences__Account__LinkedDevice__label": {
+    "messageformat": "Ovo je povezani uređaj"
+  },
+  "icu:Preferences__Account__LinkedDevice__description": {
+    "messageformat": "Da upravljate postavkama računa, otvorite Signal na primarnom uređaju."
+  },
   "icu:Preferences--zoom": {
     "messageformat": "Nivo zumiranja"
   },
@@ -6016,8 +6691,110 @@
   "icu:Preferences--advanced": {
     "messageformat": "Napredno"
   },
-  "icu:Preferences--notification-content": {
-    "messageformat": "Sadržaj obavještenja"
+  "icu:Preferences--change-signal-pin": {
+    "messageformat": "Promijenite svoj PIN"
+  },
+  "icu:Preferences--change-signal-pin-button": {
+    "messageformat": "Promijeni"
+  },
+  "icu:Preferences--create-signal-pin": {
+    "messageformat": "Kreiraj PIN"
+  },
+  "icu:Preferences--create-signal-pin-button": {
+    "messageformat": "Kreiraj"
+  },
+  "icu:Preferences--signal-pin": {
+    "messageformat": "Signal PIN"
+  },
+  "icu:Preferences--signal-pin__footer": {
+    "messageformat": "PIN-ovi čuvaju podatke pohranjene na Signalu šifriranim tako da im samo vi možete pristupiti. Vaš PIN se ne može oporaviti. Vaš profil, postavke i kontakti bit će vraćeni kada ponovo instalirate aplikaciju. <learnMoreLink>Saznajte više</learnMoreLink>"
+  },
+  "icu:Preferences--signal-pin-advanced-settings": {
+    "messageformat": "Napredna podešavanja PIN-a"
+  },
+  "icu:Preferences--disable-signal-pin": {
+    "messageformat": "Isključi PIN"
+  },
+  "icu:Preferences--disable-signal-pin--button": {
+    "messageformat": "Onemogući"
+  },
+  "icu:Preferences--disable-signal-pin--footer": {
+    "messageformat": "Ako isključite PIN, svi Vaši podaci bit će izbrisani kada se ponovo registrujete na Signal, izuzev ako ručno kreirate rezervnu kopiju i koristite je za povrat podataka. Nećete moći aktivirati zaključavanje registracije dok god je PIN isključen."
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--title": {
+    "messageformat": "Onemogućavanje PIN-a nije uspjelo zbog zaključavanja registracije"
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--body": {
+    "messageformat": "Morate onemogućiti Zaključavanje registracije prije nego što onemogućite PIN."
+  },
+  "icu:DisableSignalPinErrorDialog--reg-lock--ok": {
+    "messageformat": "OK"
+  },
+  "icu:DisableSignalPinErrorDialog--backups--title": {
+    "messageformat": "Onemogućavanje PIN-a nije uspjelo zbog sigurnosnih kopija"
+  },
+  "icu:DisableSignalPinErrorDialog--backups--body": {
+    "messageformat": "Morate onemogućiti sigurnosne kopije prije nego što onemogućite PIN."
+  },
+  "icu:Preferences--enable-signal-pin": {
+    "messageformat": "Uključi PIN"
+  },
+  "icu:Preferences--enable-signal-pin--button": {
+    "messageformat": "Omogući"
+  },
+  "icu:Preferences--pin-reminders--header": {
+    "messageformat": "PIN podsjetnici"
+  },
+  "icu:Preferences--registration-lock__label": {
+    "messageformat": "Zaključavanje registracije"
+  },
+  "icu:Preferences--registration-lock__footer": {
+    "messageformat": "Zahtijevajte Signal PIN za ponovnu registraciju broja telefona na Signalu."
+  },
+  "icu:Preferences__Chats__TextInputSection__Title": {
+    "messageformat": "Unos teksta"
+  },
+  "icu:Preferences__Chats__ChatFoldersSection__Title": {
+    "messageformat": "Folderi chata"
+  },
+  "icu:Preferences__Notifications__Show__Label": {
+    "messageformat": "Prikaži"
+  },
+  "icu:Preferences__Notifications__SoundsSection__Title": {
+    "messageformat": "Zvukovi"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__Title-v2": {
+    "messageformat": "Značke za nepročitano"
+  },
+  "icu:Preferences__Notifications__Reset__title": {
+    "messageformat": "Resetirajte postavke obavještenja na zadane, uključujući prilagođene postavke za vaše chatove."
+  },
+  "icu:Preferences__Notifications__Reset__button": {
+    "messageformat": "Poništi"
+  },
+  "icu:Preferences__Notifications__Reset__modal--body": {
+    "messageformat": "Resetirati sve postavke obavještenja na zadane za sve razgovore?"
+  },
+  "icu:Preferences__Notifications__Reset__modal--confirm": {
+    "messageformat": "Poništi"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__Label": {
+    "messageformat": "Broj znački"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__Description": {
+    "messageformat": "Odaberite hoće li broj na znački prikazivati broj nepročitanih poruka ili broj nepročitanih chatova"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__UnreadMessages": {
+    "messageformat": "Nepročitane poruke"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__UnreadChats": {
+    "messageformat": "Nepročitani chatovi"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__MutedChats": {
+    "messageformat": "Uključi utišane razgovore u značku aplikacije"
+  },
+  "icu:Preferences__Notifications__AppBadgeSection__BadgeCount__MutedChats__description": {
+    "messageformat": "Značke foldera chatova uvijek će uključivati utišane chatove"
   },
   "icu:PlaintextExport--PreferencesRow--Header": {
     "messageformat": "Izvezi historiju chata"
@@ -6169,9 +6946,6 @@
   "icu:NotificationProfiles--setting": {
     "messageformat": "Profili obavještenja"
   },
-  "icu:NotificationProfiles--setup": {
-    "messageformat": "Postavi"
-  },
   "icu:NotificationProfiles--title": {
     "messageformat": "Profili obavještenja"
   },
@@ -6183,9 +6957,6 @@
   },
   "icu:NotificationProfiles--manage-description": {
     "messageformat": "Dodajte ili uredite profile obavještenja"
-  },
-  "icu:NotificationProfiles--manage-profiles": {
-    "messageformat": "{profileCount, plural, one {Jedan profil} few {{profileCount,number} profila} many {{profileCount,number} profila} other {{profileCount,number} profila}}"
   },
   "icu:NotificationProfiles--create": {
     "messageformat": "Kreiraj profil"
@@ -6370,11 +7141,23 @@
   "icu:Preferences--blocked-users--description": {
     "messageformat": "Blokirani korisnici neće vas moći zvati ili slati vam poruke"
   },
+  "icu:Preferences--add-blocked": {
+    "messageformat": "Dodaj korisnika ili grupu na listu blokiranih"
+  },
   "icu:Preferences--blocked-users": {
     "messageformat": "Blokirani korisnici"
   },
   "icu:Preferences--blocked-groups": {
     "messageformat": "Blokirane grupe"
+  },
+  "icu:Preferences--blocked--blocked-on": {
+    "messageformat": "Blokirano na {blockedAt}"
+  },
+  "icu:Preferences--BlockChooser--Done": {
+    "messageformat": "Uredu"
+  },
+  "icu:Preferences--BlockChooser--Search--Placeholder": {
+    "messageformat": "Traži"
   },
   "icu:Preferences--signal-backups": {
     "messageformat": "Zaštićene kopije podataka"
@@ -6583,9 +7366,6 @@
   "icu:Preferences__pnp__row--body": {
     "messageformat": "Odaberite ko može vidjeti vaš broj telefona i ko vas može kontaktirati na Signalu pomoću njega."
   },
-  "icu:Preferences__pnp__row--button": {
-    "messageformat": "Promijeni…"
-  },
   "icu:Preferences__pnp__sharing--title": {
     "messageformat": "Ko može vidjeti moj broj"
   },
@@ -6634,14 +7414,11 @@
   "icu:Preferences--read-receipts": {
     "messageformat": "Potvrda čitanja"
   },
-  "icu:Preferences--read-receipts--description": {
-    "messageformat": "Ako je funkcija onemogućena, nećete moći vidjeti potvrde o čitanju od drugih."
-  },
   "icu:Preferences--typing-indicators": {
     "messageformat": "Indikatori kucanja"
   },
-  "icu:Preferences--typing-indicators--description": {
-    "messageformat": "Ako je funkcija onemogućena, nećete moći vidjeti indikatore pisanja od drugih."
+  "icu:Preferences--messaging-help": {
+    "messageformat": "Pogledajte i podijelite kada se poruke čitaju i kada se unosi odgovor. Ako je onemogućeno, nećete vidjeti potvrde čitanja ni indikatore pisanja drugih osoba."
   },
   "icu:Preferences--updates": {
     "messageformat": "Ažuriranja"
@@ -6694,6 +7471,18 @@
   "icu:Preferences__LanguageModal__Restart__Button": {
     "messageformat": "Ponovo pokreni"
   },
+  "icu:Preferences__TimeFormat__Label": {
+    "messageformat": "Time format"
+  },
+  "icu:Preferences__TimeFormat__System": {
+    "messageformat": "System"
+  },
+  "icu:Preferences__TimeFormat__12Hour": {
+    "messageformat": "12-hour"
+  },
+  "icu:Preferences__TimeFormat__24Hour": {
+    "messageformat": "24-hour"
+  },
   "icu:Preferences__Privacy__Application": {
     "messageformat": "Aplikacija"
   },
@@ -6745,11 +7534,23 @@
   "icu:InstallScreenUpdateDialog--update-required__title": {
     "messageformat": "Potrebno je ažuriranje"
   },
+  "icu:InstallScreenUpdateDialog--checking-for-updates": {
+    "messageformat": "Provjera ažuriranja"
+  },
+  "icu:InstallScreenUpdateDialog--updating-signal": {
+    "messageformat": "Ažuriranje Signala"
+  },
+  "icu:InstallScreenUpdateDialog--download-progress": {
+    "messageformat": "Preuzimanje {currentBytes} od {totalBytes} ({percentage,number,percent})..."
+  },
   "icu:InstallScreenUpdateDialog--update-required__body": {
-    "messageformat": "Da biste dovršili sinhronizaciju poruka, odmah ažurirajte Signal desktop."
+    "messageformat": "Da nastavite, ažurirajte Signal Desktop."
   },
   "icu:InstallScreenUpdateDialog--update-required__action-update": {
     "messageformat": "Ažuriraj"
+  },
+  "icu:InstallScreenUpdateDialog--update-required__action-update__mas": {
+    "messageformat": "Idite u App Store"
   },
   "icu:InstallScreenUpdateDialog--unsupported-os__title": {
     "messageformat": "Potrebno je ažuriranje"
@@ -6765,6 +7566,37 @@
   },
   "icu:InstallScreenUpdateDialog--cannot-update__body": {
     "messageformat": "Signal Desktop se nije uspio ažurirati, ali je dostupna nova verzija. Idite na {downloadUrl} i ručno instalirajte novu verziju, a zatim kontaktirajte podršku ili prijavite grešku o ovom problemu."
+  },
+  "icu:EntryPoint--signal-logo": {
+    "messageformat": "Logotip Signala"
+  },
+  "icu:EntryPoint--Title--Line1": {
+    "messageformat": "Ponesite privatnost sa sobom."
+  },
+  "icu:EntryPoint--Title--Line2": {
+    "messageformat": "Budite svoji u svakoj poruci."
+  },
+  "icu:EntryPoint--link-button": {
+    "messageformat": "Povežite račun",
+    "limit": 32
+  },
+  "icu:EntryPoint--more-options-button": {
+    "messageformat": "Više opcija"
+  },
+  "icu:EntryPoint--nonprofit": {
+    "messageformat": "Signal je neprofitna organizacija"
+  },
+  "icu:EntryPoint--terms": {
+    "messageformat": "Uslovi i pravila privatnosti"
+  },
+  "icu:EntryPoint--MoreOptions--Title": {
+    "messageformat": "Više opcija"
+  },
+  "icu:EntryPoint--MoreOptions--RegistrationButton--Title": {
+    "messageformat": "Kreirajte novi račun"
+  },
+  "icu:EntryPoint--MoreOptions--RegistrationButton--Description": {
+    "messageformat": "Kreirajte novi Signal račun pomoću broja telefona."
   },
   "icu:StandaloneRegistration--signal-logo": {
     "messageformat": "Logotip Signala"
@@ -6783,6 +7615,9 @@
   },
   "icu:StandaloneRegistration--PhoneNumber--waiting": {
     "messageformat": "Pokušajte ponovo za {duration}"
+  },
+  "icu:StandaloneRegistration--PhoneNumber--RegionCodeSelector--Label": {
+    "messageformat": "Izaberi državni kôd"
   },
   "icu:StandaloneRegistration--PhoneNumber--placeholder": {
     "messageformat": "Broj telefona"
@@ -6958,6 +7793,21 @@
   "icu:StandaloneRegistration--VerificationCode--CannotSendCodeTemporary--ok-button": {
     "messageformat": "OK"
   },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Title": {
+    "messageformat": "Imate problema s registracijom?"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet1": {
+    "messageformat": "Potvrdite da je Vaš telefon spojen na mobilnu mrežu kako biste mogli primiti SMS ili poziv"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet2": {
+    "messageformat": "Provjerite možete li primiti telefonski poziv na taj broj"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Bullet3": {
+    "messageformat": "Provjerite jeste li ispravno unijeli svoj broj telefona"
+  },
+  "icu:StandaloneRegistration--VerificationCode--HavingTrouble--Footer": {
+    "messageformat": "Ako se i dalje ne možete registrirati, slijedite ove <troubleshootingLink>korake za rješavanje problema</troubleshootingLink> ili se <contactSupportLink>obratite podršci</contactSupportLink>."
+  },
   "icu:StandaloneRegistration--ProfileEntry--header": {
     "messageformat": "Podesite svoj profil"
   },
@@ -7097,7 +7947,7 @@
     "messageformat": "Upozorenje"
   },
   "icu:StandaloneRegistration--CreatePIN--DisableWarning--description": {
-    "messageformat": "Ako onemogućite PIN, izgubit ćete sve podatke kada se ponovo registrirate na Signal, osim ako ih ne prenesete s drugog iOS uređaja. Ne možete uključiti Zaključavanje registracije dok je PIN onemogućen."
+    "messageformat": "Ako onemogućite PIN, izgubit ćete sve podatke kada se ponovo registrirate na Signal. Ne možete uključiti Zaključavanje registracije dok je PIN onemogućen."
   },
   "icu:StandaloneRegistration--CreatePIN--DisableWarning--disable-button": {
     "messageformat": "Isključi PIN"
@@ -7305,6 +8155,12 @@
   },
   "icu:MediaPermissionsModal__step-2": {
     "messageformat": "Uključi \"Signal\""
+  },
+  "icu:MediaPermissionsModal__step-2--windows--microphone": {
+    "messageformat": "Omogućite Signalu pristup mikrofonu"
+  },
+  "icu:MediaPermissionsModal__step-2--windows--camera": {
+    "messageformat": "Omogućite Signalu pristup kameri"
   },
   "icu:MediaPermissionsModal__open": {
     "messageformat": "Idi u postavke"
@@ -7687,6 +8543,9 @@
   "icu:StoryDetailsModal__download-attachment": {
     "messageformat": "Preuzmite prilog"
   },
+  "icu:StoryDetailsModal__more-actions": {
+    "messageformat": "Više radnji"
+  },
   "icu:StoryViewsNRepliesModal__read-receipts-off": {
     "messageformat": "Omogućite potvrde o čitanju da vidite ko je pogledao vaše priče. Otvorite aplikaciju Signal na mobilnom uređaju i idite na Postavke > Priče."
   },
@@ -7843,14 +8702,17 @@
   "icu:Quote__story-unavailable": {
     "messageformat": "Više nije dostupno"
   },
-  "icu:ContextMenu--button": {
-    "messageformat": "Kontekstualni meni"
+  "icu:EditUsernameModalBody__username-label": {
+    "messageformat": "Korisničko ime"
   },
   "icu:EditUsernameModalBody__username-placeholder": {
     "messageformat": "Korisničko ime"
   },
   "icu:EditUsernameModalBody__username-helper": {
     "messageformat": "Korisnička imena su uvijek uparena sa skupom brojeva."
+  },
+  "icu:EditUsernameModalBody__discriminator-label": {
+    "messageformat": "Cifre korisničkog imena"
   },
   "icu:EditUsernameModalBody__learn-more": {
     "messageformat": "Saznaj više"
@@ -7949,14 +8811,83 @@
   "icu:UsernameMegaphone__dismiss": {
     "messageformat": "Odbaci"
   },
+  "icu:PinReminderMegaphone__title": {
+    "messageformat": "Potvrdite svoj Signal PIN"
+  },
+  "icu:PinReminderMegaphone__body": {
+    "messageformat": "Povremeno ćemo od vas tražiti da potvrdite PIN kako biste ga zapamtili."
+  },
+  "icu:PinReminderMegaphone__verify": {
+    "messageformat": "Verifikuj"
+  },
+  "icu:PinReminderMegaphone__not-now": {
+    "messageformat": "Ne sada"
+  },
+  "icu:PinReminderModal__title": {
+    "messageformat": "Unesite svoj Signal PIN"
+  },
+  "icu:PinReminderModal__body": {
+    "messageformat": "Kako biste lakše zapamtili svoj PIN, povremeno ćemo od vas tražiti da ga unesete. S vremenom ćemo to tražiti rjeđe."
+  },
+  "icu:PinReminderModal__pin-input-placeholder": {
+    "messageformat": "Unesite svoj PIN"
+  },
+  "icu:PinReminderModal__pin-input-error": {
+    "messageformat": "Netačan PIN. Pokušajte ponovo"
+  },
+  "icu:PinReminderModal__forgot": {
+    "messageformat": "Zaboravili ste PIN"
+  },
+  "icu:PinReminderModal__confirm": {
+    "messageformat": "Potvrdi"
+  },
+  "icu:PinReminderCompletedToast": {
+    "messageformat": "PIN je tačan. Kasnije ćemo vas ponovo podsjetiti."
+  },
+  "icu:PinChangeModal__title--create": {
+    "messageformat": "Promijenite Signal PIN"
+  },
+  "icu:PinChangeModal__title--create--without-pin": {
+    "messageformat": "Kreirajte Signal PIN"
+  },
+  "icu:PinChangeModal__body--create": {
+    "messageformat": "Možete promijeniti PIN sve dok je ovaj uređaj registrovan. <learnMoreLink>Saznajte više</learnMoreLink>"
+  },
+  "icu:PinChangeModal__body--create--without-pin": {
+    "messageformat": "PIN-ovi čuvaju podatke pohranjene na Signalu šifriranim tako da im samo vi možete pristupiti. Vaš profil, postavke i kontakti bit će vraćeni kada ponovo instalirate aplikaciju. PIN vam neće biti potreban za otvaranje aplikacije. <learnMoreLink>Saznajte više</learnMoreLink>"
+  },
+  "icu:PinChangeModal__title--confirm": {
+    "messageformat": "Potvrdite svoj Signal PIN"
+  },
+  "icu:PinChangeModal__body--confirm": {
+    "messageformat": "Unesite PIN koji ste upravo kreirali."
+  },
+  "icu:PinChangeModal__pin-input-placeholder--create": {
+    "messageformat": "Unesite novi PIN"
+  },
+  "icu:PinChangeModal__pin-input-placeholder--confirm": {
+    "messageformat": "Potvrdite PIN"
+  },
+  "icu:PinChangeModal__cancel": {
+    "messageformat": "Otkaži"
+  },
+  "icu:PinChangeModal__continue": {
+    "messageformat": "Nastavi"
+  },
+  "icu:PinChangeModal__confirm": {
+    "messageformat": "Potvrdi"
+  },
+  "icu:PinChangeCompletedToast": {
+    "messageformat": "Novi PIN je kreiran."
+  },
   "icu:UnsupportedOSWarningDialog__body": {
     "messageformat": "Signal desktop uskoro više neće podržavati verziju {OS} -a vašeg računara. Da nastavite koristiti Signal, ažurirajte operativni sistem računara do {expirationDate} . <learnMoreLink>Saznajte više</learnMoreLink>"
   },
   "icu:UnsupportedOSErrorDialog__body": {
-    "messageformat": "Signal desktop više ne radi na ovom računaru. Za ponovnokorištenje Signal desktopa, ažurirajte verziju {OS}-a na računaru. Saznajte više"
+    "messageformat": "Signal desktop više ne radi na ovom računaru. Za ponovno korištenje Signal desktopa, ažurirajte verziju {OS}-a na računaru. <learnMoreLink>Saznajte više</learnMoreLink>"
   },
   "icu:UnsupportedOSErrorToast": {
-    "messageformat": "Signal desktop više ne radi na ovom računaru. Za ponovnokorištenje Signal desktopa, ažurirajte verziju {OS}-a na računaru."
+    "messageformat": "Signal desktop više ne radi na ovom računaru. Za ponovno korištenje Signal desktopa, ažurirajte verziju {OS}-a na računaru."
   },
   "icu:MessageMetadata__edited": {
     "messageformat": "Uređeno"
@@ -8165,12 +9096,6 @@
   "icu:CallLinkPendingParticipantModal__DenyButtonLabel": {
     "messageformat": "Odbij ulazak"
   },
-  "icu:CallLinkRestrictionsSelect__Option--Off": {
-    "messageformat": "Isključeno"
-  },
-  "icu:CallLinkRestrictionsSelect__Option--On": {
-    "messageformat": "Uključeno"
-  },
   "icu:CallLinkAddNameModal__Title": {
     "messageformat": "Dodajte ime poziva"
   },
@@ -8218,6 +9143,54 @@
   },
   "icu:SaveMultiDialog__title": {
     "messageformat": "Sačuvaj priloge"
+  },
+  "icu:EmbeddedContact__message": {
+    "messageformat": "Poruka"
+  },
+  "icu:ContactDetail__message": {
+    "messageformat": "Poruka"
+  },
+  "icu:ContactDetail__add-to-group": {
+    "messageformat": "Dodaj u grupu"
+  },
+  "icu:ContactDetail__nickname": {
+    "messageformat": "Nadimak"
+  },
+  "icu:ContactDetail__note": {
+    "messageformat": "Bilješke"
+  },
+  "icu:email-v2": {
+    "messageformat": "Email"
+  },
+  "icu:home-v2": {
+    "messageformat": "Kućna adresa"
+  },
+  "icu:mobile-v2": {
+    "messageformat": "Mobilni"
+  },
+  "icu:work-v2": {
+    "messageformat": "Poslovni"
+  },
+  "icu:phone-v2": {
+    "messageformat": "telefon"
+  },
+  "icu:address-v2": {
+    "messageformat": "Adresa"
+  },
+  "icu:Quote__unknown-group": {
+    "messageformat": "Nepoznata grupa"
+  },
+  "icu:Quote__original-message-and-group-not-found": {
+    "messageformat": "Izvorna poruka i grupa nisu pronađene"
+  },
+  "icu:MessageContextMenu__reply-privately": {
+    "messageformat": "Odgovorite direktno"
+  },
+  "icu:Toast--PrivateReplyNotSupported": {
+    "messageformat": "Ova osoba koristi verziju Signala koja ne podržava direktne odgovore"
+  },
+  "icu:MessageContextMenu__reply-directly": {
+    "messageformat": "Odgovori direktno"
   },
   "icu:WhatsNew__modal-title": {
     "messageformat": "Šta je novo"
@@ -8381,11 +9354,11 @@
   "icu:DonationReceipt__type-value--one-time": {
     "messageformat": "Jednom"
   },
-  "icu:DonationReceipt__footer-text": {
-    "messageformat": "Hvala što podržavate Signal! Vaš doprinos pomaže u ostvarivanju misije zaštite slobode izražavanja i omogućavanja sigurne globalne komunikacije za milione širom svijeta, putem tehnologije privatnosti otvorenog koda. Ako ste stanovnik Sjedinjenih Američkih Država, sačuvajte ovaj račun za svoju poreznu evidenciju. Fondacija Signal Technology je neprofitna organizacija oslobođena poreza u Sjedinjenim Američkim Državama prema članu 501c3 Zakona o unutrašnjim prihodima. Naš federalni poreski identifikacioni broj je 82-4506840."
-  },
   "icu:DonationReceipt__footer-text-v2": {
     "messageformat": "Hvala što podržavate Signal! Vaš doprinos pomaže u ostvarivanju misije zaštite slobode izražavanja i omogućavanja sigurne globalne komunikacije za milione širom svijeta, putem tehnologije privatnosti otvorenog koda. Ako ste stanovnik Sjedinjenih Američkih Država, sačuvajte ovaj račun za svoju poreznu evidenciju. Fondacija Signal Technology je neprofitna organizacija oslobođena poreza u Sjedinjenim Američkim Državama prema članu 501c3 Zakona o unutrašnjim prihodima. Naš federalni poreski identifikacioni broj je 82-4506840. Signal nije dostavio nikakvu robu niti pružio usluge u zamjenu za ovaj doprinos."
+  },
+  "icu:MessageCta__Donate": {
+    "messageformat": "Doniraj odmah"
   },
   "icu:Donations__OfflineTooltip": {
     "messageformat": "Trenutno ste van mreže. Povežite se s internetom da biste dovršili donaciju."
@@ -8585,6 +9558,9 @@
   "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__AccessibilityLabel": {
     "messageformat": "Opis problema"
   },
+  "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__Placeholder": {
+    "messageformat": "Opišite problem"
+  },
   "icu:CallQualitySurvey__WhatIssuesDidYouHave__SomethingElse__TextArea__HelpText": {
     "messageformat": "Molimo vas da navedete sve detalje relevantne za problem. Sve što ovdje podijelite bit će privatno i koristit će se samo za poboljšanje poziva u Signalu."
   },
@@ -8694,16 +9670,10 @@
     "messageformat": "Mala podešavanja, otklanjanje grešaka i poboljšanja performansi. Hvala vam što koristite Signal!",
     "ignoreUnused": true
   },
-  "icu:WhatsNew__8.18--0": {
-    "messageformat": "Ankete se sada mogu kreirati i u individualnim chatovima."
+  "icu:WhatsNew__8.36--0": {
+    "messageformat": "Your top stickers now have a place to remain stuck. Add any sticker pack to your list of favorites so it's easy to stick with the ones you love."
   },
-  "icu:WhatsNew__8.19--0": {
-    "messageformat": "Administratori grupe sada mogu privesti razgovore kraju pomoću nove opcije „Okončaj grupu” u postavkama grupe. Okončavanje grupe sprječava članove grupe da šalju poruke ili pokreću pozive, a također onemogućava pozivnice."
-  },
-  "icu:WhatsNew__8.20--0": {
-    "messageformat": "Predstavljamo nestajuće aktivnosti vezane za pozive: propušteni, odlazni i primljeni pozivi koji se dogode nakon što instalirate ovo ažuriranje automatski će nestati u svakom razgovoru u kojem su omogućene poruke koje nestaju."
-  },
-  "icu:WhatsNew__8.20--1": {
-    "messageformat": "Sada možete promijeniti redoslijed instaliranih paketa naljepnica, tako da vam vaši novi favoriti uvijek budu nadohvat ruke."
+  "icu:WhatsNew__8.36--0--fix": {
+    "messageformat": "Vaše omiljene naljepnice sada imaju svoje stalno mjesto. Dodajte bilo koju naljepnicu u omiljene kako bi vam one koje volite uvijek bile pri ruci."
   }
 }

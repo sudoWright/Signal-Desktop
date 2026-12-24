@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import type { LocalizerType } from '../../types/Util.std.ts';
 import { GroupDescriptionText } from '../GroupDescriptionText.dom.tsx';
-import { AxoDialog } from '../../axo/AxoDialog.dom.tsx';
-import { tw } from '../../axo/tw.dom.tsx';
+import { AxoDialog } from '@signalapp/axo/AxoDialog';
+import { tw } from '@signalapp/axo/tw';
 import { strictAssert } from '../../util/assert.std.ts';
 
 export type PropsType = {
@@ -53,10 +53,11 @@ export function GroupDescription({
           </AxoDialog.Header>
           <AxoDialog.Body>
             <AxoDialog.Description>
-              <GroupDescriptionText text={text} />
+              <div className={tw('text-primary')}>
+                <GroupDescriptionText text={text} />
+              </div>
             </AxoDialog.Description>
           </AxoDialog.Body>
-          <AxoDialog.Footer />
         </AxoDialog.Content>
       </AxoDialog.Root>
 

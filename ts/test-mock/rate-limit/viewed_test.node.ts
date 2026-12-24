@@ -11,9 +11,11 @@ import type { App } from '../bootstrap.node.ts';
 import { ReceiptType } from '../../types/Receipt.std.ts';
 import {
   acceptConversation,
+  sendComposerMessage,
   typeIntoInput,
   waitForEnabledComposer,
 } from '../helpers.node.ts';
+import { expect } from 'playwright/test';
 
 export const debug = createDebug('mock:test:challenge:receipts');
 
@@ -279,15 +281,16 @@ describe('challenge/receipts', function (this: Mocha.Suite) {
       await input.press('Enter');
     }
 
-    /** First, challenge returns 428 (try again) */
+    /** First, the server rejects the answer (try again) */
     debug('Waiting for challenge');
     const firstChallengeRequest = await app.waitForChallenge();
-    const challengeDialog = await window
-      .getByTestId('CaptchaDialog.pending')
-      .elementHandle();
+    const challengeDialog = window.getByRole('alertdialog', {
+      name: 'Verify to continue messaging',
+    });
 
-    assert.exists(challengeDialog);
-    server.respondToChallengesWith(428);
+    await expect(challengeDialog).toBeVisible();
+
+    server.respondToChallengesWith({ type: 'rejected' });
 
     debug('Solving challenge');
     await app.solveChallenge({
@@ -304,13 +307,16 @@ describe('challenge/receipts', function (this: Mocha.Suite) {
     // which will result in another one
     await challengeDialog.isHidden();
 
-    /** Second, challenge returns 413 (rate limit) */
+    /** Second, the server rate limits the answer */
     debug(
       'Waiting for second challenge, should be triggered quickly with the sends being retried'
     );
     const secondChallengeRequest = await app.waitForChallenge();
 
-    server.respondToChallengesWith(413);
+    server.respondToChallengesWith({
+      type: 'rateLimited',
+      retryAfterSeconds: 60,
+    });
 
     debug('Solving challenge');
     await app.solveChallenge({
@@ -323,9 +329,7 @@ describe('challenge/receipts', function (this: Mocha.Suite) {
 
     debug('Sending another message - this time it should not trigger captcha!');
     {
-      const input = await waitForEnabledComposer(window);
-      await typeIntoInput(input, 'How have you been lately?', '');
-      await input.press('Enter');
+      await sendComposerMessage(window, 'How have you been lately?');
     }
 
     debug('Sending a message from Contact B');
@@ -343,32 +347,32 @@ describe('challenge/receipts', function (this: Mocha.Suite) {
       'Sending to Contact B - we should not pop captcha because we are waiting!'
     );
     {
-      const input = await waitForEnabledComposer(window);
-      await typeIntoInput(input, 'You the cow guy from craigslist?', '');
-      await input.press('Enter');
+      await sendComposerMessage(window, 'You the cow guy from craigslist?');
     }
 
     debug('Checking for no other captcha dialogs');
     assert.equal(
       await app.getPendingEventCount('captchaDialog'),
       2,
-      'Just two captcha dialogs, the first one, and the one after the 428'
+      'Just two captcha dialogs, the first one, and the one after the rejected answer'
     );
 
-    const requests = server.stopRateLimiting({
-      source: desktop.aci,
-      target: contact.device.aci,
-    });
+    await expect
+      .poll(() =>
+        server.getRateLimitCount({
+          source: desktop.aci,
+          target: contact.device.aci,
+        })
+      )
+      .toBe(2);
 
-    debug(`Rate-limited requests: ${requests}`);
-    assert.strictEqual(requests, 2, 'rate limit requests');
-
-    const requestsContactB = server.stopRateLimiting({
-      source: desktop.aci,
-      target: contactB.device.aci,
-    });
-
-    debug(`Rate-limited requests to Contact B: ${requests}`);
-    assert.strictEqual(requestsContactB, 1, 'Contact B rate limit requests');
+    await expect
+      .poll(() =>
+        server.getRateLimitCount({
+          source: desktop.aci,
+          target: contactB.device.aci,
+        })
+      )
+      .toBe(1);
   });
 });

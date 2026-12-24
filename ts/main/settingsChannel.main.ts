@@ -11,7 +11,7 @@ import { ephemeralConfig } from '../../app/ephemeral_config.main.ts';
 import { installPermissionsHandler } from '../../app/permissions.std.ts';
 import { strictAssert } from '../util/assert.std.ts';
 
-import type { EphemeralSettings } from '../util/preload.preload.ts';
+import type { EphemeralSettings } from '../util/preload.sandbox.ts';
 
 const log = createLogger('settingsChannel');
 
@@ -20,6 +20,7 @@ const EPHEMERAL_NAME_MAP = new Map([
   ['systemTraySetting', 'system-tray-setting'],
   ['themeSetting', 'theme-setting'],
   ['localeOverride', 'localeOverride'],
+  ['hourCycleOverride', 'hourCycleOverride'],
   ['contentProtection', 'contentProtection'],
 ]);
 
@@ -47,6 +48,7 @@ export class SettingsChannel extends EventEmitter {
     this.#installEphemeralSetting('themeSetting');
     this.#installEphemeralSetting('systemTraySetting');
     this.#installEphemeralSetting('localeOverride');
+    this.#installEphemeralSetting('hourCycleOverride');
     this.#installEphemeralSetting('spellCheck');
     this.#installEphemeralSetting('contentProtection');
 

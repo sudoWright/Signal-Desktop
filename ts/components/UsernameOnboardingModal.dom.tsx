@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { JSX } from 'react';
 import type { LocalizerType } from '../types/Util.std.ts';
-import { AxoDialog } from '../axo/AxoDialog.dom.tsx';
-import { tw } from '../axo/tw.dom.tsx';
+import { AxoDialog } from '@signalapp/axo/AxoDialog';
+import { tw } from '@signalapp/axo/tw';
 
 export type PropsType = Readonly<{
   i18n: LocalizerType;
@@ -20,7 +20,11 @@ export function UsernameOnboardingModal({
 }: PropsType): JSX.Element {
   return (
     <AxoDialog.Root open onOpenChange={onClose}>
-      <AxoDialog.Content size="sm" escape="cancel-is-noop">
+      <AxoDialog.Content
+        size="md"
+        escape="cancel-is-noop"
+        disableMissingAriaDescriptionWarning
+      >
         <AxoDialog.Header>
           <AxoDialog.Title>
             {i18n('icu:UsernameOnboardingModalBody__title')}
@@ -36,8 +40,8 @@ export function UsernameOnboardingModal({
               description={i18n(
                 'icu:UsernameOnboardingModalBody__row__number__body'
               )}
-              imageLight="../images/phone_40_color.svg"
-              imageDark="../images/phone_40_color_dark.svg"
+              imageLight="images/phone_40_color.svg"
+              imageDark="images/phone_40_color_dark.svg"
             />
             <UsernameOnboardingModalItem
               label={i18n(
@@ -46,22 +50,22 @@ export function UsernameOnboardingModal({
               description={i18n(
                 'icu:UsernameOnboardingModalBody__row__username__body'
               )}
-              imageLight="../images/usernames_40_color.svg"
-              imageDark="../images/usernames_40_color_dark.svg"
+              imageLight="images/usernames_40_color.svg"
+              imageDark="images/usernames_40_color_dark.svg"
             />
             <UsernameOnboardingModalItem
               label={i18n('icu:UsernameOnboardingModalBody__row__qr__title')}
               description={i18n(
                 'icu:UsernameOnboardingModalBody__row__qr__body'
               )}
-              imageLight="../images/qr_codes_40_color.svg"
-              imageDark="../images/qr_codes_40_color_dark.svg"
+              imageLight="images/qr_codes_40_color.svg"
+              imageDark="images/qr_codes_40_color_dark.svg"
             />
           </div>
         </AxoDialog.Body>
         <AxoDialog.Footer>
           <AxoDialog.Actions>
-            <AxoDialog.Action variant="strong-secondary" onClick={onSkip}>
+            <AxoDialog.Action variant="subtle-secondary" onClick={onSkip}>
               {i18n('icu:UsernameOnboardingModalBody__skip')}
             </AxoDialog.Action>
             <AxoDialog.Action variant="strong-primary" onClick={onNext}>
@@ -100,9 +104,7 @@ function UsernameOnboardingModalItem(props: {
       </div>
       <div className={tw('flex-1')}>
         <h3 className={tw('type-body-large text-primary')}>{props.label}</h3>
-        <p className={tw('type-body-medium text-secondary')}>
-          {props.description}
-        </p>
+        <p className={tw('text-secondary')}>{props.description}</p>
       </div>
     </div>
   );

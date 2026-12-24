@@ -4,7 +4,7 @@ import { memo, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
 import { AboutContactModal } from '../../components/conversation/AboutContactModal.dom.tsx';
-import { isSignalConnection } from '../../util/getSignalConnections.preload.ts';
+import { isSignalConnection } from '../../util/getSignalConnections.dom.ts';
 import { getIntl, getVersion } from '../selectors/user.std.ts';
 import { getAboutContactModalState } from '../selectors/globalModals.std.ts';
 import {
@@ -17,7 +17,7 @@ import type { ConversationType } from '../ducks/conversations.preload.ts';
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
 import { useGlobalModalActions } from '../ducks/globalModals.preload.ts';
 import { strictAssert } from '../../util/assert.std.ts';
-import { getAddedByForGroup } from '../../util/getAddedByForGroup.preload.ts';
+import { getAddedByForGroup } from '../../util/getAddedByForGroup.dom.ts';
 import { getItems } from '../selectors/items.dom.ts';
 import { isFeaturedEnabledSelector } from '../../util/isFeatureEnabled.dom.ts';
 import { getCanAddLabel } from '../../types/GroupMemberLabels.std.ts';
@@ -100,6 +100,10 @@ export const SmartAboutContactModal = memo(function SmartAboutContactModal() {
     toggleNotePreviewModal({ conversationId: contactId });
   }, [toggleNotePreviewModal, contactId]);
 
+  const handleClose = useCallback(() => {
+    toggleAboutContactModal(null);
+  }, [toggleAboutContactModal]);
+
   if (contact == null) {
     return null;
   }
@@ -115,34 +119,34 @@ export const SmartAboutContactModal = memo(function SmartAboutContactModal() {
       fromOrAddedByTrustedContact={isFromOrAddedByTrustedContact(contact)}
       isEditMemberLabelEnabled={isEditMemberLabelEnabled}
       isSignalConnection={isSignalConnection(contact)}
-      onClose={toggleAboutContactModal}
+      onClose={handleClose}
       onOpenNotePreviewModal={handleOpenNotePreviewModal}
       pendingAvatarDownload={
         conversationId ? isPendingAvatarDownload(conversationId) : false
       }
       sharedGroupNames={sharedGroupNames}
       showProfileEditor={() => {
-        changeLocation({
+        void changeLocation({
           tab: NavTab.Settings,
           details: {
             page: SettingsPage.Profile,
             state: ProfileEditorPage.ProfileName,
           },
         });
-        toggleAboutContactModal(undefined);
+        toggleAboutContactModal(null);
       }}
       showQRCodeScreen={() => {
-        changeLocation({
+        void changeLocation({
           tab: NavTab.Settings,
           details: {
             page: SettingsPage.Profile,
             state: ProfileEditorPage.UsernameLink,
           },
         });
-        toggleAboutContactModal(undefined);
+        toggleAboutContactModal(null);
       }}
       showEditMemberLabelScreen={() => {
-        changeLocation({
+        void changeLocation({
           tab: NavTab.Chats,
           details: {
             conversationId,
@@ -159,7 +163,7 @@ export const SmartAboutContactModal = memo(function SmartAboutContactModal() {
             },
           },
         });
-        toggleAboutContactModal(undefined);
+        toggleAboutContactModal(null);
       }}
       startAvatarDownload={
         conversationId ? () => startAvatarDownload(conversationId) : undefined

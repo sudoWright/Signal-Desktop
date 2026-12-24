@@ -1,18 +1,24 @@
 // Copyright 2017 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
+// oxlint-disable signal-desktop/enforce-file-suffix
 import { contextBridge } from 'electron';
 
 import { createLogger } from '../../logging/log.std.ts';
 
-import '../context.preload.ts';
+// oxlint-disable signal-desktop/enforce-file-suffix
+import '../context.sandbox.ts';
+// oxlint-disable signal-desktop/enforce-file-suffix
+import '../clipboard.sandbox.ts';
 
 // Connect websocket early
 import '../../textsecure/preconnect.preload.ts';
 
-import './phase0-devtools.node.ts';
+// oxlint-disable signal-desktop/enforce-file-suffix
+import './phase0-sandbox.sandbox.ts';
 import './phase1-ipc.preload.ts';
-import '../preload.preload.ts';
+// oxlint-disable signal-desktop/enforce-file-suffix
+import '../preload.sandbox.ts';
 import './phase2-dependencies.preload.ts';
 import './phase3-post-signal.preload.ts';
 import './phase4-test.preload.ts';
@@ -24,10 +30,8 @@ import type {
 import {
   cdsLookup,
   deleteFromSVR2,
-  disableRegistrationLock,
   getSocketStatus,
   restoreFromSVR2,
-  setupRegistrationLock,
   storeWithSVR2,
 } from '../../textsecure/WebAPI.preload.ts';
 import type { FeatureFlagType } from '../../window.d.ts';
@@ -36,10 +40,10 @@ import { calling } from '../../services/calling.preload.ts';
 import { Environment, getEnvironment } from '../../environment.std.ts';
 import { isProduction } from '../../util/version.std.ts';
 import { benchmarkConversationOpen } from '../../CI/benchmarkConversationOpen.preload.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import { getSelectedConversationId } from '../../state/selectors/nav.std.ts';
 import * as Bytes from '../../Bytes.std.ts';
-import { SvrKey } from '@signalapp/libsignal-client/dist/AccountKeys';
+import { maybeUpdateRegistrationLock } from '../../util/registrationLock.preload.ts';
 
 const log = createLogger('start');
 
@@ -50,7 +54,7 @@ window.addEventListener('contextmenu', e => {
     node?.closest('textarea, input, [contenteditable="plaintext-only"]')
   );
   const isLink = Boolean(node?.closest('a'));
-  const isImage = Boolean(node?.closest('.Lightbox img'));
+  const isImage = Boolean(node?.closest('#lightbox img'));
   const hasSelection = Boolean(window.getSelection()?.toString());
 
   if (!isEditable && !hasSelection && !isLink && !isImage) {
@@ -70,20 +74,10 @@ if (
 
   const SignalDebug = {
     async setupRegistrationLock() {
-      const masterKey = itemStorage.get('masterKey');
-      if (!masterKey) {
-        throw new Error('missing masterKey!');
-      }
-
-      const svrKey = new SvrKey(Bytes.fromBase64(masterKey));
-
-      const registrationLock = svrKey.deriveRegistrationLock();
-      const registrationLockString = Bytes.toHex(registrationLock);
-
-      await setupRegistrationLock(registrationLockString);
+      await maybeUpdateRegistrationLock(true);
     },
     async disableRegistrationLock() {
-      await disableRegistrationLock();
+      await maybeUpdateRegistrationLock(false);
     },
     restoreFromSVR2: async (pin: string, expectedKey = testKey) => {
       const result = await restoreFromSVR2({ pin });
@@ -150,6 +144,12 @@ if (
     },
     setSfuUrl: async (url: string) => {
       await itemStorage.put('sfuUrl', url);
+    },
+    setGroupSvcMode: async (scalabilityMode: string) => {
+      await itemStorage.put('groupSvcMode', scalabilityMode);
+    },
+    setGroupSvcModeForScreenshare: async (scalabilityMode: string) => {
+      await itemStorage.put('groupSvcModeForScreenshare', scalabilityMode);
     },
     setIceServerOverride: (
       override: GetIceServersResultType | string | undefined

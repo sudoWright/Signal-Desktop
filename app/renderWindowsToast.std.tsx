@@ -4,13 +4,15 @@
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import type { WindowsNotificationData } from '../ts/services/notifications.preload.ts';
+import type { WindowsNotificationData } from '../ts/services/notifications.dom.ts';
 
 import { NotificationType } from '../ts/types/notifications.std.ts';
 import { missingCaseError } from '../ts/util/missingCaseError.std.ts';
+import { removeInvalidXmlCharacters } from '../ts/util/removeInvalidXmlCharacters.std.ts';
 import {
   cancelPresentingRoute,
   showConversationRoute,
+  showLinkedDeviceRoute,
   showWindowRoute,
   startCallLobbyRoute,
 } from '../ts/util/signalRoutes.std.ts';
@@ -65,13 +67,21 @@ export function renderWindowsToast({
   // Note:
   //   1) this maps to the notify() function in services/notifications.ts
   //   2) this also maps to the url-handling in main.ts
-  if (type === NotificationType.Message || type === NotificationType.Reaction) {
+  if (
+    type === NotificationType.Message ||
+    type === NotificationType.Reaction ||
+    type === NotificationType.UnreadReminder
+  ) {
     launch = showConversationRoute.toAppUrl({
       token,
     });
     audio = <Audio src="ms-winsoundevent:Notification.IM" />;
   } else if (type === NotificationType.IncomingGroupCall) {
     launch = startCallLobbyRoute.toAppUrl({
+      token,
+    });
+  } else if (type === NotificationType.LinkedDevice) {
+    launch = showLinkedDeviceRoute.toAppUrl({
       token,
     });
   } else if (type === NotificationType.IncomingCall) {
@@ -87,8 +97,8 @@ export function renderWindowsToast({
       <Visual>
         <Binding template={template}>
           {image}
-          <Text id="1">{heading}</Text>
-          <Text id="2">{body}</Text>
+          <Text id="1">{removeInvalidXmlCharacters(heading)}</Text>
+          <Text id="2">{removeInvalidXmlCharacters(body)}</Text>
         </Binding>
       </Visual>
       {audio}

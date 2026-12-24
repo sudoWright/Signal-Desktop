@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { BodyInit, Headers, RequestInit, Response } from 'node-fetch';
-import fetch from 'node-fetch';
+import fetch, { FetchError } from 'node-fetch';
 import type { Agent } from 'node:https';
 import lodash from 'lodash';
 import PQueue from 'p-queue';
@@ -10,40 +10,71 @@ import { v4 as getGuid } from 'uuid';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import type { Readable } from 'node:stream';
-import qs from 'node:querystring';
 import {
+  Aci,
   LibSignalErrorBase,
   ErrorCode,
   ServiceId,
+  ServiceIdKind as LibSignalServiceIdKind,
   type KEMPublicKey,
+  type PreKeyBundle,
   type PublicKey,
   CiphertextMessage,
 } from '@signalapp/libsignal-client';
 import { AccountAttributes } from '@signalapp/libsignal-client/dist/net.js';
 import type {
+  AccountEntitlements,
+  AccountIdentity,
   BackupAuth,
+  FetchedProfile,
+  Profile as LibsignalProfile,
+  ProfileDataHash,
+  ProfileEtag,
+  PurchaseProductConfiguration,
+  TaggedBadges,
+  UnauthProfileAuthorization,
+  BadgeVisibility,
   LinkedDevice,
+  CopyBackupMediaItem,
+  CopyBackupMediaOutcome,
+  DeviceCapability,
   ProvisioningConnection,
   ProvisioningConnectionListener,
   RegisterAccountResponse,
 } from '@signalapp/libsignal-client/dist/net.js';
-import { GroupSendFullToken } from '@signalapp/libsignal-client/zkgroup.js';
+import { Svr2MigrationSession } from '@signalapp/libsignal-client/dist/net.js';
+import {
+  GroupSendFullToken,
+  type DonationPermit,
+  type DonationPermitRequestContext,
+  type ExpiringProfileKeyCredential,
+  type ProfileKey,
+  type ProfileKeyCredentialRequestContext,
+  type ProfileKeyVersion,
+  type ReceiptCredentialPresentation,
+  type ServerPublicParams,
+} from '@signalapp/libsignal-client/zkgroup.js';
+import type { SvrKey } from '@signalapp/libsignal-client/dist/AccountKeys';
 import type { Request as KTRequest } from '@signalapp/libsignal-client/dist/net/KeyTransparency.js';
+import type { CallQualitySurvey } from '@signalapp/libsignal-client/dist/net/chat/UnauthCallQualityService.js';
 import type {
   SingleOutboundSealedSenderMessage,
   SingleOutboundUnsealedMessage,
 } from '@signalapp/libsignal-client/dist/net/chat/SingleOutboundMessage';
 
 import { assertDev, strictAssert } from '../util/assert.std.ts';
+import { parseIntOrThrow } from '../util/parseIntOrThrow.std.ts';
+import {
+  getAvatarCdnUrlPrefixes,
+  getAvatarCdnUrlValidationConfig,
+  getProfileAvatarUrl,
+} from '../util/profileAvatarUrl.preload.ts';
 import * as durations from '../util/durations/index.std.ts';
 import type { ExplodePromiseResultType } from '../util/explodePromise.std.ts';
 import { explodePromise } from '../util/explodePromise.std.ts';
 import { getUserAgent } from '../util/getUserAgent.node.ts';
 import { getTimeoutStream } from '../util/getStreamWithTimeout.node.ts';
-import {
-  toWebSafeBase64,
-  fromWebSafeBase64,
-} from '../util/webSafeBase64.std.ts';
+import { toWebSafeBase64 } from '../util/webSafeBase64.std.ts';
 import { getBasicAuth } from '../util/getBasicAuth.std.ts';
 import { createHTTPSAgent } from '../util/createHTTPSAgent.node.ts';
 import { createProxyAgent } from '../util/createProxyAgent.node.ts';
@@ -73,15 +104,25 @@ import {
 } from '../types/ServiceId.std.ts';
 import type { BackupPresentationHeadersType } from '../types/backups.node.ts';
 import { HTTPError } from '../types/HTTPError.std.ts';
+import {
+  MAX_STICKER_CIPHERTEXT_BYTE_LENGTH,
+  MAX_STICKER_PACK_MANIFEST_CIPHERTEXT_BYTE_LENGTH,
+} from '../types/AttachmentSize.std.ts';
 import * as Bytes from '../Bytes.std.ts';
-import { getRandomBytes, randomInt } from '../Crypto.node.ts';
-import * as linkPreviewFetch from '../linkPreviews/linkPreviewFetch.preload.ts';
+import { randomInt } from '../Crypto.node.ts';
+import * as linkPreviewFetch from '../linkPreviews/linkPreviewFetch.dom.ts';
 import { isBadgeImageFileUrlValid } from '../badges/isBadgeImageFileUrlValid.std.ts';
 
 import {
   SocketManager,
+  type FirstEnvelopeListener,
+  type OfflineListener,
+  type OnlineListener,
+  type RemoteBuildExpirationListener,
   type SocketStatuses,
   type SocketExpirationReason,
+  type StatusChangeListener,
+  type Unsubscribe,
 } from './SocketManager.preload.ts';
 import type { CDSAuthType, CDSResponseType } from './cds/Types.d.ts';
 import { CDSI } from './cds/CDSI.node.ts';
@@ -93,30 +134,28 @@ import type {
   StorageServiceCallOptionsType,
   StorageServiceCredentials,
 } from './Types.d.ts';
-import { handleStatusCode, translateError } from './Utils.dom.ts';
+import { translateError } from './Utils.std.ts';
 import { createLogger } from '../logging/log.std.ts';
 import { maybeParseUrl, urlPathFromComponents } from '../util/url.std.ts';
 import { HOUR, MINUTE, SECOND } from '../util/durations/index.std.ts';
 import { safeParseNumber } from '../util/numbers.std.ts';
 import { getLibsignalNet } from './preconnect.preload.ts';
 import type { GroupSendToken } from '../types/GroupSendEndorsements.std.ts';
-import { parseUnknown, safeParseUnknown } from '../util/schemas.std.ts';
+import { parseUnknown } from '../util/schemas.std.ts';
 import type {
   ProfileFetchAuthRequestOptions,
   ProfileFetchUnauthRequestOptions,
 } from '../services/profiles.preload.ts';
-import { ToastType } from '../types/Toast.dom.tsx';
+import { ToastType } from '../types/Toast.std.ts';
 import { isProduction } from '../util/version.std.ts';
 import type { ServerAlert } from '../types/ServerAlert.std.ts';
 import { isAbortError } from '../util/isAbortError.std.ts';
 import { missingCaseError } from '../util/missingCaseError.std.ts';
 import { drop } from '../util/drop.std.ts';
-import { subscriptionConfigurationCurrencyZod } from '../types/Donations.std.ts';
 import type {
   StripeDonationAmount,
   CardDetail,
 } from '../types/Donations.std.ts';
-import { badgeFromServerSchema } from '../badges/parseBadgesFromServer.std.ts';
 import { ZERO_DECIMAL_CURRENCIES } from '../util/currency.dom.ts';
 import type { JobCancelReason } from '../jobs/types.std.ts';
 import {
@@ -143,6 +182,7 @@ import {
 import { PhoneNumberDiscoverability } from '../util/phoneNumberDiscoverability.std.ts';
 import { sleep } from '../util/sleep.std.ts';
 import { exponentialBackoffSleepTime } from '../util/exponentialBackoff.std.ts';
+import { getCapabilities } from '../util/getCapabilities.std.ts';
 
 const { escapeRegExp, isNumber, throttle } = lodash;
 
@@ -243,6 +283,7 @@ type PromiseAjaxOptionsType<Type extends ResponseType, OutputShape> = {
   disableSessionResumption?: boolean;
   headers?: HeaderListType;
   host?: string;
+  maxResponseSize?: number;
   password?: string;
   path?: string;
   proxyUrl?: string;
@@ -321,13 +362,6 @@ type GetAttachmentFromBackupTierArgsType = {
   };
 };
 
-export const multiRecipient200ResponseSchema = z.object({
-  uuids404: z.array(serviceIdSchema).optional(),
-  needsSync: z.boolean().optional(),
-});
-export type MultiRecipient200ResponseType = z.infer<
-  typeof multiRecipient200ResponseSchema
->;
 export type SendMultiResponseType = {
   uuids404: Array<ServiceIdString>;
 };
@@ -387,7 +421,7 @@ async function getFetchOptions<Type extends ResponseType, OutputShape>(
   const { timestamp } = agents[cacheKey] || { timestamp: null };
   if (!timestamp || timestamp + FIVE_MINUTES < Date.now()) {
     if (timestamp) {
-      log.info(`Cycling agent for type ${cacheKey}`);
+      log.info(`Cycling agent for type ${agentType}`);
     }
     agents[cacheKey] = {
       agent: proxyUrl
@@ -408,6 +442,8 @@ async function getFetchOptions<Type extends ResponseType, OutputShape>(
   } else if (typeof options.data === 'function') {
     body = options.data();
   } else if (options.data instanceof Uint8Array) {
+    // node-fetch's BodyInit type only allows Buffer
+    // oxlint-disable-next-line no-restricted-globals
     body = Buffer.from(options.data);
   } else if (options.data != null) {
     throw missingCaseError(options.data);
@@ -423,12 +459,13 @@ async function getFetchOptions<Type extends ResponseType, OutputShape>(
         : { 'User-Agent': getUserAgent(options.version) }),
       'X-Signal-Agent': 'OWD',
       ...options.headers,
-    } as FetchHeaderListType,
+    } satisfies FetchHeaderListType,
     redirect: options.redirect,
     agent,
     ca: options.certificateAuthority,
     timeout,
     signal: options.abortSignal,
+    size: options.maxResponseSize,
   };
 
   if (options.contentType) {
@@ -467,9 +504,7 @@ async function _promiseAjax<Type extends ResponseType, OutputShape>(
   log.info(logId);
 
   if (fetchOptions.body instanceof Uint8Array) {
-    // node-fetch doesn't support Uint8Array, only node Buffer
     const contentLength = fetchOptions.body.byteLength;
-    fetchOptions.body = Buffer.from(fetchOptions.body);
 
     // node-fetch doesn't set content-length like S3 requires
     fetchOptions.headers['Content-Length'] = contentLength.toString();
@@ -508,7 +543,11 @@ async function _promiseAjax<Type extends ResponseType, OutputShape>(
 
   const urlHostname = getHostname(url);
 
-  if (options.storageUrl && url.startsWith(options.storageUrl)) {
+  if (
+    response.status < 500 &&
+    options.storageUrl &&
+    url.startsWith(options.storageUrl)
+  ) {
     // The cloud infrastructure that sits in front of the Storage Service / Groups server
     // has in the past terminated requests with a 403 before they make it to a Signal
     // server. That's a problem, since we might take destructive action locally in
@@ -523,12 +562,9 @@ async function _promiseAjax<Type extends ResponseType, OutputShape>(
 
       onIncorrectHeadersFromStorageService();
 
-      // TODO: DESKTOP-8300
-      if (response.status === 403) {
-        throw new Error(
-          `${logId} ${response.status}: Dropping response, missing required x-signal-timestamp header`
-        );
-      }
+      throw new Error(
+        `${logId} ${response.status}: Dropping response, missing required x-signal-timestamp header`
+      );
     }
   }
 
@@ -536,11 +572,15 @@ async function _promiseAjax<Type extends ResponseType, OutputShape>(
     options.chatServiceUrl &&
     getHostname(options.chatServiceUrl) === urlHostname
   ) {
-    await handleStatusCode(response.status);
+    if (response.status === 499) {
+      emitRemoteBuildExpiration();
+    }
 
     if (!unauthenticated && response.status === 401) {
       log.warn('Got 401 from Signal Server. We might be unlinked.');
-      window.Whisper.events.emit('mightBeUnlinked');
+      for (const listener of mightBeUnlinkedListeners) {
+        listener();
+      }
     }
   }
 
@@ -578,6 +618,17 @@ async function _promiseAjax<Type extends ResponseType, OutputShape>(
     if (isAbortError(error)) {
       throw error;
     }
+    if (error instanceof FetchError && error.type === 'max-size') {
+      log.warn(logId, response.status, 'Response too large');
+      // Not using error.message or error.stack, as they contain the unredacted URL
+      throw makeHTTPError(
+        `promiseAjax: response body was over ${options.maxResponseSize} bytes`,
+        response.status,
+        response.headers.raw(),
+        undefined,
+        options.stack
+      );
+    }
     log.warn(logId, response.status, 'Error');
     const stack = `${error.stack}\nInitial stack:\n${options.stack}`;
     throw makeHTTPError(
@@ -607,7 +658,7 @@ async function _promiseAjax<Type extends ResponseType, OutputShape>(
       try {
         result = parseUnknown(options.zodSchema, result);
       } catch (e) {
-        log.error(logId, response.status, 'Validation error');
+        log.error(logId, response.status, 'Validation error', e.stack);
         throw e;
       }
     }
@@ -777,54 +828,36 @@ export function makeKeysLowercase<V>(
 }
 
 const CHAT_CALLS = {
+  accountAttributes: 'v1/accounts/attributes',
   attachmentUploadForm: 'v4/attachments/form/upload',
   attestation: 'v1/attestation',
   backupAuth: 'v2/backup/auth',
-  batchIdentityCheck: 'v1/profile/identity_check/batch',
+  backupMediaDelete: 'v1/archives/media/delete',
   boostReceiptCredentials: 'v1/subscription/boost/receipt_credentials',
-  challenge: 'v1/challenge',
+  callLinkCreateAuth: 'v1/call-link/create-auth',
   configV2: 'v2/config',
+  confirmPaypalBoost: 'v1/subscription/boost/paypal/confirm',
+  confirmUsername: 'v1/accounts/username_hash/confirm',
   createBoost: 'v1/subscription/boost/create',
   createPaypalBoost: 'v1/subscription/boost/paypal/create',
-  confirmPaypalBoost: 'v1/subscription/boost/paypal/confirm',
-  donationPermits: 'v1/donation/permit',
   deliveryCert: 'v1/certificate/delivery',
-  devices: 'v1/devices',
   directoryAuthV2: 'v2/directory/auth',
   discovery: 'v1/discovery',
+  donationPermits: 'v1/donation/permit',
+  getBackupCredentials: 'v1/archives/auth',
   getGroupCredentials: 'v1/certificate/auth/group',
   getIceServers: 'v2/calling/relays',
-  getStickerPackUpload: 'v1/sticker/pack/form',
-  getBackupCredentials: 'v1/archives/auth',
-  getBackupMediaUploadForm: 'v1/archives/media/upload/form',
-  keys: 'v2/keys',
   linkDevice: 'v1/devices/link',
-  me: 'v1/accounts/me',
   messages: 'v1/messages',
-  multiRecipient: 'v1/messages/multi_recipient',
-  phoneNumberDiscoverability: 'v2/accounts/phone_number_discoverability',
   profile: 'v1/profile',
-  backup: 'v1/archives',
-  backupMedia: 'v1/archives/media',
-  backupMediaBatch: 'v1/archives/media/batch',
-  backupMediaDelete: 'v1/archives/media/delete',
-  callLinkCreateAuth: 'v1/call-link/create-auth',
-  callQualitySurvey: 'v1/call_quality_survey',
-  redeemReceipt: 'v1/donation/redeem-receipt',
-  registrationLock: 'v1/accounts/registration_lock',
-  registerCapabilities: 'v1/devices/capabilities',
-  reportMessage: 'v1/messages/report',
+  provisioningCode: 'v1/devices/provisioning/code',
+  provisioningMessage: 'v1/provisioning',
   setBackupId: 'v1/archives/backupid',
   signed: 'v2/keys/signed',
   storageToken: 'v1/storage/auth',
   subscriptions: 'v1/subscription',
-  subscriptionConfiguration: 'v1/subscription/configuration',
   transferArchive: 'v1/devices/transfer_archive',
-  username: 'v1/accounts/username_hash',
-  reserveUsername: 'v1/accounts/username_hash/reserve',
-  confirmUsername: 'v1/accounts/username_hash/confirm',
-  usernameLink: 'v1/accounts/username_link',
-  whoami: 'v1/accounts/whoami',
+  waitForLinkedDevice: 'v1/devices/wait_for_linked_device',
 };
 
 const STORAGE_CALLS = {
@@ -879,7 +912,7 @@ type AjaxOptionsType<Type extends AjaxResponseType, OutputShape = unknown> = (
   | AjaxChatOptionsType
 ) & {
   contentType?: string;
-  data?: Buffer<ArrayBuffer> | Uint8Array<ArrayBuffer> | string;
+  data?: Uint8Array<ArrayBuffer> | string;
   headers?: HeaderListType;
   httpType: HTTPCodeType;
   jsonData?: unknown;
@@ -989,7 +1022,7 @@ export type ProfileType = Readonly<{
   avatar?: string;
   phoneNumberSharing?: string;
   unidentifiedAccess?: string;
-  unrestrictedUnidentifiedAccess?: string;
+  unrestrictedUnidentifiedAccess?: boolean;
   uuid?: string;
   credential?: string;
 
@@ -1019,15 +1052,6 @@ export type IceServerGroupType = Readonly<{
 
 export type GetSenderCertificateResultType = Readonly<{ certificate: string }>;
 
-const whoamiResultZod = z.object({
-  uuid: z.string(),
-  pni: untaggedPniSchema,
-  number: z.string(),
-  usernameHash: z.string().nullish(),
-  usernameLinkHandle: z.string().nullish(),
-});
-export type WhoamiResultType = z.infer<typeof whoamiResultZod>;
-
 export type CdsLookupOptionsType = Readonly<{
   e164s: ReadonlyArray<string>;
   acisAndAccessKeys?: ReadonlyArray<{ aci: AciString; accessKey: string }>;
@@ -1045,62 +1069,25 @@ export type GetGroupCredentialsResultType = Readonly<{
   callLinkAuthCredentials: ReadonlyArray<GroupCredentialType>;
 }>;
 
-const verifyServiceIdResponse = z.object({
-  elements: z.array(
-    z.object({
-      uuid: serviceIdSchema,
-      identityKey: z.string(),
-    })
-  ),
-});
-
-export type VerifyServiceIdRequestType = Array<{
-  uuid: ServiceIdString;
-  fingerprint: string;
-}>;
-export type VerifyServiceIdResponseType = z.infer<
-  typeof verifyServiceIdResponse
->;
-
-export type ReserveUsernameOptionsType = Readonly<{
-  hashes: ReadonlyArray<Uint8Array<ArrayBuffer>>;
-  abortSignal?: AbortSignal;
+export type CheckIdentityKeysEntryType = Readonly<{
+  target: ServiceIdString;
+  identityKey: PublicKey;
 }>;
 
-export type ReplaceUsernameLinkOptionsType = Readonly<{
-  encryptedUsername: Uint8Array<ArrayBuffer>;
-  keepLinkHandle: boolean;
+export type CheckIdentityKeysResultType = Readonly<{
+  target: ServiceIdString;
+  newKey: PublicKey | null | 'notFound';
 }>;
 
 export type ConfirmUsernameOptionsType = Readonly<{
-  hash: Uint8Array<ArrayBuffer>;
-  proof: Uint8Array<ArrayBuffer>;
+  username: string;
   encryptedUsername: Uint8Array<ArrayBuffer>;
   abortSignal?: AbortSignal;
 }>;
 
-const reserveUsernameResultZod = z.object({
-  usernameHash: z
-    .string()
-    .transform(x => Bytes.fromBase64(fromWebSafeBase64(x))),
-});
-export type ReserveUsernameResultType = z.infer<
-  typeof reserveUsernameResultZod
->;
-
-const confirmUsernameResultZod = z.object({
-  usernameLinkHandle: z.string(),
-});
-export type ConfirmUsernameResultType = z.infer<
-  typeof confirmUsernameResultZod
->;
-
-const replaceUsernameLinkResultZod = z.object({
-  usernameLinkHandle: z.string(),
-});
-export type ReplaceUsernameLinkResultType = z.infer<
-  typeof replaceUsernameLinkResultZod
->;
+export type ConfirmUsernameResultType = Readonly<{
+  usernameLinkHandle: string;
+}>;
 
 export type ResolveUsernameByLinkOptionsType = Readonly<{
   entropy: Uint8Array<ArrayBuffer>;
@@ -1113,53 +1100,35 @@ export type ResolveUsernameLinkResultType = {
 
 export type CreateAccountOptionsType = Readonly<{
   sessionId: string;
-  number: string;
   newPassword: string;
   registrationId: number;
-  pniRegistrationId: number;
   accessKey: Uint8Array<ArrayBuffer>;
   aciPublicKey: PublicKey;
-  pniPublicKey: PublicKey;
   aciSignedPreKey: UploadSignedPreKeyType;
-  pniSignedPreKey: UploadSignedPreKeyType;
   aciPqLastResortPreKey: UploadKyberPreKeyType;
-  pniPqLastResortPreKey: UploadKyberPreKeyType;
   registrationLockToken?: string;
+  recoveryPassword: Uint8Array<ArrayBuffer>;
   phoneNumberDiscoverability: PhoneNumberDiscoverability;
+
+  number: string;
+  pniRegistrationId: number;
+  pniPublicKey: PublicKey;
+  pniSignedPreKey: UploadSignedPreKeyType;
+  pniPqLastResortPreKey: UploadKyberPreKeyType;
 }>;
 
 const linkDeviceResultZod = z.object({
   uuid: aciSchema,
-  pni: untaggedPniSchema,
+  pni: untaggedPniSchema.nullish(),
   deviceId: z.number(),
 });
 export type LinkDeviceResultType = z.infer<typeof linkDeviceResultZod>;
-
-const subscriptionConfigurationResultZod = z.object({
-  currencies: z.record(z.string(), subscriptionConfigurationCurrencyZod),
-  levels: z.record(
-    z.string(),
-    z.object({
-      badge: badgeFromServerSchema,
-    })
-  ),
-});
-export type SubscriptionConfigurationResultType = z.infer<
-  typeof subscriptionConfigurationResultZod
->;
 
 export type ReportMessageOptionsType = Readonly<{
   senderAci: AciString;
   serverGuid: string;
   token?: string;
 }>;
-
-const attachmentUploadFormResponse = z.object({
-  cdn: z.literal(2).or(z.literal(3)),
-  key: z.string(),
-  headers: z.record(z.string(), z.string()),
-  signedUploadLocation: z.string(),
-});
 
 export type AttachmentUploadFormType = {
   cdn: number;
@@ -1168,23 +1137,35 @@ export type AttachmentUploadFormType = {
   signedUploadLocation: string;
 };
 
-const ServerKeyCountSchema = z.object({
-  count: z.number(),
-  pqCount: z.number(),
-});
-
-export type LinkDeviceOptionsType = Readonly<{
-  number: string;
-  verificationCode: string;
-  encryptedDeviceName?: string;
-  newPassword: string;
-  registrationId: number;
-  pniRegistrationId: number;
-  aciSignedPreKey: UploadSignedPreKeyType;
-  pniSignedPreKey: UploadSignedPreKeyType;
-  aciPqLastResortPreKey: UploadKyberPreKeyType;
-  pniPqLastResortPreKey: UploadKyberPreKeyType;
+export type ServerKeyCountType = Readonly<{
+  count: number;
+  pqCount: number;
 }>;
+
+export type LinkDeviceOptionsType = Readonly<
+  {
+    aci: AciString;
+    verificationCode: string;
+    encryptedDeviceName?: string;
+    newPassword: string;
+    registrationId: number;
+    aciSignedPreKey: UploadSignedPreKeyType;
+    aciPqLastResortPreKey: UploadKyberPreKeyType;
+  } & (
+    | {
+        hasE164: true;
+        pniRegistrationId: number;
+        pniSignedPreKey: UploadSignedPreKeyType;
+        pniPqLastResortPreKey: UploadKyberPreKeyType;
+      }
+    | {
+        hasE164: false;
+        pniRegistrationId?: undefined;
+        pniSignedPreKey?: undefined;
+        pniPqLastResortPreKey?: undefined;
+      }
+  )
+>;
 
 export type CreateBoostOptionsType = Readonly<{
   currency: string;
@@ -1288,19 +1269,13 @@ export type ConfirmPaypalBoostResultType = z.infer<
 >;
 
 export type CreateDonationPermitsOptionsType = Readonly<{
-  permitRequest: string;
+  requestContext: DonationPermitRequestContext;
+  serverParams: ServerPublicParams;
 }>;
-const CreateDonationPermitsResultSchema = z.object({
-  permitResponse: z.string(),
-});
-export type CreateDonationPermitsResultType = z.infer<
-  typeof CreateDonationPermitsResultSchema
->;
 
 export type RedeemReceiptOptionsType = Readonly<{
-  receiptCredentialPresentation: string;
-  visible: boolean;
-  primary: boolean;
+  receiptCredentialPresentation: ReceiptCredentialPresentation;
+  badgeVisibility: BadgeVisibility;
 }>;
 
 export type RequestVerificationResultType = Readonly<{
@@ -1317,63 +1292,27 @@ export type UploadBackupOptionsType = Readonly<{
   stream: Readable;
 }>;
 
-export type BackupMediaItemType = Readonly<{
-  sourceAttachment: Readonly<{
-    cdn: number;
-    key: string;
-  }>;
-  objectLength: number;
-  mediaId: string;
-  hmacKey: Uint8Array<ArrayBuffer>;
-  encryptionKey: Uint8Array<ArrayBuffer>;
+export type CopyBackupMediaOptionsType = Readonly<{
+  auth: BackupAuth;
+  items: ReadonlyArray<CopyBackupMediaItem>;
 }>;
-
-export type BackupMediaBatchOptionsType = Readonly<{
-  headers: BackupPresentationHeadersType;
-  items: ReadonlyArray<BackupMediaItemType>;
-}>;
-
-export const backupMediaBatchResponseSchema = z.object({
-  responses: z
-    .object({
-      status: z.number(),
-      failureReason: z.string().nullish(),
-      cdn: z.number(),
-      mediaId: z.string(),
-    })
-    .transform(response => ({
-      ...response,
-      isSuccess: isSuccess(response.status),
-    }))
-    .array(),
-});
-
-export type BackupMediaBatchResponseType = z.infer<
-  typeof backupMediaBatchResponseSchema
->;
 
 export type BackupListMediaOptionsType = Readonly<{
-  headers: BackupPresentationHeadersType;
+  auth: BackupAuth;
   cursor?: string;
   limit: number;
 }>;
 
-export const backupListMediaResponseSchema = z.object({
-  storedMediaObjects: z
-    .object({
-      cdn: z.number(),
-      mediaId: z.string(),
-      objectLength: z.number(),
-    })
-    .array(),
-  backupDir: z.string(),
-  mediaDir: z.string(),
-  cursor: z.string().nullish(),
-});
-
-export type BackupListMediaResponseType = z.infer<
-  typeof backupListMediaResponseSchema
->;
+export type BackupListMediaResponseType = Readonly<{
+  storedMediaObjects: ReadonlyArray<{
+    cdn: number;
+    mediaId: string;
+    objectLength: number;
+  }>;
+  backupDir: string;
+  mediaDir: string;
+  cursor?: string;
+}>;
 
 export type BackupDeleteMediaItemType = Readonly<{
   cdn: number;
@@ -1432,17 +1371,17 @@ export type GetEphemeralBackupStreamOptionsType = Readonly<{
   abortSignal?: AbortSignal;
 }>;
 
-export const getBackupInfoResponseSchema = z.object({
-  cdn: z.literal(3),
-  backupDir: z.string(),
-  mediaDir: z.string(),
-  backupName: z.string(),
-  usedSpace: z.number().nullish(),
-});
+export type GetMessageBackupInfoResponseType = Readonly<{
+  cdn: number;
+  backupDir: string;
+  backupName: string;
+}>;
 
-export type GetBackupInfoResponseType = z.infer<
-  typeof getBackupInfoResponseSchema
->;
+export type GetMediaBackupInfoResponseType = Readonly<{
+  backupDir: string;
+  mediaDir: string;
+  usedSpace: number;
+}>;
 
 export const megaphoneSchema = z.object({
   uuid: z.string(),
@@ -1534,23 +1473,6 @@ const StorageServiceCredentialsSchema = z.object({
 const callLinkCreateAuthResponseSchema = z.object({
   credential: z.string(),
 }) satisfies z.ZodSchema<CallLinkCreateAuthResponseType>;
-
-const StickerPackUploadAttributesSchema = z.object({
-  acl: z.string(),
-  algorithm: z.string(),
-  credential: z.string(),
-  date: z.string(),
-  id: z.number(),
-  key: z.string(),
-  policy: z.string(),
-  signature: z.string(),
-});
-
-const StickerPackUploadFormSchema = z.object({
-  packId: z.string(),
-  manifest: StickerPackUploadAttributesSchema,
-  stickers: z.array(StickerPackUploadAttributesSchema),
-});
 
 const TransferArchiveSchema = z.union([
   z.object({
@@ -1650,62 +1572,6 @@ export type UploadKeysType = {
   signedPreKey?: UploadSignedPreKeyType;
 };
 
-const ServerKeyResponseSchema = z.object({
-  devices: z.array(
-    z.object({
-      deviceId: z.number(),
-      registrationId: z.number(),
-      preKey: z
-        .object({
-          keyId: z.number(),
-          publicKey: z.string(),
-        })
-        .nullish(),
-      signedPreKey: z
-        .object({
-          keyId: z.number(),
-          publicKey: z.string(),
-          signature: z.string(),
-        })
-        .nullish(),
-      pqPreKey: z
-        .object({
-          keyId: z.number(),
-          publicKey: z.string(),
-          signature: z.string(),
-        })
-        .nullish(),
-    })
-  ),
-  identityKey: z.string(),
-});
-
-type ServerKeyResponseType = z.infer<typeof ServerKeyResponseSchema>;
-
-export type ServerKeysType = {
-  devices: Array<{
-    deviceId: number;
-    registrationId: number;
-
-    // We'll get a 404 if none of these keys are provided; we'll have at least one
-    preKey?: {
-      keyId: number;
-      publicKey: Uint8Array<ArrayBuffer>;
-    };
-    signedPreKey?: {
-      keyId: number;
-      publicKey: Uint8Array<ArrayBuffer>;
-      signature: Uint8Array<ArrayBuffer>;
-    };
-    pqPreKey?: {
-      keyId: number;
-      publicKey: Uint8Array<ArrayBuffer>;
-      signature: Uint8Array<ArrayBuffer>;
-    };
-  }>;
-  identityKey: Uint8Array<ArrayBuffer>;
-};
-
 export type ChallengeType = {
   readonly type: 'captcha';
   readonly token: string;
@@ -1756,29 +1622,94 @@ const PARSE_RANGE_HEADER = /\/(\d+)$/;
 const PARSE_GROUP_LOG_RANGE_HEADER =
   /^versions\s+(\d{1,10})-(\d{1,10})\/(\d{1,10})/;
 
+const mightBeUnlinkedListeners = new Set<() => void>();
+const remoteBuildExpirationListeners = new Set<RemoteBuildExpirationListener>();
+const unlinkRequestedListeners = new Set<
+  (credentials: WebAPICredentials | undefined) => void
+>();
+const manualConnectListeners = new Set<() => void>();
+
+export function onMightBeUnlinked(listener: () => void): Unsubscribe {
+  mightBeUnlinkedListeners.add(listener);
+  return () => {
+    mightBeUnlinkedListeners.delete(listener);
+  };
+}
+
+export function onRemoteBuildExpiration(
+  listener: RemoteBuildExpirationListener
+): Unsubscribe {
+  remoteBuildExpirationListeners.add(listener);
+  return () => {
+    remoteBuildExpirationListeners.delete(listener);
+  };
+}
+
+function emitRemoteBuildExpiration(): void {
+  for (const listener of remoteBuildExpirationListeners) {
+    listener();
+  }
+}
+
+export function onAuthSuccess(
+  listener: (credentials: WebAPICredentials) => void
+): Unsubscribe {
+  return socketManager.onAuthSuccess(listener);
+}
+
+export function onUnlinkRequested(
+  listener: (credentials: WebAPICredentials | undefined) => void
+): Unsubscribe {
+  unlinkRequestedListeners.add(listener);
+  return () => {
+    unlinkRequestedListeners.delete(listener);
+  };
+}
+
+export function requestUnlink(credentials?: WebAPICredentials): void {
+  for (const listener of unlinkRequestedListeners) {
+    listener(credentials);
+  }
+}
+
+export function onManualConnect(listener: () => void): Unsubscribe {
+  manualConnectListeners.add(listener);
+  return () => {
+    manualConnectListeners.delete(listener);
+  };
+}
+
+export function requestManualConnect(): void {
+  for (const listener of manualConnectListeners) {
+    listener();
+  }
+}
+
 const socketManager = new SocketManager(libsignalNet);
 
-socketManager.on('statusChange', () => {
-  window.Whisper.events.emit('socketStatusChange');
-});
+export function onOnline(listener: OnlineListener): Unsubscribe {
+  return socketManager.onOnline(listener);
+}
 
-socketManager.on('online', () => {
-  window.Whisper.events.emit('online');
-});
+export function onOffline(listener: OfflineListener): Unsubscribe {
+  return socketManager.onOffline(listener);
+}
 
-socketManager.on('offline', () => {
-  window.Whisper.events.emit('offline');
-});
+export function onSocketStatusChange(
+  listener: StatusChangeListener
+): Unsubscribe {
+  return socketManager.onStatusChange(listener);
+}
 
-socketManager.on('authError', () => {
-  window.Whisper.events.emit('unlinkAndDisconnect');
-});
+export function onFirstEnvelope(listener: FirstEnvelopeListener): Unsubscribe {
+  return socketManager.onFirstEnvelope(listener);
+}
 
-socketManager.on('firstEnvelope', incoming => {
-  window.Whisper.events.emit('firstEnvelope', incoming);
-});
+socketManager.onRemoteBuildExpiration(emitRemoteBuildExpiration);
 
-socketManager.on('serverAlerts', alerts => {
+socketManager.onAuthError(requestUnlink);
+
+socketManager.onServerAlerts(alerts => {
   log.info(`onServerAlerts: number of alerts received: ${alerts.length}`);
   serverAlerts = alerts;
 });
@@ -1907,6 +1838,10 @@ async function _ajax<Type extends AjaxResponseType, OutputShape>(
   }
   const useWebSocketForEndpoint = param.host === 'chatService';
 
+  // Account credentials are for the chat service only
+  const defaultUsername = param.host === 'chatService' ? username : undefined;
+  const defaultPassword = param.host === 'chatService' ? password : undefined;
+
   const outerParams: PromiseAjaxOptionsType<Type, OutputShape> = {
     socketManager: useWebSocketForEndpoint ? socketManager : undefined,
     basicAuth: 'basicAuth' in param ? param.basicAuth : undefined,
@@ -1918,13 +1853,13 @@ async function _ajax<Type extends AjaxResponseType, OutputShape>(
       (param.jsonData ? JSON.stringify(param.jsonData) : undefined),
     headers: param.headers,
     host,
-    password: 'password' in param ? param.password : password,
+    password: 'password' in param ? param.password : defaultPassword,
     path: path + param.urlParameters,
     proxyUrl,
     responseType: param.responseType ?? ('raw' as Type),
     timeout: param.timeout,
     type: param.httpType,
-    user: 'username' in param ? param.username : username,
+    user: 'username' in param ? param.username : defaultUsername,
     redactUrl: param.redactUrl,
     storageUrl,
     validateResponse: param.validateResponse,
@@ -1968,37 +1903,20 @@ function serializeSignedPreKey(
   };
 }
 
-function serviceIdKindToQuery(kind: ServiceIdKind): string {
-  let value: string;
-  if (kind === ServiceIdKind.ACI) {
-    value = 'aci';
-  } else if (kind === ServiceIdKind.PNI) {
-    value = 'pni';
-  } else {
-    throw new Error(`Unsupported ServiceIdKind: ${kind}`);
-  }
-  return `identity=${value}`;
-}
-
-export async function whoami(): Promise<WhoamiResultType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'whoami',
-    httpType: 'GET',
-    responseType: 'json',
-    zodSchema: whoamiResultZod,
+export async function getAccountIdentity(): Promise<AccountIdentity> {
+  return _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getAccountIdentity({});
   });
 }
 
-export async function sendChallengeResponse(
-  challengeResponse: ChallengeType
-): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'challenge',
-    httpType: 'PUT',
-    jsonData: challengeResponse,
-    responseType: 'bytes',
+export async function sendChallengeResponse({
+  token,
+  captcha,
+}: ChallengeType): Promise<boolean> {
+  return _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.answerChallenge({ token, captcha });
   });
 }
 
@@ -2017,6 +1935,10 @@ export async function logout(): Promise<void> {
   password = '';
 
   await socketManager.logout();
+}
+
+export function getHasClockSkew(): boolean {
+  return socketManager.getHasClockSkew();
 }
 
 export function getSocketStatus(): SocketStatuses {
@@ -2171,15 +2093,16 @@ export async function getOnboardingStoryManifest(): Promise<{
   };
 }
 
-export async function redeemReceipt(
-  options: RedeemReceiptOptionsType
-): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'redeemReceipt',
-    httpType: 'POST',
-    jsonData: options,
-    responseType: 'byteswithdetails',
+export async function redeemReceipt({
+  receiptCredentialPresentation,
+  badgeVisibility,
+}: RedeemReceiptOptionsType): Promise<void> {
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    await chat.redeemDonationReceipt({
+      presentation: receiptCredentialPresentation,
+      badgeVisibility,
+    });
   });
 }
 
@@ -2357,43 +2280,66 @@ export async function modifyStorageRecords(
   });
 }
 
+const DEVICE_CAPABILITY_BY_KEY: Record<
+  keyof CapabilitiesUploadType,
+  DeviceCapability
+> = {
+  attachmentBackfill: 'attachmentBackfill',
+  replyPrivately: 'replyPrivately',
+  usernameChangeSyncMessage: 'usernameChangeSyncMessage',
+  adminRemoveAndDelete: 'adminRemoveAndDelete',
+  optionalPhoneNumber: 'optionalPhoneNumber',
+  storage: 'storage',
+};
+
+function toDeviceCapabilities(
+  capabilities: CapabilitiesUploadType
+): Set<DeviceCapability> {
+  const result = new Set<DeviceCapability>();
+  for (const [keyStr, value] of Object.entries(DEVICE_CAPABILITY_BY_KEY)) {
+    const key = keyStr as keyof CapabilitiesUploadType;
+    if (capabilities[key]) {
+      result.add(value);
+    }
+  }
+  return result;
+}
+
 export async function registerCapabilities(
   capabilities: CapabilitiesUploadType
 ): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'registerCapabilities',
-    httpType: 'PUT',
-    jsonData: capabilities,
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.setCapabilities({
+      capabilities: toDeviceCapabilities(capabilities),
+    });
   });
 }
 
-export async function postBatchIdentityCheck(
-  elements: VerifyServiceIdRequestType
-): Promise<VerifyServiceIdResponseType> {
-  const res = await _ajax({
-    host: 'chatService',
-    data: JSON.stringify({ elements }),
-    call: 'batchIdentityCheck',
-    httpType: 'POST',
-    unauthenticated: true,
-    responseType: 'json',
-    // TODO DESKTOP-8719
-    zodSchema: z.unknown(),
+export async function checkIdentityKeys(
+  entries: ReadonlyArray<CheckIdentityKeysEntryType>
+): Promise<ReadonlyArray<CheckIdentityKeysResultType>> {
+  return _retry(async () => {
+    const chat = await socketManager.getUnauthenticatedApi();
+    const items = chat.checkIdentityKeys({
+      entries: entries.map(entry => {
+        return {
+          target: ServiceId.parseFromServiceIdString(entry.target),
+          identityKey: entry.identityKey,
+        };
+      }),
+    });
+
+    // The stream errors on failure, so read all of it before returning
+    const results = new Array<CheckIdentityKeysResultType>();
+    for await (const item of items) {
+      results.push({
+        target: fromServiceIdObject(item.target),
+        newKey: item.newKey,
+      });
+    }
+    return results;
   });
-
-  const result = safeParseUnknown(verifyServiceIdResponse, res);
-
-  if (result.success) {
-    return result.data;
-  }
-
-  log.error(
-    'invalid response from postBatchIdentityCheck',
-    toLogFormat(result.error)
-  );
-
-  throw result.error;
 }
 
 function getProfileUrl(
@@ -2442,6 +2388,141 @@ export async function getProfile(
     // TODO DESKTOP-8719
     zodSchema: z.unknown(),
   })) as ProfileType;
+}
+
+const getProvisioningCodeResponseSchema = z.object({
+  verificationCode: z.string(),
+  tokenIdentifier: z.string(),
+});
+type GetProvisioningCodeResponse = z.infer<
+  typeof getProvisioningCodeResponseSchema
+>;
+
+export async function getProvisioningCode(
+  abortSignal: AbortSignal
+): Promise<GetProvisioningCodeResponse> {
+  return _ajax({
+    abortSignal,
+    headers: getLocaleHeaders(),
+    host: 'chatService',
+    call: 'provisioningCode',
+    httpType: 'GET',
+    responseType: 'json',
+    zodSchema: getProvisioningCodeResponseSchema,
+  });
+}
+
+export async function sendProvisioningMessage({
+  abortSignal,
+  address,
+  protoInBase64,
+}: {
+  abortSignal: AbortSignal;
+  address: string;
+  protoInBase64: string;
+}): Promise<void> {
+  const encodedAddress = encodeURIComponent(address);
+
+  await _ajax({
+    abortSignal,
+    headers: getLocaleHeaders(),
+    host: 'chatService',
+    call: 'provisioningMessage',
+    httpType: 'PUT',
+    jsonData: { body: protoInBase64 },
+    urlParameters: `/${encodedAddress}`,
+    responseType: 'bytes',
+    redactUrl: _createRedactor(encodedAddress),
+  });
+}
+
+const serverDeviceSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  lastSeen: z.number(),
+  registrationId: z.number(),
+  createdAtCiphertext: z.string(),
+});
+export type ServerDevice = z.infer<typeof serverDeviceSchema>;
+
+const waitForLinkedDeviceResultSchema = serverDeviceSchema.or(z.literal(''));
+type WaitForLinkedDeviceResult =
+  | {
+      type: 'notDone';
+    }
+  | {
+      type: 'done';
+      device: ServerDevice;
+    };
+
+export async function waitForLinkedDevice({
+  abortSignal,
+  timeoutSeconds,
+  tokenIdentifier,
+}: {
+  abortSignal: AbortSignal;
+  timeoutSeconds: number;
+  tokenIdentifier: string;
+}): Promise<WaitForLinkedDeviceResult> {
+  const ourTimeout = timeoutSeconds * 1000 + SECOND;
+  const escapedToken = encodeURIComponent(tokenIdentifier);
+
+  const result = await _ajax({
+    abortSignal,
+    headers: getLocaleHeaders(),
+    host: 'chatService',
+    call: 'waitForLinkedDevice',
+    httpType: 'GET',
+    urlParameters: `/${escapedToken}?timeout=${timeoutSeconds}`,
+    responseType: 'jsonwithdetails',
+    redactUrl: _createRedactor(escapedToken),
+    timeout: ourTimeout,
+    zodSchema: waitForLinkedDeviceResultSchema,
+  });
+
+  if (result.response.status === 204) {
+    return {
+      type: 'notDone',
+    };
+  }
+
+  if (result.response.status === 200) {
+    if (!result.data) {
+      throw new Error(`waitForLinkedDevice: got 200, but no result data`);
+    }
+
+    return {
+      type: 'done',
+      device: result.data,
+    };
+  }
+
+  throw new Error(`waitForLinkedDevice: got status ${result.response.status}`);
+}
+
+export type SendTransferPayload = {
+  destinationDeviceId: number;
+  destinationDeviceRegistrationId: number;
+  transferArchive:
+    | {
+        cdn: number;
+        key: string;
+      }
+    | { error: 'RELINK_REQUESTED' | 'CONTINUE_WITHOUT_UPLOAD' };
+};
+
+export async function sendTransferArchive(
+  jsonData: SendTransferPayload,
+  abortSignal: AbortSignal
+): Promise<void> {
+  await _ajax({
+    abortSignal,
+    host: 'chatService',
+    call: 'transferArchive',
+    httpType: 'PUT',
+    responseType: 'bytes',
+    jsonData,
+  });
 }
 
 export async function getTransferArchive({
@@ -2625,23 +2706,25 @@ export async function downloadOnboardingStories(
   );
 }
 
-export async function getSubscriptionConfiguration(): Promise<SubscriptionConfigurationResultType> {
-  return _ajax({
-    headers: getLocaleHeaders(),
-    host: 'chatService',
-    call: 'subscriptionConfiguration',
-    httpType: 'GET',
-    responseType: 'json',
-    zodSchema: subscriptionConfigurationResultZod,
+export async function getPurchaseProductConfiguration(): Promise<PurchaseProductConfiguration> {
+  return _retry(async () => {
+    const chat = await socketManager.getUnauthenticatedApi();
+    return chat.getPurchaseProductConfiguration({});
   });
 }
 
 export async function getAvatar(
-  path: string
+  storedAvatar: string
 ): Promise<Uint8Array<ArrayBuffer>> {
+  const url = getProfileAvatarUrl(storedAvatar);
+  const isOnKnownCdn = getAvatarCdnUrlPrefixes().some(prefix => {
+    return url.startsWith(prefix);
+  });
+  strictAssert(isOnKnownCdn, 'getAvatar: avatar is not on a known CDN');
+
   // Using _outerAJAX, since it's not hardcoded to the Signal Server. Unlike our
   //   attachment CDN, it uses our self-signed certificate, so we pass it in.
-  return _outerAjax(`${cdnUrlObject['0']}/${path}`, {
+  return _outerAjax(url, {
     certificateAuthority,
     contentType: 'application/octet-stream',
     proxyUrl,
@@ -2649,76 +2732,82 @@ export async function getAvatar(
     timeout: 90 * SECOND,
     type: 'GET',
     redactUrl: (href: string) => {
-      const pattern = RegExp(escapeRegExp(path), 'g');
-      return href.replace(pattern, `[REDACTED]${path.slice(-3)}`);
+      const pattern = RegExp(escapeRegExp(storedAvatar), 'g');
+      return href.replace(pattern, `[REDACTED]${storedAvatar.slice(-3)}`);
     },
     version,
   });
 }
 
 export async function deleteUsername(abortSignal?: AbortSignal): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'username',
-    httpType: 'DELETE',
-    abortSignal,
-  });
+  await _retry(
+    async () => {
+      const chat = await socketManager.getAuthenticatedApi();
+      return chat.deleteUsernameHash({ abortSignal });
+    },
+    { abortSignal }
+  );
 }
 
 export async function reserveUsername({
   hashes,
   abortSignal,
-}: ReserveUsernameOptionsType): Promise<ReserveUsernameResultType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'reserveUsername',
-    httpType: 'PUT',
-    jsonData: {
-      usernameHashes: hashes.map(hash => toWebSafeBase64(Bytes.toBase64(hash))),
+}: {
+  hashes: Array<Uint8Array<ArrayBuffer>>;
+  abortSignal?: AbortSignal;
+}): Promise<{
+  usernameHash: Uint8Array<ArrayBuffer>;
+}> {
+  const usernameHash = await _retry(
+    async () => {
+      const chat = await socketManager.getAuthenticatedApi();
+      return chat.reserveUsernameHash(
+        { usernameHashes: hashes },
+        { abortSignal }
+      );
     },
-    responseType: 'json',
-    abortSignal,
-    zodSchema: reserveUsernameResultZod,
-  });
+    { abortSignal }
+  );
+
+  return { usernameHash };
 }
 export async function confirmUsername({
-  hash,
-  proof,
+  username: newUsername,
   encryptedUsername,
   abortSignal,
 }: ConfirmUsernameOptionsType): Promise<ConfirmUsernameResultType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'confirmUsername',
-    httpType: 'PUT',
-    jsonData: {
-      usernameHash: toWebSafeBase64(Bytes.toBase64(hash)),
-      zkProof: toWebSafeBase64(Bytes.toBase64(proof)),
-      encryptedUsername: toWebSafeBase64(Bytes.toBase64(encryptedUsername)),
+  const usernameLinkHandle = await _retry(
+    async () => {
+      const chat = await socketManager.getAuthenticatedApi();
+      return chat.confirmUsername(
+        { username: newUsername, usernameCiphertext: encryptedUsername },
+        { abortSignal }
+      );
     },
-    responseType: 'json',
-    abortSignal,
-    zodSchema: confirmUsernameResultZod,
-  });
+    { abortSignal }
+  );
+
+  return { usernameLinkHandle };
 }
 
 export async function replaceUsernameLink({
   encryptedUsername,
   keepLinkHandle,
-}: ReplaceUsernameLinkOptionsType): Promise<ReplaceUsernameLinkResultType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'usernameLink',
-    httpType: 'PUT',
-    responseType: 'json',
-    jsonData: {
-      usernameLinkEncryptedValue: toWebSafeBase64(
-        Bytes.toBase64(encryptedUsername)
-      ),
+}: {
+  encryptedUsername: Uint8Array<ArrayBuffer>;
+  keepLinkHandle: boolean;
+}): Promise<{
+  usernameLinkHandle: string;
+}> {
+  const usernameLinkHandle = await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.setUsernameLink({
+      usernameCiphertext: encryptedUsername,
       keepLinkHandle,
-    },
-    zodSchema: replaceUsernameLinkResultZod,
+    });
   });
+
+  return { usernameLinkHandle };
 }
 
 export async function resolveUsernameLink({
@@ -2736,15 +2825,13 @@ export async function reportMessage({
   serverGuid,
   token,
 }: ReportMessageOptionsType): Promise<void> {
-  const jsonData = { token };
-
-  await _ajax({
-    host: 'chatService',
-    call: 'reportMessage',
-    httpType: 'POST',
-    urlParameters: urlPathFromComponents([senderAci, serverGuid]),
-    responseType: 'bytes',
-    jsonData,
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.reportMessage({
+      source: Aci.parseFromServiceIdString(senderAci),
+      messageGuid: serverGuid,
+      reportSpamToken: token != null ? Bytes.fromBase64(token) : null,
+    });
   });
 }
 
@@ -2859,6 +2946,149 @@ export async function checkAccountExistence(
   });
 }
 
+export async function getProfileKeyCredential(
+  requestContext: ProfileKeyCredentialRequestContext,
+  serverParams: ServerPublicParams
+): Promise<ExpiringProfileKeyCredential> {
+  return _retry(async () => {
+    const chat = await socketManager.getUnauthenticatedApi();
+    return chat.getProfileKeyCredential({ requestContext, serverParams });
+  });
+}
+
+type GetProfileV2Options = Readonly<{
+  aci: AciString;
+  profileKey: ProfileKey;
+  auth: UnauthProfileAuthorization | null;
+}>;
+
+type GetProfileV2IfChangedOptions = GetProfileV2Options &
+  Readonly<{ etag: ProfileEtag | null }>;
+
+/** `unchanged` when the server accepted the etag */
+export type ProfileV2Result =
+  | Readonly<{ type: 'unchanged' }>
+  | Readonly<{ type: 'fetched'; profile: FetchedProfile }>;
+
+export async function getProfileV2IfChanged({
+  aci,
+  profileKey,
+  auth,
+  etag,
+}: GetProfileV2IfChangedOptions): Promise<ProfileV2Result> {
+  const profile = await _retry(async () => {
+    const request = {
+      aci: Aci.parseFromServiceIdString(aci),
+      profileKey,
+      etag,
+      avatarCdnUrlValidationConfig: getAvatarCdnUrlValidationConfig(),
+    };
+    if (auth != null) {
+      const chat = await socketManager.getUnauthenticatedApi();
+      return chat.getProfile({ ...request, auth });
+    }
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getProfile(request);
+  });
+  if (profile == null) {
+    return { type: 'unchanged' };
+  }
+  return { type: 'fetched', profile };
+}
+
+export async function getProfileV2(
+  options: GetProfileV2Options
+): Promise<FetchedProfile> {
+  const result = await getProfileV2IfChanged({ ...options, etag: null });
+  strictAssert(
+    result.type === 'fetched',
+    'getProfileV2: unchanged without an etag'
+  );
+  return result.profile;
+}
+
+type SetProfileV2Options = Readonly<{
+  aci: AciString;
+  profileKey: ProfileKey;
+  profile: LibsignalProfile;
+  expectedCurrentDataHash: ProfileDataHash | null;
+  expectedCurrentProfileKeyVersion: ProfileKeyVersion | null;
+}>;
+
+export async function setProfileV2(
+  options: SetProfileV2Options
+): Promise<ProfileDataHash> {
+  const chat = await socketManager.getAuthenticatedApi();
+  return chat.setProfile({
+    aci: Aci.parseFromServiceIdString(options.aci),
+    profileKey: options.profileKey,
+    profile: options.profile,
+    expectedCurrentDataHash: options.expectedCurrentDataHash,
+    expectedCurrentProfileKeyVersion: options.expectedCurrentProfileKeyVersion,
+    avatarCdnUrlValidationConfig: getAvatarCdnUrlValidationConfig(),
+  });
+}
+
+/**
+ * Gets a CDN0 form for our avatar under `profileKey`'s version. The server
+ * deletes that version's current avatar as soon as it hands out the form.
+ */
+export async function getAvatarUploadFormLegacy(
+  aci: AciString,
+  profileKey: ProfileKey
+): Promise<UploadAvatarHeadersType> {
+  return _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getAvatarUploadFormLegacy({
+      aci: Aci.parseFromServiceIdString(aci),
+      profileKey,
+    });
+  });
+}
+
+export async function getBadgeConfiguration(
+  etag: Uint8Array<ArrayBuffer> | null
+): Promise<TaggedBadges | null> {
+  return _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getBadges({ etag });
+  });
+}
+
+export async function getAccountEntitlements(): Promise<AccountEntitlements> {
+  return _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getAccountEntitlements({});
+  });
+}
+
+export async function getAccountCapabilities(): Promise<
+  ReadonlySet<DeviceCapability>
+> {
+  return _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getAccountCapabilities({});
+  });
+}
+
+export type PublicCapabilitiesAuth =
+  | Readonly<{ accessKey: Uint8Array<ArrayBuffer> }>
+  | GroupSendFullToken
+  | 'unrestricted';
+
+export async function getPublicCapabilities(
+  aci: AciString,
+  auth: PublicCapabilitiesAuth
+): Promise<ReadonlySet<DeviceCapability>> {
+  return _retry(async () => {
+    const chat = await socketManager.getUnauthenticatedApi();
+    return chat.getCapabilities({
+      aci: Aci.parseFromServiceIdString(aci),
+      auth,
+    });
+  });
+}
+
 export function startRegistration(): unknown {
   strictAssert(
     activeRegistration === undefined,
@@ -2914,19 +3144,21 @@ async function _withNewCredentials<
 
 export async function createAccount({
   sessionId,
-  number,
-  newPassword,
   registrationId,
-  pniRegistrationId,
   accessKey,
   aciPublicKey,
-  pniPublicKey,
   aciSignedPreKey,
-  pniSignedPreKey,
+  newPassword,
   aciPqLastResortPreKey,
-  pniPqLastResortPreKey,
   registrationLockToken,
+  recoveryPassword,
   phoneNumberDiscoverability,
+
+  number,
+  pniRegistrationId,
+  pniPublicKey,
+  pniSignedPreKey,
+  pniPqLastResortPreKey,
 }: CreateAccountOptionsType): Promise<RegisterAccountResponse> {
   const session = await libsignalNet.resumeRegistrationSession({
     sessionId,
@@ -2939,15 +3171,11 @@ export async function createAccount({
     );
   }
 
-  const capabilities: CapabilitiesUploadType = {
-    attachmentBackfill: true,
-    spqr: true,
-    usernameChangeSyncMessage: true,
-  };
+  const capabilities: CapabilitiesUploadType = getCapabilities({
+    optionalPhoneNumber: number == null,
+    hasPin: false,
+  });
 
-  // Desktop doesn't support recovery but we need to provide a recovery password.
-  // Since the value isn't used, just use a random one and then throw it away.
-  const recoveryPassword = getRandomBytes(32);
   const accountAttributes = new AccountAttributes({
     aciRegistrationId: registrationId,
     pniRegistrationId,
@@ -2986,31 +3214,30 @@ export async function createAccount({
     aciPublicKey,
     pniPublicKey,
     aciSignedPreKey: asSignedKey(aciSignedPreKey),
-    pniSignedPreKey: asSignedKey(pniSignedPreKey),
     aciPqLastResortPreKey: asSignedKey(aciPqLastResortPreKey),
+    pniSignedPreKey: asSignedKey(pniSignedPreKey),
     pniPqLastResortPreKey: asSignedKey(pniPqLastResortPreKey),
   });
 
   return response;
 }
 
-export async function linkDevice({
-  number,
-  verificationCode,
-  encryptedDeviceName,
-  newPassword,
-  registrationId,
-  pniRegistrationId,
-  aciSignedPreKey,
-  pniSignedPreKey,
-  aciPqLastResortPreKey,
-  pniPqLastResortPreKey,
-}: LinkDeviceOptionsType): Promise<LinkDeviceResultType> {
-  const capabilities: CapabilitiesUploadType = {
-    attachmentBackfill: true,
-    spqr: true,
-    usernameChangeSyncMessage: true,
-  };
+export async function linkDevice(
+  options: LinkDeviceOptionsType
+): Promise<LinkDeviceResultType> {
+  const {
+    verificationCode,
+    encryptedDeviceName,
+    newPassword,
+    registrationId,
+    aciSignedPreKey,
+    aciPqLastResortPreKey,
+  } = options;
+
+  const capabilities: CapabilitiesUploadType = getCapabilities({
+    optionalPhoneNumber: !options.hasE164,
+    hasPin: false,
+  });
 
   const jsonData = {
     verificationCode,
@@ -3018,17 +3245,23 @@ export async function linkDevice({
       fetchesMessages: true,
       name: encryptedDeviceName,
       registrationId,
-      pniRegistrationId,
+      pniRegistrationId: options.hasE164
+        ? options.pniRegistrationId
+        : undefined,
       capabilities,
     },
     aciSignedPreKey: serializeSignedPreKey(aciSignedPreKey),
-    pniSignedPreKey: serializeSignedPreKey(pniSignedPreKey),
     aciPqLastResortPreKey: serializeSignedPreKey(aciPqLastResortPreKey),
-    pniPqLastResortPreKey: serializeSignedPreKey(pniPqLastResortPreKey),
+    pniSignedPreKey: options.hasE164
+      ? serializeSignedPreKey(options.pniSignedPreKey)
+      : undefined,
+    pniPqLastResortPreKey: options.hasE164
+      ? serializeSignedPreKey(options.pniPqLastResortPreKey)
+      : undefined,
   };
   return _withNewCredentials(
     {
-      username: number,
+      username: options.aci,
       password: newPassword,
     },
     async () => {
@@ -3047,37 +3280,70 @@ export async function linkDevice({
   );
 }
 
-export async function unlink(): Promise<void> {
+export type AccountAttributesJSON = {
+  // Per-device
+  fetchesMessages: boolean;
+  capabilities: Record<string, boolean>;
+  name: string | null;
+  // Per-account
+  registrationId: number;
+  pniRegistrationId: number | null;
+  registrationLock: string | null;
+  unidentifiedAccessKey: string;
+  unrestrictedUnidentifiedAccess: boolean;
+  discoverableByPhoneNumber: boolean;
+  recoveryPassword: string | null;
+};
+
+export async function updateAccountAttributes(
+  attributes: AccountAttributesJSON
+): Promise<void> {
+  await _ajax({
+    host: 'chatService',
+    call: 'accountAttributes',
+    httpType: 'PUT',
+    jsonData: attributes,
+  });
+}
+
+export async function unlink(deviceId: number): Promise<void> {
   if (!username) {
     return;
   }
 
-  const [, deviceId] = username.split('.');
-  await _ajax({
-    host: 'chatService',
-    call: 'devices',
-    httpType: 'DELETE',
-    urlParameters: `/${deviceId}`,
+  const [, deviceIdString] = username.split('.');
+  const ourDeviceId = parseIntOrThrow(
+    deviceIdString,
+    'unlink: invalid deviceId'
+  );
+  if (
+    deviceId !== ourDeviceId &&
+    !window.ConversationController.areWePrimaryDevice()
+  ) {
+    throw new Error(
+      `unlink: We are not primary, but attempting to remove device ${deviceId}`
+    );
+  } else if (deviceId === 1) {
+    throw new Error(`unlink: Cannot remove deviceId = 1`);
+  }
+
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.removeDevice({ deviceId });
   });
 }
 
-export async function setupRegistrationLock(
-  registrationLock: string
-): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'registrationLock',
-    httpType: 'PUT',
-    jsonData: {
-      registrationLock,
-    },
+export async function setupRegistrationLock(svrKey: SvrKey): Promise<void> {
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.setRegistrationLock({ svrKey });
   });
 }
+
 export async function disableRegistrationLock(): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'registrationLock',
-    httpType: 'DELETE',
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.clearRegistrationLock();
   });
 }
 
@@ -3101,6 +3367,21 @@ export async function updateDeviceName({
   });
 }
 
+export async function changeDevicePassword(newPassword: string): Promise<void> {
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+
+    await chat.changeDevicePassword({ newPassword });
+  });
+
+  password = newPassword;
+
+  // Re-authenticate!
+  if (username != null) {
+    await socketManager.authenticate({ username, password });
+  }
+}
+
 export async function getIceServers(): Promise<GetIceServersResultType> {
   return (await _ajax({
     host: 'chatService',
@@ -3112,89 +3393,85 @@ export async function getIceServers(): Promise<GetIceServersResultType> {
   })) as GetIceServersResultType;
 }
 
-type JSONSignedPreKeyType = {
-  keyId: number;
-  publicKey: string;
-  signature: string;
-};
-type JSONPreKeyType = {
-  keyId: number;
-  publicKey: string;
-};
-type JSONKyberPreKeyType = {
-  keyId: number;
-  publicKey: string;
-  signature: string;
-};
-
-type JSONKeysType = {
-  preKeys?: Array<JSONPreKeyType>;
-  pqPreKeys?: Array<JSONKyberPreKeyType>;
-  pqLastResortPreKey?: JSONKyberPreKeyType;
-  signedPreKey?: JSONSignedPreKeyType;
-};
+function toLibsignalServiceIdKind(kind: ServiceIdKind): LibSignalServiceIdKind {
+  if (kind === ServiceIdKind.ACI) {
+    return LibSignalServiceIdKind.Aci;
+  }
+  if (kind === ServiceIdKind.PNI) {
+    return LibSignalServiceIdKind.Pni;
+  }
+  throw new Error(`Unsupported ServiceIdKind: ${kind}`);
+}
 
 export async function registerKeys(
-  genKeys: UploadKeysType,
+  { preKeys, pqPreKeys, pqLastResortPreKey, signedPreKey }: UploadKeysType,
   serviceIdKind: ServiceIdKind
 ): Promise<void> {
-  const preKeys = genKeys.preKeys?.map(key => ({
-    keyId: key.keyId,
-    publicKey: Bytes.toBase64(key.publicKey.serialize()),
-  }));
-  const pqPreKeys = genKeys.pqPreKeys?.map(key => ({
-    keyId: key.keyId,
-    publicKey: Bytes.toBase64(key.publicKey.serialize()),
-    signature: Bytes.toBase64(key.signature),
-  }));
-
   if (
     !preKeys?.length &&
     !pqPreKeys?.length &&
-    !genKeys.pqLastResortPreKey &&
-    !genKeys.signedPreKey
+    pqLastResortPreKey == null &&
+    signedPreKey == null
   ) {
     throw new Error(
       'registerKeys: None of the four potential key types were provided!'
     );
   }
-  if (preKeys && preKeys.length === 0) {
+  if (preKeys != null && preKeys.length === 0) {
     throw new Error('registerKeys: Attempting to upload zero preKeys!');
   }
-  if (pqPreKeys && pqPreKeys.length === 0) {
+  if (pqPreKeys != null && pqPreKeys.length === 0) {
     throw new Error('registerKeys: Attempting to upload zero pqPreKeys!');
   }
 
-  const keys: JSONKeysType = {
-    preKeys,
-    pqPreKeys,
-    pqLastResortPreKey: serializeSignedPreKey(genKeys.pqLastResortPreKey),
-    signedPreKey: serializeSignedPreKey(genKeys.signedPreKey),
-  };
+  const identity = toLibsignalServiceIdKind(serviceIdKind);
 
-  await _ajax({
-    host: 'chatService',
-    isRegistration: true,
-    call: 'keys',
-    urlParameters: `?${serviceIdKindToQuery(serviceIdKind)}`,
-    httpType: 'PUT',
-    jsonData: keys,
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    const uploads: Array<Promise<void>> = [];
+    if (signedPreKey != null) {
+      uploads.push(chat.setSignedEcPreKey({ identity, preKey: signedPreKey }));
+    }
+    if (pqLastResortPreKey != null) {
+      uploads.push(
+        chat.setLastResortKemPreKey({ identity, preKey: pqLastResortPreKey })
+      );
+    }
+    if (preKeys != null) {
+      uploads.push(chat.setOneTimeEcPreKeys({ identity, preKeys }));
+    }
+    if (pqPreKeys != null) {
+      uploads.push(chat.setOneTimeKemPreKeys({ identity, preKeys: pqPreKeys }));
+    }
+    await Promise.all(uploads);
   });
 }
 
-export async function getBackupInfo(
-  headers: BackupPresentationHeadersType
-): Promise<GetBackupInfoResponseType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'backup',
-    httpType: 'GET',
-    unauthenticated: true,
-    accessKey: undefined,
-    groupSendToken: undefined,
-    headers,
-    responseType: 'json',
-    zodSchema: getBackupInfoResponseSchema,
+export async function getMessageBackupInfo({
+  auth,
+}: {
+  auth: BackupAuth;
+}): Promise<GetMessageBackupInfoResponseType> {
+  return _retry(async () => {
+    const unauthChat = await socketManager.getUnauthenticatedApi();
+    const { cdn, backupDir, backupName } =
+      await unauthChat.getMessageBackupInfo({ auth });
+
+    return { cdn, backupDir, backupName };
+  });
+}
+
+export async function getMediaBackupInfo({
+  auth,
+}: {
+  auth: BackupAuth;
+}): Promise<GetMediaBackupInfoResponseType> {
+  return _retry(async () => {
+    const unauthChat = await socketManager.getUnauthenticatedApi();
+    const { backupDir, mediaDir, usedSpace } =
+      await unauthChat.getMediaBackupInfo({ auth });
+
+    return { backupDir, mediaDir, usedSpace: Number(usedSpace) };
   });
 }
 
@@ -3258,19 +3535,27 @@ export async function getEphemeralBackupStream({
   });
 }
 
-export async function getBackupMediaUploadForm(
-  headers: BackupPresentationHeadersType
-): Promise<AttachmentUploadFormType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'getBackupMediaUploadForm',
-    httpType: 'GET',
-    unauthenticated: true,
-    accessKey: undefined,
-    groupSendToken: undefined,
-    headers,
-    responseType: 'json',
-    zodSchema: attachmentUploadFormResponse,
+export async function getBackupMediaUploadForm({
+  auth,
+  uploadSize,
+}: {
+  auth: BackupAuth;
+  uploadSize: number;
+}): Promise<AttachmentUploadFormType> {
+  return _retry(async () => {
+    const unauthChat = await socketManager.getUnauthenticatedApi();
+    const { cdn, key, headers, signedUploadUrl } =
+      await unauthChat.getMediaUploadForm({
+        auth,
+        uploadSize,
+      });
+
+    return {
+      cdn,
+      key,
+      headers: Object.fromEntries(headers.entries()),
+      signedUploadLocation: signedUploadUrl.toString(),
+    };
   });
 }
 
@@ -3414,68 +3699,45 @@ export async function setBackupSignatureKey({
   });
 }
 
-export async function backupMediaBatch({
-  headers,
+export async function copyBackupMedia({
+  auth,
   items,
-}: BackupMediaBatchOptionsType): Promise<BackupMediaBatchResponseType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'backupMediaBatch',
-    httpType: 'PUT',
-    unauthenticated: true,
-    accessKey: undefined,
-    groupSendToken: undefined,
-    headers,
-    responseType: 'json',
-    jsonData: {
-      items: items.map(item => {
-        const {
-          sourceAttachment,
-          objectLength,
-          mediaId,
-          hmacKey,
-          encryptionKey,
-        } = item;
+}: CopyBackupMediaOptionsType): Promise<Array<CopyBackupMediaOutcome>> {
+  return _retry(async () => {
+    const unauthChat = await socketManager.getUnauthenticatedApi();
 
-        return {
-          sourceAttachment: {
-            cdn: sourceAttachment.cdn,
-            key: sourceAttachment.key,
-          },
-          objectLength,
-          mediaId,
-          hmacKey: Bytes.toBase64(hmacKey),
-          encryptionKey: Bytes.toBase64(encryptionKey),
-        };
-      }),
-    },
-    zodSchema: backupMediaBatchResponseSchema,
+    const outcomes = new Array<CopyBackupMediaOutcome>();
+    for await (const outcome of unauthChat.copyBackupMedia({ auth, items })) {
+      outcomes.push(outcome);
+    }
+    return outcomes;
   });
 }
 
 export async function backupListMedia({
-  headers,
+  auth,
   cursor,
   limit,
 }: BackupListMediaOptionsType): Promise<BackupListMediaResponseType> {
-  const params = new Array<string>();
+  return _retry(async () => {
+    const unauthChat = await socketManager.getUnauthenticatedApi();
+    const {
+      items,
+      backupDir,
+      mediaDir,
+      cursor: nextCursor,
+    } = await unauthChat.listBackupMedia({ auth, cursor, limit });
 
-  if (cursor != null) {
-    params.push(`cursor=${encodeURIComponent(cursor)}`);
-  }
-  params.push(`limit=${limit}`);
-
-  return _ajax({
-    host: 'chatService',
-    call: 'backupMedia',
-    httpType: 'GET',
-    unauthenticated: true,
-    accessKey: undefined,
-    groupSendToken: undefined,
-    headers,
-    responseType: 'json',
-    urlParameters: `?${params.join('&')}`,
-    zodSchema: backupListMediaResponseSchema,
+    return {
+      storedMediaObjects: items.map(({ cdn, mediaId, objectLength }) => ({
+        cdn,
+        mediaId: Bytes.toBase64url(mediaId),
+        objectLength: Number(objectLength),
+      })),
+      backupDir,
+      mediaDir,
+      cursor: nextCursor,
+    };
   });
 }
 
@@ -3485,6 +3747,7 @@ export async function callLinkCreateAuth(
   return _ajax({
     host: 'chatService',
     call: 'callLinkCreateAuth',
+    urlParameters: '?v101=true',
     httpType: 'POST',
     responseType: 'json',
     jsonData: { createCallLinkCredentialRequest: requestBase64 },
@@ -3492,143 +3755,115 @@ export async function callLinkCreateAuth(
   });
 }
 
+export type CallQualitySurveyType = CallQualitySurvey;
+
 export async function submitCallQualitySurvey(
-  survey: Proto.SubmitCallQualitySurveyRequest.Params
+  survey: CallQualitySurveyType
 ): Promise<void> {
-  const data = Proto.SubmitCallQualitySurveyRequest.encode(survey);
-  await _ajax({
-    call: 'callQualitySurvey',
-    contentType: 'application/octet-stream',
-    data,
-    host: 'chatService',
-    httpType: 'PUT',
-    unauthenticated: true,
+  await _retry(async () => {
+    const chat = await socketManager.getUnauthenticatedApi();
+    return chat.submitCallQualitySurvey({ survey });
   });
 }
 
 export async function setPhoneNumberDiscoverability(
   newValue: boolean
 ): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'phoneNumberDiscoverability',
-    httpType: 'PUT',
-    jsonData: {
-      discoverableByPhoneNumber: newValue,
-    },
+  await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.setDiscoverableByPhoneNumber({ discoverable: newValue });
   });
 }
 
 export async function getMyKeyCounts(
   serviceIdKind: ServiceIdKind
-): Promise<z.infer<typeof ServerKeyCountSchema>> {
-  return _ajax({
-    host: 'chatService',
-    call: 'keys',
-    urlParameters: `?${serviceIdKindToQuery(serviceIdKind)}`,
-    httpType: 'GET',
-    responseType: 'json',
-    zodSchema: ServerKeyCountSchema,
+): Promise<ServerKeyCountType> {
+  const counts = await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getPreKeyCount();
   });
-}
 
-function handleKeys(res: ServerKeyResponseType): ServerKeysType {
-  if (!Array.isArray(res.devices)) {
-    throw new Error('Invalid response');
+  if (serviceIdKind === ServiceIdKind.ACI) {
+    return {
+      count: counts.aciEcPreKeyCount,
+      pqCount: counts.aciKemPreKeyCount,
+    };
   }
 
-  const devices = res.devices.map(device => {
-    if (
-      !_validateResponse(device, { signedPreKey: 'object' }) ||
-      !_validateResponse(device.signedPreKey, {
-        publicKey: 'string',
-        signature: 'string',
-      })
-    ) {
-      throw new Error('Invalid signedPreKey');
-    }
-
-    let preKey;
-    if (device.preKey) {
-      if (
-        !_validateResponse(device, { preKey: 'object' }) ||
-        !_validateResponse(device.preKey, { publicKey: 'string' })
-      ) {
-        throw new Error('Invalid preKey');
-      }
-
-      preKey = {
-        keyId: device.preKey.keyId,
-        publicKey: Bytes.fromBase64(device.preKey.publicKey),
-      };
-    }
-
+  if (serviceIdKind === ServiceIdKind.PNI) {
     return {
-      deviceId: device.deviceId,
-      registrationId: device.registrationId,
-      ...(preKey ? { preKey } : null),
-      ...(device.signedPreKey
-        ? {
-            signedPreKey: {
-              keyId: device.signedPreKey.keyId,
-              publicKey: Bytes.fromBase64(device.signedPreKey.publicKey),
-              signature: Bytes.fromBase64(device.signedPreKey.signature),
-            },
-          }
-        : null),
-      ...(device.pqPreKey
-        ? {
-            pqPreKey: {
-              keyId: device.pqPreKey.keyId,
-              publicKey: Bytes.fromBase64(device.pqPreKey.publicKey),
-              signature: Bytes.fromBase64(device.pqPreKey.signature),
-            },
-          }
-        : null),
+      count: counts.pniEcPreKeyCount,
+      pqCount: counts.pniKemPreKeyCount,
     };
-  });
+  }
 
-  return {
-    devices,
-    identityKey: Bytes.fromBase64(res.identityKey),
-  };
+  throw new Error(`Unsupported ServiceIdKind: ${serviceIdKind}`);
 }
+
+export type PreKeyBundlesType = Readonly<{
+  identityKey: PublicKey;
+  preKeyBundles: ReadonlyArray<PreKeyBundle>;
+}>;
 
 export async function getKeysForServiceId(
-  serviceId: ServiceIdString,
-  deviceId?: number
-): Promise<ServerKeysType> {
-  const keys = await _ajax({
-    host: 'chatService',
-    call: 'keys',
-    httpType: 'GET',
-    urlParameters: `/${serviceId}/${deviceId || '*'}`,
-    responseType: 'json',
-    zodSchema: ServerKeyResponseSchema,
-  });
-  return handleKeys(keys);
+  serviceId: ServiceIdString
+): Promise<PreKeyBundlesType> {
+  try {
+    return await _retry(async () => {
+      const chat = await socketManager.getAuthenticatedApi();
+      return chat.getPreKeys({
+        target: ServiceId.parseFromServiceIdString(serviceId),
+        device: 'all',
+      });
+    });
+  } catch (error) {
+    throw mapGetPreKeysLibsignalError(error);
+  }
 }
+
+export type PreKeysAuthType = Exclude<SealedSenderAuthType, 'story'>;
 
 export async function getKeysForServiceIdUnauth(
   serviceId: ServiceIdString,
-  deviceId?: number,
-  {
-    accessKey,
-    groupSendToken,
-  }: { accessKey?: string; groupSendToken?: GroupSendToken } = {}
-): Promise<ServerKeysType> {
-  const keys = await _ajax({
-    host: 'chatService',
-    call: 'keys',
-    httpType: 'GET',
-    urlParameters: `/${serviceId}/${deviceId || '*'}`,
-    responseType: 'json',
-    unauthenticated: true,
-    accessKey,
-    groupSendToken,
-    zodSchema: ServerKeyResponseSchema,
-  });
-  return handleKeys(keys);
+  auth: PreKeysAuthType
+): Promise<PreKeyBundlesType> {
+  try {
+    return await _retry(async () => {
+      const chat = await socketManager.getUnauthenticatedApi();
+      return chat.getPreKeys({
+        target: ServiceId.parseFromServiceIdString(serviceId),
+        device: 'all',
+        auth,
+      });
+    });
+  } catch (error) {
+    throw mapGetPreKeysLibsignalError(error);
+  }
+}
+
+// Temporarily map libsignal errors to HttpError for send jobs and sendToGroup
+function mapGetPreKeysLibsignalError(error: unknown): unknown {
+  if (!(error instanceof LibSignalErrorBase)) {
+    return error;
+  }
+
+  if (error.is(ErrorCode.IoError) || error.is(ErrorCode.ChatServiceInactive)) {
+    return new HTTPError(`getPreKeys: ${error.message}`, {
+      code: 0,
+      headers: {},
+    });
+  }
+
+  if (error.is(ErrorCode.RateLimitedError)) {
+    return new HTTPError('getPreKeys: libsignal threw RateLimitedError', {
+      code: 429,
+      headers: {
+        'retry-after': error.retryAfterSecs.toString(),
+      },
+    });
+  }
+
+  return error;
 }
 
 function mapSendMessageLibsignalError(
@@ -3948,55 +4183,6 @@ export async function sendMulti(
   };
 }
 
-export async function sendMultiLegacy(
-  data: Uint8Array<ArrayBuffer>,
-  accessKeys: Uint8Array<ArrayBuffer> | null,
-  groupSendToken: GroupSendToken | null,
-  timestamp: number,
-  {
-    online,
-    urgent = true,
-    story = false,
-  }: {
-    online?: boolean;
-    story?: boolean;
-    urgent?: boolean;
-  }
-): Promise<MultiRecipient200ResponseType> {
-  const onlineParam = `&online=${booleanToString(online)}`;
-  const urgentParam = `&urgent=${booleanToString(urgent)}`;
-  const storyParam = `&story=${booleanToString(story)}`;
-
-  log.info(`send/${timestamp}/<multiple>/sendMultiLegacy`);
-  const response = await _ajax({
-    host: 'chatService',
-    call: 'multiRecipient',
-    httpType: 'PUT',
-    contentType: 'application/vnd.signal-messenger.mrm',
-    data,
-    urlParameters: `?ts=${timestamp}${onlineParam}${urgentParam}${storyParam}`,
-    responseType: 'json',
-    unauthenticated: true,
-    accessKey: accessKeys != null ? Bytes.toBase64(accessKeys) : undefined,
-    groupSendToken: groupSendToken ?? undefined,
-    // TODO DESKTOP-8719
-    zodSchema: z.unknown(),
-  });
-  const parseResult = safeParseUnknown(
-    multiRecipient200ResponseSchema,
-    response
-  );
-  if (parseResult.success) {
-    return parseResult.data;
-  }
-
-  log.error(
-    'sendMultiLegacy: invalid response from server',
-    toLogFormat(parseResult.error)
-  );
-  return response as MultiRecipient200ResponseType;
-}
-
 function redactStickerUrl(stickerUrl: string): string {
   return stickerUrl.replace(
     /(\/stickers\/)([^/]+)(\/)/,
@@ -4016,6 +4202,7 @@ export async function getSticker(
     `${cdnUrlObject['0']}/stickers/${packId}/full/${stickerId}`,
     {
       certificateAuthority,
+      maxResponseSize: MAX_STICKER_CIPHERTEXT_BYTE_LENGTH,
       proxyUrl,
       responseType: 'bytes',
       type: 'GET',
@@ -4033,6 +4220,7 @@ export async function getStickerPackManifest(
   }
   return _outerAjax(`${cdnUrlObject['0']}/stickers/${packId}/manifest.proto`, {
     certificateAuthority,
+    maxResponseSize: MAX_STICKER_PACK_MANIFEST_CIPHERTEXT_BYTE_LENGTH,
     proxyUrl,
     responseType: 'bytes',
     type: 'GET',
@@ -4111,13 +4299,15 @@ export async function putStickers(
   onProgress?: () => void
 ): Promise<string> {
   // Get manifest and sticker upload parameters
-  const { packId, manifest, stickers } = await _ajax({
-    host: 'chatService',
-    call: 'getStickerPackUpload',
-    responseType: 'json',
-    httpType: 'GET',
-    urlParameters: `/${encryptedStickers.length}`,
-    zodSchema: StickerPackUploadFormSchema,
+  const {
+    packId,
+    manifestUploadForm: manifest,
+    stickerUploadForms: stickers,
+  } = await _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.getStickerUploadForms({
+      numberOfStickers: encryptedStickers.length,
+    });
   });
 
   // Upload manifest
@@ -4381,12 +4571,14 @@ export async function getAttachmentUploadForm({
 export async function putEncryptedAttachment(
   encryptedBin: (start: number, end?: number) => Readable,
   encryptedSize: number,
-  uploadForm: AttachmentUploadFormType
+  uploadForm: AttachmentUploadFormType,
+  abortSignal?: AbortSignal
 ): Promise<void> {
   const { signedUploadLocation, headers } = uploadForm;
 
   // This is going to the CDN, not the service, so we use _outerAjax
   const { response: uploadResponse } = await _outerAjax(signedUploadLocation, {
+    abortSignal,
     responseType: 'byteswithdetails',
     certificateAuthority,
     proxyUrl,
@@ -4420,6 +4612,8 @@ export async function putEncryptedAttachment(
   ) {
     const logId = `putEncryptedAttachment(attempt=${retries})`;
 
+    abortSignal?.throwIfAborted();
+
     if (retries !== 0) {
       log.warn(`${logId}: resuming from ${start}`);
     }
@@ -4428,6 +4622,7 @@ export async function putEncryptedAttachment(
       // This is going to the CDN, not the service, so we use _outerAjax
       // oxlint-disable-next-line no-await-in-loop
       await _outerAjax(uploadLocation, {
+        abortSignal,
         disableRetries: true,
         certificateAuthority,
         proxyUrl,
@@ -4450,10 +4645,12 @@ export async function putEncryptedAttachment(
       log.warn(
         `${logId}: Failed to upload attachment chunk: ${toLogFormat(error)}`
       );
+      abortSignal?.throwIfAborted();
     }
 
     // oxlint-disable-next-line no-await-in-loop
     const result: BytesWithDetailsType = await _outerAjax(uploadLocation, {
+      abortSignal,
       certificateAuthority,
       proxyUrl,
       type: 'PUT',
@@ -4594,6 +4791,7 @@ export async function getGroupCredentials({
     urlParameters:
       `?redemptionStartSeconds=${startDayInSeconds}&` +
       `redemptionEndSeconds=${endDayInSeconds}&` +
+      'v101=true&' +
       'zkcCredential=true',
     httpType: 'GET',
     responseType: 'json',
@@ -4788,7 +4986,7 @@ export function confirmIntentWithStripe(
     username: stripePublishableKey,
     password: '',
   });
-  const formBytes = Bytes.fromString(qs.encode(formData));
+  const formBytes = Bytes.fromString(new URLSearchParams(formData).toString());
 
   // This is going to Stripe, so we use _outerAjax
   return _outerAjax(url, {
@@ -4826,7 +5024,7 @@ export function createPaymentMethodWithStripe(
     username: stripePublishableKey,
     password: '',
   });
-  const formBytes = Bytes.fromString(qs.encode(formData));
+  const formBytes = Bytes.fromString(new URLSearchParams(formData).toString());
 
   // This is going to Stripe, so we use _outerAjax
   return _outerAjax('https://api.stripe.com/v1/payment_methods', {
@@ -4872,16 +5070,13 @@ export function confirmPaypalBoostPayment(
   });
 }
 
-export async function createDonationPermits(
-  options: CreateDonationPermitsOptionsType
-): Promise<CreateDonationPermitsResultType> {
-  return _ajax({
-    host: 'chatService',
-    call: 'donationPermits',
-    httpType: 'POST',
-    jsonData: options,
-    responseType: 'json',
-    zodSchema: CreateDonationPermitsResultSchema,
+export async function createDonationPermits({
+  requestContext,
+  serverParams,
+}: CreateDonationPermitsOptionsType): Promise<Array<DonationPermit>> {
+  return _retry(async () => {
+    const chat = await socketManager.getAuthenticatedApi();
+    return chat.createDonationPermits({ requestContext, serverParams });
   });
 }
 
@@ -5135,12 +5330,9 @@ export async function cdsLookup({
 }
 
 export async function deleteAccount(): Promise<void> {
-  await _ajax({
-    host: 'chatService',
-    call: 'me',
-    httpType: 'DELETE',
-    responseType: 'bytes',
-  });
+  // Not retried: the server drops the connection when it deletes the account.
+  const chat = await socketManager.getAuthenticatedApi();
+  await chat.deleteAccount();
 }
 
 const authSchema = z.object({
@@ -5243,18 +5435,28 @@ const MAX_STORE_ATTEMPTS = 3;
 export type StoreParameters = {
   pin: string;
   data: Uint8Array<ArrayBuffer>;
+  sessionData?: Uint8Array<ArrayBuffer>;
 };
+type StoreResponse =
+  | { success: true }
+  | {
+      success: false;
+      sessionData: Uint8Array<ArrayBuffer> | undefined;
+    };
 
 export async function storeWithSVR2(
   options: StoreParameters,
   getAuth = getBackupAuth
-): Promise<void> {
+): Promise<StoreResponse> {
   const logId = 'storeWithSVR2';
 
   if (window.SignalCI) {
     log.info(`${logId}: Running under CI; saving data`);
-    window.SignalCI.saveSVR2StoredData(options);
-    return;
+    window.SignalCI.handleEvent('svrStore', {
+      pin: options.pin,
+      dataBase64: Bytes.toBase64(options.data),
+    });
+    return { success: true };
   }
 
   const auth = await getAuth();
@@ -5271,12 +5473,18 @@ export async function storeWithSVR2(
   );
 
   let attempts = 1;
-  while (attempts <= MAX_STORE_ATTEMPTS) {
+
+  // oxlint-disable-next-line no-constant-condition
+  while (true) {
     try {
       log.info(`${logId}: finishBackup (attempt=${attempts})...`);
       // oxlint-disable-next-line no-await-in-loop
       await svr2.finishBackup(session);
-      break;
+
+      log.info(`${logId}: complete (attempt=${attempts})`);
+      return {
+        success: true,
+      };
     } catch (error) {
       log.error(
         `${logId}: Failed to finish store, attempt ${attempts} of ${MAX_STORE_ATTEMPTS}`,
@@ -5284,9 +5492,10 @@ export async function storeWithSVR2(
       );
 
       if (attempts >= MAX_STORE_ATTEMPTS) {
-        throw new Error(
+        log.error(
           `${logId}: Failed after ${MAX_STORE_ATTEMPTS} to finish store`
         );
+        return { success: false, sessionData: session.serialize() };
       }
 
       const duration = exponentialBackoffSleepTime(attempts, {
@@ -5300,10 +5509,82 @@ export async function storeWithSVR2(
       attempts += 1;
     }
   }
-  log.info(`${logId}: complete (attempt=${attempts})`);
 }
 
-// TODO: DESKTOP-8300
+const MAX_MIGRATE_ATTEMPTS = 3;
+
+export async function migrateSVR2(
+  options: StoreParameters,
+  getAuth = getBackupAuth
+): Promise<StoreResponse> {
+  const logId = 'migrateSVR2';
+
+  if (window.SignalCI) {
+    log.info(`${logId}: Running under CI; saving data`);
+    window.SignalCI.handleEvent('svrStore', options);
+    return { success: true };
+  }
+
+  const auth = await getAuth();
+  const svr2 = libsignalNet.svr2(auth);
+
+  const { pin, data } = options;
+  const pinData = Bytes.fromString(pin);
+
+  let attempts = 0;
+  let session: Svr2MigrationSession | undefined = options.sessionData
+    ? Svr2MigrationSession.deserialize(options.sessionData)
+    : undefined;
+
+  // oxlint-disable-next-line no-constant-condition
+  while (true) {
+    try {
+      attempts += 1;
+
+      if (attempts >= MAX_MIGRATE_ATTEMPTS) {
+        log.error(
+          `${logId}: failed after ${MAX_MIGRATE_ATTEMPTS} to finish migration`
+        );
+        return { success: false, sessionData: session?.serialize() };
+      }
+
+      log.info(`${logId}: migrating, attempts=${attempts}...`);
+
+      // oxlint-disable-next-line no-await-in-loop
+      session = await svr2.migrate(
+        { normalizedPin: pinData },
+        data,
+        MAX_SVR2_TRIES
+      );
+
+      if (session.isComplete()) {
+        log.info(`${logId}: complete (attempt=${attempts})`);
+        return {
+          success: true,
+        };
+      }
+
+      const duration = exponentialBackoffSleepTime(attempts, {
+        firstBackoffs: [SECOND * 2],
+        multiplier: 3,
+        maxBackoffTime: SECOND * 30,
+      });
+
+      log.info(
+        `${logId}: not complete; waiting ${duration}ms then trying again; (attempts=${attempts})...`
+      );
+
+      // oxlint-disable-next-line no-await-in-loop
+      await sleep(duration);
+    } catch (error) {
+      log.error(
+        `${logId}: error during migration; attempt ${attempts} of ${MAX_MIGRATE_ATTEMPTS}: `,
+        toLogFormat(error)
+      );
+    }
+  }
+}
+
 const onIncorrectHeadersFromStorageService = throttle(
   () => {
     if (!isProduction(window.getVersion())) {

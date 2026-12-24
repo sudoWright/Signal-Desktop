@@ -50,15 +50,17 @@ const getAmountFormatter = (
       const isCharDecimal = decimal && char === decimal;
       if (isCharDigit || isCharGroup || isCharDecimal) {
         if (isCharDecimal) {
-          // Prevent multiple decimal separators and decimals for zero decimal currencies
-          if (isDecimalPresent || isZeroDecimal) {
+          // Zero decimal currencies ignore everything after the decimal separator
+          if (isZeroDecimal) {
+            break;
+          }
+          if (isDecimalPresent) {
             continue;
-          } else {
-            isDecimalPresent = true;
-            // Force leading 0 for decimal-only values (for parseCurrencyString)
-            if (digitCount === 0) {
-              tokens.push({ char: '0', index, mask: false });
-            }
+          }
+          isDecimalPresent = true;
+          // Force leading 0 for decimal-only values (for parseCurrencyString)
+          if (digitCount === 0) {
+            tokens.push({ char: '0', index, mask: false });
           }
         }
 
@@ -248,8 +250,6 @@ export const DonateInputAmount = memo(function DonateInputAmount(
   }, [currencyFormat, onBlur, onValueChange, value]);
 
   return (
-    // FIXME
-    // oxlint-disable-next-line jsx-a11y/control-has-associated-label
     <input
       className={props.className}
       ref={inputRef}

@@ -8,7 +8,7 @@ import { assert } from 'chai';
 
 import type { ConversationModel } from '../../models/conversations.preload.ts';
 import * as Bytes from '../../Bytes.std.ts';
-import { DataWriter } from '../../sql/Client.preload.ts';
+import { DataWriter } from '../../sql/Client.dom.ts';
 import type { AciString } from '../../types/ServiceId.std.ts';
 import { ReadStatus } from '../../messages/MessageReadStatus.std.ts';
 import { SeenStatus } from '../../MessageSeenStatus.std.ts';
@@ -24,13 +24,14 @@ import {
 import type {
   MessageAttributesType,
   QuotedMessageType,
-} from '../../model-types.d.ts';
+} from '../../model-types.std.ts';
 import {
   hasRequiredInformationForRemoteBackup,
   isVoiceMessage,
 } from '../../util/Attachment.std.ts';
 import type { AttachmentType } from '../../types/Attachment.std.ts';
 import { strictAssert } from '../../util/assert.std.ts';
+import { DurationInSeconds } from '../../util/durations/index.std.ts';
 import { SignalService } from '../../protobuf/index.std.ts';
 import { getRandomBytes } from '../../Crypto.node.ts';
 import { loadAllAndReinitializeRedux } from '../../services/allLoaders.preload.ts';
@@ -40,9 +41,9 @@ import {
   getPlaintextHashForInMemoryAttachment,
 } from '../../AttachmentCrypto.node.ts';
 import { KIBIBYTE } from '../../types/AttachmentSize.std.ts';
-import { itemStorage } from '../../textsecure/Storage.preload.ts';
+import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import { generateAci } from '../../test-helpers/serviceIdUtils.std.ts';
-import { Emoji } from '../../axo/emoji.std.ts';
+import { Emoji } from '@signalapp/emoji';
 
 const { omit } = lodash;
 
@@ -387,6 +388,52 @@ describe('backup/attachments', () => {
         { backupLevel: BackupLevel.Paid }
       );
     });
+    it('sanitizes file names in edit history', async () => {
+      const fileName = 'invoice-\u202Efdp.html';
+      const expectedFileName = 'invoice-\uFFFDfdp.html';
+      const current = composeAttachment(1, { fileName });
+      const original = composeAttachment(2, { fileName });
+      const message = composeMessage(3, {
+        body: 'edited',
+        attachments: [current],
+        editMessageTimestamp: 5,
+        editMessageReceivedAtMs: 5,
+        editHistory: [
+          {
+            body: 'edited',
+            attachments: [current],
+            timestamp: 5,
+            received_at: 5,
+            received_at_ms: 5,
+            readStatus: ReadStatus.Read,
+            unidentifiedDeliveryReceived: true,
+          },
+          {
+            body: 'original',
+            attachments: [original],
+            timestamp: 3,
+            received_at: 3,
+            received_at_ms: 3,
+            readStatus: ReadStatus.Read,
+            unidentifiedDeliveryReceived: true,
+          },
+        ],
+      });
+
+      await asymmetricRoundtripHarness([message], [message], {
+        backupLevel: BackupLevel.Free,
+        comparator: (_expected, msgInDB) => {
+          assert.strictEqual(
+            msgInDB.attachments?.[0]?.fileName,
+            expectedFileName
+          );
+          assert.strictEqual(
+            msgInDB.editHistory?.[1]?.attachments?.[0]?.fileName,
+            expectedFileName
+          );
+        },
+      });
+    });
     it('deduplicates attachments on export based on mediaName', async () => {
       const attachment1 = composeAttachment(1);
       const attachment2 = {
@@ -441,6 +488,8 @@ describe('backup/attachments', () => {
       const attachment = composeAttachment(1);
       attachment.contentType = AUDIO_MP3;
       attachment.flags = SignalService.AttachmentPointer.Flags.VOICE_MESSAGE;
+      attachment.duration = DurationInSeconds.fromSeconds(1.25);
+      attachment.audioWaveform = [1, 2, 3];
 
       strictAssert(isVoiceMessage(attachment), 'it is a voice attachment');
       strictAssert(attachment.digest, 'digest exists');
@@ -563,7 +612,14 @@ describe('backup/attachments', () => {
       await asymmetricRoundtripHarness(
         [
           composeMessage(1, {
-            contact: [{ avatar: { avatar: attachment, isProfile: false } }],
+            contact: [
+              {
+                avatar: { avatar: attachment, isProfile: false },
+                aci: undefined,
+                note: undefined,
+                nickname: undefined,
+              },
+            ],
           }),
         ],
         // path & iv will not be roundtripped
@@ -575,6 +631,9 @@ describe('backup/attachments', () => {
                   avatar: expectedRoundtrippedFields(attachment),
                   isProfile: false,
                 },
+                aci: undefined,
+                note: undefined,
+                nickname: undefined,
               },
             ],
           }),
@@ -589,7 +648,14 @@ describe('backup/attachments', () => {
       await asymmetricRoundtripHarness(
         [
           composeMessage(1, {
-            contact: [{ avatar: { avatar: attachment, isProfile: false } }],
+            contact: [
+              {
+                avatar: { avatar: attachment, isProfile: false },
+                aci: undefined,
+                note: undefined,
+                nickname: undefined,
+              },
+            ],
           }),
         ],
         [
@@ -600,6 +666,9 @@ describe('backup/attachments', () => {
                   avatar: expectedRoundtrippedFields(attachment),
                   isProfile: false,
                 },
+                aci: undefined,
+                note: undefined,
+                nickname: undefined,
               },
             ],
           }),
@@ -832,7 +901,7 @@ describe('backup/attachments', () => {
           [
             composeMessage(1, {
               sticker: {
-                emoji: Emoji.MONKEY,
+                emoji: Emoji.assertVariant('🐒'),
                 packId,
                 packKey,
                 stickerId: 0,
@@ -849,7 +918,7 @@ describe('backup/attachments', () => {
           [
             composeMessage(1, {
               sticker: {
-                emoji: Emoji.MONKEY,
+                emoji: Emoji.assertVariant('🐒'),
                 packId,
                 packKey,
                 stickerId: 0,
@@ -896,7 +965,7 @@ describe('backup/attachments', () => {
           [
             composeMessage(1, {
               sticker: {
-                emoji: Emoji.MONKEY,
+                emoji: Emoji.assertVariant('🐒'),
                 packId,
                 packKey,
                 stickerId: 0,
@@ -913,7 +982,7 @@ describe('backup/attachments', () => {
           [
             composeMessage(1, {
               sticker: {
-                emoji: Emoji.MONKEY,
+                emoji: Emoji.assertVariant('🐒'),
                 packId,
                 packKey,
                 stickerId: 0,
@@ -941,7 +1010,7 @@ describe('backup/attachments', () => {
           [
             composeMessage(1, {
               sticker: {
-                emoji: Emoji.MONKEY,
+                emoji: Emoji.assertVariant('🐒'),
                 packId,
                 packKey,
                 stickerId: 0,
@@ -952,7 +1021,7 @@ describe('backup/attachments', () => {
           [
             composeMessage(1, {
               sticker: {
-                emoji: Emoji.MONKEY,
+                emoji: Emoji.assertVariant('🐒'),
                 packId,
                 packKey,
                 stickerId: 0,

@@ -6,9 +6,10 @@ import { pathToFileURL } from 'node:url';
 import * as os from 'node:os';
 import fsExtra from 'fs-extra';
 import { randomBytes } from 'node:crypto';
+import { parseArgs } from 'node:util';
 import { createParser } from 'dashdash';
 
-import fastGlob from 'fast-glob';
+import { glob } from 'tinyglobby';
 import PQueue from 'p-queue';
 import lodash from 'lodash';
 import {
@@ -29,7 +30,12 @@ import {
   safeStorage,
   protocol as electronProtocol,
 } from 'electron';
-import type { MenuItemConstructorOptions, Settings } from 'electron';
+import type {
+  IpcMainEvent,
+  MenuItemConstructorOptions,
+  Settings,
+  BrowserWindowConstructorOptions,
+} from 'electron';
 import { z } from 'zod';
 
 import { packageJson } from '../ts/util/packageJson.main.ts';
@@ -54,6 +60,7 @@ import { explodePromise } from '../ts/util/explodePromise.std.ts';
 import './startup_config.main.ts';
 
 import type { RendererConfigType } from '../ts/types/RendererConfig.std.ts';
+import type { TestElectronArgs } from '../ts/types/TestElectronArgs.std.ts';
 import { rendererConfigSchema } from '../ts/types/RendererConfig.std.ts';
 import config from './config.main.ts';
 import {
@@ -74,6 +81,7 @@ import * as attachmentChannel from './attachment_channel.main.ts';
 import * as bounce from '../ts/services/bounce.main.ts';
 import * as updater from '../ts/updater/index.main.ts';
 import { updateDefaultSession } from './updateDefaultSession.main.ts';
+import { sanitize as sanitizeWebp } from '@signalapp/libsignal-client/dist/WebpSanitizer.js';
 import { PreventDisplaySleepService } from './PreventDisplaySleepService.std.ts';
 import {
   SystemTrayService,
@@ -93,6 +101,7 @@ import {
   getDefaultSystemTraySetting,
   isSystemTraySupported,
   isContentProtectionEnabledByDefault,
+  isContentProtectionSupported,
 } from '../ts/types/Settings.std.ts';
 import * as ephemeralConfig from './ephemeral_config.main.ts';
 import * as mainProcessLogging from '../ts/logging/main_process_logging.main.ts';
@@ -113,13 +122,18 @@ import { ChallengeMainHandler } from '../ts/main/challengeMain.main.ts';
 import { NativeThemeNotifier } from '../ts/main/NativeThemeNotifier.main.ts';
 import { PowerChannel } from '../ts/main/powerChannel.main.ts';
 import { SettingsChannel } from '../ts/main/settingsChannel.main.ts';
+import { PDFWindowPropsSchema } from '../ts/windows/pdf/types.std.ts';
+import '../ts/main/clipboardMain.main.ts';
 import { maybeParseUrl, setUrlSearchParams } from '../ts/util/url.std.ts';
 import { getHeicConverter } from '../ts/workers/heicConverterMain.main.ts';
 
 import type { LocaleDirection, LocaleType } from './locale.node.ts';
 import { load as loadLocale } from './locale.node.ts';
 
-import { HourCyclePreference } from '../ts/types/I18N.std.ts';
+import {
+  HourCyclePreference,
+  parseHourCycleOverride,
+} from '../ts/types/I18N.std.ts';
 import { ScreenShareStatus } from '../ts/types/Calling.std.ts';
 import type { ParsedSignalRoute } from '../ts/util/signalRoutes.std.ts';
 import { parseSignalRoute } from '../ts/util/signalRoutes.std.ts';
@@ -134,6 +148,7 @@ import { getAppErrorIcon } from '../ts/util/getAppErrorIcon.node.ts';
 import { promptOSAuth } from '../ts/util/os/promptOSAuthMain.main.ts';
 import { appRelaunch } from '../ts/util/relaunch.main.ts';
 import { getAppRootDir } from '../ts/util/appRootDir.main.ts';
+import { getFreeDiskSpace } from '../ts/util/getFreeDiskSpace.node.ts';
 import { trackHeapSize } from '../ts/util/oomNotifier.node.ts';
 import { sendDummyKeystroke } from './WindowsNotifications.main.ts';
 import { maybeMigrateSafeStorageBackend } from '../ts/util/linuxPasswordStoreMigration.main.ts';
@@ -475,6 +490,16 @@ function getResolvedMessagesLocale(): LocaleType {
 }
 
 function getHourCyclePreference(): HourCyclePreference {
+  const hourCycleOverride = parseHourCycleOverride(
+    ephemeralConfig.get('hourCycleOverride')
+  );
+  if (hourCycleOverride != null) {
+    return hourCycleOverride;
+  }
+  return getOsHourCyclePreference();
+}
+
+function getOsHourCyclePreference(): HourCyclePreference {
   if (process.platform !== 'darwin') {
     return HourCyclePreference.UnknownPreference;
   }
@@ -498,7 +523,7 @@ function prepareFileUrl(
   options: PrepareUrlOptions = {}
 ): string {
   const filePath = join(...pathSegments);
-  const fileUrl = pathToFileURL(filePath) as URL;
+  const fileUrl = pathToFileURL(filePath);
   return prepareUrl(fileUrl, options);
 }
 
@@ -571,6 +596,7 @@ async function handleCommonWindowEvents(window: BrowserWindow) {
   // by user in settings.
   if (
     !DISABLE_SCREEN_SECURITY &&
+    isContentProtectionSupported(OS) &&
     (contentProtection ?? isContentProtectionEnabledByDefault(OS, os.release()))
   ) {
     window.once('ready-to-show', async () => {
@@ -631,8 +657,6 @@ const rootDir = getAppRootDir();
 
 if (OS.isWindows()) {
   windowIcon = join(rootDir, 'build', 'icons', 'win', 'icon.ico');
-} else if (OS.isLinux()) {
-  windowIcon = join(rootDir, 'images', 'signal-logo-desktop-linux.png');
 } else {
   windowIcon = join(rootDir, 'build', 'icons', 'png', '512x512.png');
 }
@@ -702,8 +726,7 @@ async function createWindow() {
     isTestEnvironment(getEnvironment()) ||
     systemTraySetting === SystemTraySetting.MinimizeToAndStartInSystemTray;
 
-  const shouldShowWindow =
-    !app.getLoginItemSettings().wasOpenedAsHidden && !startInTray;
+  const shouldShowWindow = !startInTray;
 
   const windowOptions: Electron.BrowserWindowConstructorOptions = {
     show: false,
@@ -771,6 +794,14 @@ async function createWindow() {
 
   // Create the browser window.
   mainWindow = new BrowserWindow(windowOptions);
+
+  mainWindow.webContents.on('preload-error', (_event, _preloadPath, error) => {
+    log.error(Errors.toLogFormat(error));
+    if (isTestEnvironment(getEnvironment())) {
+      app.quit();
+    }
+  });
+
   if (settingsChannel) {
     settingsChannel.setMainWindow(mainWindow);
   }
@@ -808,21 +839,17 @@ async function createWindow() {
       return;
     }
 
-    const size = mainWindow.getSize();
-    const position = mainWindow.getPosition();
+    // Maximized bounds on Windows sit a few pixels off the display
+    const bounds = mainWindow.getNormalBounds();
 
     const newWindowConfig = {
       maximized: mainWindow.isMaximized(),
       autoHideMenuBar: mainWindow.autoHideMenuBar,
       fullscreen: mainWindow.isFullScreen(),
-      // oxlint-disable-next-line typescript/no-non-null-assertion
-      width: size[0]!,
-      // oxlint-disable-next-line typescript/no-non-null-assertion
-      height: size[1]!,
-      // oxlint-disable-next-line typescript/no-non-null-assertion
-      x: position[0]!,
-      // oxlint-disable-next-line typescript/no-non-null-assertion
-      y: position[1]!,
+      width: bounds.width,
+      height: bounds.height,
+      x: bounds.x,
+      y: bounds.y,
     };
 
     if (
@@ -847,6 +874,13 @@ async function createWindow() {
   mainWindow.on('move', captureWindowStats);
   mainWindow.on('maximize', captureWindowStats);
   mainWindow.on('unmaximize', captureWindowStats);
+
+  function stopCapturingWindowStats() {
+    mainWindow?.off('resize', captureWindowStats);
+    mainWindow?.off('move', captureWindowStats);
+    mainWindow?.off('maximize', captureWindowStats);
+    mainWindow?.off('unmaximize', captureWindowStats);
+  }
 
   if (
     !ciMode &&
@@ -905,6 +939,19 @@ async function createWindow() {
       return;
     }
 
+    const usingTrayIcon = shouldMinimizeToSystemTray(
+      await systemTraySettingCache.get()
+    );
+    // On Mac, or on other platforms when the tray icon is in use, the window
+    // should be only hidden, not closed, when the user clicks the close button
+    const shouldOnlyHide =
+      !windowState.shouldQuit() && (usingTrayIcon || OS.isMacOS());
+
+    // Leaving fullscreen below must not overwrite the saved fullscreen state
+    if (!shouldOnlyHide) {
+      stopCapturingWindowStats();
+    }
+
     /**
      * if the user is in fullscreen mode and closes the window, not the
      * application, we need them leave fullscreen first before closing it to
@@ -923,16 +970,7 @@ async function createWindow() {
       }
     }
 
-    // On Mac, or on other platforms when the tray icon is in use, the window
-    // should be only hidden, not closed, when the user clicks the close button
-    const usingTrayIcon = shouldMinimizeToSystemTray(
-      await systemTraySettingCache.get()
-    );
-    if (
-      mainWindow &&
-      !windowState.shouldQuit() &&
-      (usingTrayIcon || OS.isMacOS())
-    ) {
+    if (mainWindow && shouldOnlyHide) {
       if (usingTrayIcon) {
         const shownTrayNotice = ephemeralConfig.get('shown-tray-notice');
         if (shownTrayNotice) {
@@ -1087,6 +1125,14 @@ ipc.handle(
   }
 );
 
+ipc.handle(
+  'art-creator:sanitizeWebp',
+  (_event: Electron.Event, data: Uint8Array<ArrayBuffer>) => {
+    // Throws if the image is invalid
+    sanitizeWebp(data);
+  }
+);
+
 ipc.on('art-creator:onUploadProgress', () => {
   stickerCreatorWindow?.webContents.send('art-creator:onUploadProgress');
 });
@@ -1130,13 +1176,73 @@ ipc.on('title-bar-double-click', () => {
   }
 });
 
+ipc.handle('pdf:generate', async (_event, data) => {
+  const props = PDFWindowPropsSchema.parse(data);
+
+  const options: BrowserWindowConstructorOptions = {
+    backgroundColor: '#ffffff',
+    show: false,
+    width: 612,
+    height: 792,
+    maximizable: false,
+    minimizable: false,
+    resizable: false,
+    webPreferences: {
+      ...defaultWebPrefs,
+      nodeIntegration: false,
+      nodeIntegrationInWorker: false,
+      sandbox: true,
+      contextIsolation: true,
+      preload: join(rootDir, 'bundles', 'preload', 'pdf.js'),
+    },
+  };
+
+  const pdfWindow = new BrowserWindow(options);
+
+  pdfWindow.webContents.ipc.on('pdf:getProps', async event => {
+    // oxlint-disable-next-line no-param-reassign
+    event.returnValue = props;
+  });
+
+  await handleCommonWindowEvents(pdfWindow);
+
+  const { promise, resolve, reject } =
+    Promise.withResolvers<Uint8Array<ArrayBuffer>>();
+
+  try {
+    pdfWindow.webContents.on('did-finish-load', async () => {
+      try {
+        const pdf = await pdfWindow.webContents.printToPDF({
+          margins: {
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+          },
+          preferCSSPageSize: true,
+          printBackground: true,
+        });
+        pdfWindow.close();
+        resolve(pdf as Uint8Array<ArrayBuffer>);
+      } catch (error) {
+        reject(error);
+      }
+    });
+
+    await safeLoadURL(pdfWindow, prepareFileUrl([rootDir, 'pdf.html']));
+  } catch (error) {
+    reject(error);
+  }
+
+  return promise;
+});
+
 ipc.on('set-is-call-active', (_event, isCallActive) => {
   preventDisplaySleepService.setEnabled(isCallActive);
 });
 
-ipc.on('convert-image', async (event, uuid, data) => {
-  const { error, response } = await heicConverter(uuid, data);
-  event.reply(`convert-image:${uuid}`, { error, response });
+ipc.handle('convert-image', async (_event, uuid, data) => {
+  return heicConverter(uuid, data);
 });
 
 ipc.on('prompt-os-auth', async (event, { reason, localeString }) => {
@@ -1172,8 +1278,14 @@ async function readyForUpdates() {
       'SettingsChannel must be initialized'
     );
     await updater.start({
-      canRunSilently: () => {
+      canRunSilently: async () => {
+        const canRestartInTray = OS.isLinux()
+          ? (await systemTraySettingCache.get()) ===
+            SystemTraySetting.MinimizeToAndStartInSystemTray
+          : true;
+
         return (
+          canRestartInTray &&
           systemTrayService?.isVisible() === true &&
           mainWindow?.isVisible() !== true &&
           !preventDisplaySleepService.isEnabled()
@@ -1367,9 +1479,9 @@ async function showAbout() {
 
 async function getIsLinked() {
   try {
-    const number = await sql.sqlRead('getItemById', 'number_id');
+    const aci = await sql.sqlRead('getItemById', 'uuid_id');
     const password = await sql.sqlRead('getItemById', 'password');
-    return Boolean(number && password);
+    return Boolean(aci && password);
   } catch (e) {
     return false;
   }
@@ -1434,6 +1546,7 @@ async function showDebugLogWindow(options: DebugLogWindowOptions = {}) {
     width: 700,
     height: 500,
     resizable: false,
+    minimizable: false,
     title: getResolvedMessagesLocale().i18n('icu:debugLog'),
     titleBarStyle: nonMainTitleBarStyle,
     autoHideMenuBar: true,
@@ -1543,6 +1656,8 @@ async function showCallDiagnosticWindow() {
 
 let permissionsPopupWindow: BrowserWindow | undefined;
 function showPermissionsPopupWindow(forCalling: boolean, forCamera: boolean) {
+  const PERMISSIONS_WINDOW_WIDTH = 400;
+
   // oxlint-disable-next-line no-async-promise-executor
   return new Promise<void>(async (resolveFn, reject) => {
     if (permissionsPopupWindow) {
@@ -1558,9 +1673,10 @@ function showPermissionsPopupWindow(forCalling: boolean, forCamera: boolean) {
     const size = mainWindow.getSize();
     const options = {
       // oxlint-disable-next-line typescript/no-non-null-assertion
-      width: Math.min(400, size[0]!),
+      width: Math.min(PERMISSIONS_WINDOW_WIDTH, size[0]!),
       // oxlint-disable-next-line typescript/no-non-null-assertion
-      height: Math.min(150, size[1]!),
+      height: Math.min(140, size[1]!),
+      useContentSize: true,
       resizable: false,
       title: getResolvedMessagesLocale().i18n('icu:allowAccess'),
       titleBarStyle: nonMainTitleBarStyle,
@@ -1584,18 +1700,33 @@ function showPermissionsPopupWindow(forCalling: boolean, forCamera: boolean) {
 
     await handleCommonWindowEvents(permissionsPopupWindow);
 
+    const onSetHeight = (event: IpcMainEvent, height: number) => {
+      if (
+        !permissionsPopupWindow ||
+        event.sender !== permissionsPopupWindow.webContents
+      ) {
+        return;
+      }
+
+      permissionsPopupWindow.setContentSize(
+        PERMISSIONS_WINDOW_WIDTH,
+        Math.min(height, 400)
+      );
+
+      // Wait for the computed height before showing the popup to avoid resize flash
+      if (!permissionsPopupWindow.isVisible()) {
+        addDarkOverlay();
+        permissionsPopupWindow.show();
+      }
+    };
+    ipc.on('permissions-popup:set-height', onSetHeight);
+
     permissionsPopupWindow.on('closed', () => {
+      ipc.removeListener('permissions-popup:set-height', onSetHeight);
       removeDarkOverlay();
       permissionsPopupWindow = undefined;
 
       resolveFn();
-    });
-
-    permissionsPopupWindow.once('ready-to-show', () => {
-      if (permissionsPopupWindow) {
-        addDarkOverlay();
-        permissionsPopupWindow.show();
-      }
     });
 
     await safeLoadURL(
@@ -1643,6 +1774,33 @@ function generateSQLKey(): string {
   return randomBytes(32).toString('hex');
 }
 
+function checkIsEncryptionAvailable(
+  isLinux: boolean,
+  safeStorageBackend: string | undefined
+): boolean {
+  if (!app.isPackaged) {
+    // Don't use safeStorage if not packaged and building preload cache,
+    // running test-electron, or running Signal-Test-Infra-Private tests to
+    // avoid blocking prompt on macOS CI.
+    if (process.env.GENERATE_PRELOAD_CACHE) {
+      return false;
+    }
+    if (process.env.SIGNAL_TEST_INFRA_TEST) {
+      return false;
+    }
+    if (isTestEnvironment(getEnvironment())) {
+      return false;
+    }
+  }
+  if (!safeStorage.isEncryptionAvailable()) {
+    return false;
+  }
+  if (isLinux) {
+    return safeStorageBackend !== 'basic_text';
+  }
+  return true;
+}
+
 function getSQLKey(): string {
   let update = false;
   const isLinux = OS.isLinux();
@@ -1655,14 +1813,10 @@ function getSQLKey(): string {
   const safeStorageBackend: string | undefined = isLinux
     ? safeStorage.getSelectedStorageBackend()
     : undefined;
-  const isEncryptionAvailable =
-    // Don't use safeStorage if not packaged and building preload cache or
-    // running test-electron to avoid blocking prompt on macOS CI.
-    (app.isPackaged ||
-      (!process.env.GENERATE_PRELOAD_CACHE &&
-        !isTestEnvironment(getEnvironment()))) &&
-    safeStorage.isEncryptionAvailable() &&
-    (!isLinux || safeStorageBackend !== 'basic_text');
+  const isEncryptionAvailable = checkIsEncryptionAvailable(
+    isLinux,
+    safeStorageBackend
+  );
 
   // On Linux the backend can change based on desktop environment and command line flags.
   // If the backend changes we won't be able to decrypt the key.
@@ -1803,6 +1957,7 @@ async function initializeSQL(
       // Initialize with *some* key to setup paths
       await sql.initialize({
         appVersion: app.getVersion(),
+        cdn0Url: config.get<string>('cdn.0'),
         configDir: userDataPath,
         key: 'abcd',
         logger: log,
@@ -1827,6 +1982,7 @@ async function initializeSQL(
     // init to finish.
     await sql.initialize({
       appVersion: app.getVersion(),
+      cdn0Url: config.get<string>('cdn.0'),
       configDir: userDataPath,
       key,
       logger: log,
@@ -1957,7 +2113,7 @@ const onDatabaseInitializationError = async (error: Error) => {
   });
 
   if (buttonIndex === copyErrorAndQuitButtonIndex) {
-    clipboard.writeText(
+    await clipboard.writeText(
       `Database startup error:\n\n${redactAll(Errors.toLogFormat(error))}\n\n` +
         `App Version: ${app.getVersion()}\n` +
         `OS: ${os.platform()}`
@@ -2124,15 +2280,15 @@ app.on('ready', async () => {
     installFileHandler({
       session: session.defaultSession,
       userDataPath,
+      unresolvedUserDataPath: app.getPath('userData'),
       installPath,
+      unresolvedInstallPath: rootDir,
       isWindows: OS.isWindows(),
     });
   }
 
   installWebHandler({
-    enableHttp:
-      Boolean(process.env.SIGNAL_ENABLE_HTTP) ||
-      Boolean(process.env.REACT_DEVTOOLS),
+    enableHttp: Boolean(process.env.SIGNAL_ENABLE_HTTP),
     session: session.defaultSession,
   });
 
@@ -2250,7 +2406,9 @@ app.on('ready', async () => {
     installFileHandler({
       session: session.defaultSession,
       userDataPath,
+      unresolvedUserDataPath: app.getPath('userData'),
       installPath,
+      unresolvedInstallPath: rootDir,
       isWindows: OS.isWindows(),
     });
   }
@@ -2689,22 +2847,9 @@ if (!app.isDefaultProtocolClient('signalcaptcha')) {
   );
 }
 
-ipc.on(
-  'set-badge',
-  (_event: Electron.Event, badge: number | 'marked-unread') => {
-    if (badge === 'marked-unread') {
-      if (process.platform === 'darwin') {
-        // Will show a ● on macOS when undefined
-        app.setBadgeCount(undefined);
-      } else {
-        // All other OS's need a number
-        app.setBadgeCount(1);
-      }
-    } else {
-      app.setBadgeCount(badge);
-    }
-  }
-);
+ipc.on('set-badge-count', (_event: Electron.Event, badgeCount: number) => {
+  app.setBadgeCount(badgeCount);
+});
 
 ipc.on('remove-setup-menu-items', () => {
   setupMenu();
@@ -2876,10 +3021,13 @@ ipc.on('get-config', async event => {
 
   const parsed = safeParseLoose(rendererConfigSchema, {
     name: packageJson.productName,
-    availableLocales: getResolvedMessagesLocale().availableLocales,
     resolvedTranslationsLocale: getResolvedMessagesLocale().name,
     resolvedTranslationsLocaleDirection: getResolvedMessagesLocale().direction,
-    hourCyclePreference: getResolvedMessagesLocale().hourCyclePreference,
+    hourCyclePreference: getHourCyclePreference(),
+    osHourCyclePreference: getOsHourCyclePreference(),
+    hourCycleOverride: parseHourCycleOverride(
+      ephemeralConfig.get('hourCycleOverride')
+    ),
     preferredSystemLocales: getPreferredSystemLocales(),
     localeOverride: getLocaleOverride(),
     version: app.getVersion(),
@@ -2928,6 +3076,8 @@ ipc.on('get-config', async event => {
     crashDumpsPath: app.getPath('crashDumps'),
     homePath: app.getPath('home'),
     installPath: rootDir,
+    rendererLogFilePath: join(app.getPath('userData'), 'logs', 'app.log'),
+    tempPath: app.getPath('temp'),
     userDataPath: app.getPath('userData'),
 
     // Only used by the main window
@@ -2954,12 +3104,6 @@ ipc.on('get-config', async event => {
 ipc.on('locale-data', event => {
   // oxlint-disable-next-line no-param-reassign
   event.returnValue = getResolvedMessagesLocale().messages;
-});
-
-// Ingested in preload.js via a sendSync call
-ipc.on('locale-display-names', event => {
-  // oxlint-disable-next-line no-param-reassign
-  event.returnValue = getResolvedMessagesLocale().localeDisplayNames;
 });
 
 // Ingested in preload.js via a sendSync call
@@ -2991,16 +3135,20 @@ ipc.handle(
 );
 
 ipc.handle('DebugLogs.upload', async (_event, content: string) => {
-  return uploadDebugLog.upload({
-    content,
-    appVersion: app.getVersion(),
-    logger: log,
-  });
+  try {
+    return await uploadDebugLog.upload({
+      content,
+      appVersion: app.getVersion(),
+      logger: log,
+    });
+  } catch (error) {
+    log.error(`Debug log upload failed: ${Errors.toLogFormat(error)}`);
+    throw error;
+  }
 });
 
-ipc.on('get-user-data-path', event => {
-  // oxlint-disable-next-line no-param-reassign
-  event.returnValue = app.getPath('userData');
+ipc.handle('get-free-disk-space', () => {
+  return getFreeDiskSpace(app.getPath('userData'));
 });
 
 // Refresh the settings window whenever preferences change
@@ -3014,6 +3162,14 @@ const sendPreferencesChangedEventToWindows = () => {
 ipc.on('preferences-changed', sendPreferencesChangedEventToWindows);
 
 const onEphemeralSettingChanged = (name: string) => {
+  if (name === 'themeSetting') {
+    const theme = ephemeralConfig.get('theme-setting');
+    if (theme === 'light' || theme === 'dark' || theme === 'system') {
+      nativeTheme.themeSource = theme;
+    }
+    return;
+  }
+
   if (name !== 'contentProtection') {
     return;
   }
@@ -3069,6 +3225,11 @@ function handleSignalRoute(route: ParsedSignalRoute) {
       'show-conversation-via-token',
       route.args.token
     );
+  } else if (route.key === 'show-linked-device') {
+    mainWindow.webContents.send(
+      'show-linked-device-via-token',
+      route.args.token
+    );
   } else if (route.key === 'startCallLobby') {
     mainWindow.webContents.send('start-call-lobby', {
       token: route.args.token,
@@ -3120,13 +3281,13 @@ async function ensureFilePermissions(onlyFiles?: Array<string>) {
 
   const start = Date.now();
   const userDataPath = await realpath(app.getPath('userData'));
-  const userDataGlob = attachments.prepareGlobPattern(userDataPath);
 
   // Determine files to touch
   const files = onlyFiles
     ? onlyFiles.map(f => join(userDataPath, f))
-    : await fastGlob(userDataGlob, {
-        markDirectories: true,
+    : await glob('**/*', {
+        cwd: userDataPath,
+        absolute: true,
         onlyFiles: false,
         ignore: ['**/Singleton*'],
       });
@@ -3165,6 +3326,15 @@ ipc.handle('get-media-access-status', async (_event, value) => {
 ipc.handle(
   'open-system-media-permissions',
   async (_event, mediaType: 'camera' | 'microphone' | 'screenCapture') => {
+    if (OS.isWindows()) {
+      // Windows has no privacy page for screenCapture
+      if (mediaType === 'camera') {
+        await shell.openExternal('ms-settings:privacy-webcam');
+      } else if (mediaType === 'microphone') {
+        await shell.openExternal('ms-settings:privacy-microphone');
+      }
+      return;
+    }
     if (!OS.isMacOS()) {
       return;
     }
@@ -3208,9 +3378,12 @@ ipc.on('show-item-in-folder', (_event, folder) => {
   shell.showItemInFolder(folder);
 });
 
-ipc.handle('show-save-dialog', async (_event, { defaultPath }) => {
+async function showSaveDialog(defaultPath: string): Promise<{
+  canceled: boolean;
+  filePath?: string;
+}> {
   if (!mainWindow) {
-    log.warn('show-save-dialog: no main window');
+    log.warn('showSaveDialog: no main window');
 
     return { canceled: true };
   }
@@ -3240,6 +3413,20 @@ ipc.handle('show-save-dialog', async (_event, { defaultPath }) => {
   const finalFilePath = join(finalDirname, `${finalBasename}${defaultExt}`);
 
   return { canceled: false, filePath: finalFilePath };
+}
+
+ipc.handle('show-save-dialog', (_event, { defaultPath }) => {
+  return showSaveDialog(defaultPath);
+});
+
+ipc.handle('save-heap-snapshot', async event => {
+  const { canceled, filePath } = await showSaveDialog(
+    `signal-desktop-${Date.now()}.heapsnapshot`
+  );
+  if (canceled || filePath == null) {
+    return;
+  }
+  await event.sender.takeHeapSnapshot(filePath);
 });
 
 ipc.handle(
@@ -3442,9 +3629,27 @@ async function showStickerCreatorWindow() {
 }
 
 if (isTestEnvironment(getEnvironment())) {
-  ipc.on('ci:test-electron:getArgv', event => {
+  ipc.on('ci:test-electron:getArgs', event => {
+    const { values } = parseArgs({
+      args: process.argv,
+      options: {
+        grep: { type: 'string' },
+        worker: { type: 'string' },
+        'worker-count': { type: 'string' },
+      },
+      strict: false,
+    });
+    const args: TestElectronArgs = {
+      grep: typeof values.grep === 'string' ? values.grep : null,
+      worker:
+        typeof values.worker === 'string' ? parseInt(values.worker, 10) : 0,
+      workerCount:
+        typeof values['worker-count'] === 'string'
+          ? parseInt(values['worker-count'], 10)
+          : 1,
+    };
     // oxlint-disable-next-line no-param-reassign
-    event.returnValue = process.argv;
+    event.returnValue = args;
   });
 
   ipc.handle('ci:test-electron:debug', async (_event, info) => {

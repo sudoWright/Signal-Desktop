@@ -5,8 +5,8 @@ import type { Meta, StoryFn } from '@storybook/react';
 
 import { action } from '@storybook/addon-actions';
 import { ToastManager } from './ToastManager.dom.tsx';
-import type { AnyToast } from '../types/Toast.dom.tsx';
-import { ToastType } from '../types/Toast.dom.tsx';
+import type { AnyToast } from '../types/Toast.std.ts';
+import { ToastType } from '../types/Toast.std.ts';
 import type {
   AnyActionableMegaphone,
   MegaphoneCtaId,
@@ -15,6 +15,7 @@ import type {
 import { MegaphoneType } from '../types/Megaphone.std.ts';
 import { missingCaseError } from '../util/missingCaseError.std.ts';
 import type { PropsType } from './ToastManager.dom.tsx';
+import { HOUR } from '../util/durations/constants.std.ts';
 
 const { i18n } = window.SignalContext;
 
@@ -55,8 +56,6 @@ function getToast(toastType: ToastType): AnyToast {
       };
     case ToastType.CallQualitySurveySuccess:
       return { toastType: ToastType.CallQualitySurveySuccess };
-    case ToastType.CannotAddMemberLabel:
-      return { toastType: ToastType.CannotAddMemberLabel };
     case ToastType.CannotEditMessage:
       return { toastType: ToastType.CannotEditMessage };
     case ToastType.CannotForwardEmptyMessage:
@@ -183,6 +182,20 @@ function getToast(toastType: ToastType): AnyToast {
       return { toastType: ToastType.LeftGroup };
     case ToastType.LinkCopied:
       return { toastType: ToastType.LinkCopied };
+    case ToastType.LinkedDeviceAdded:
+      return {
+        toastType: ToastType.LinkedDeviceAdded,
+        parameters: { name: 'Laptop at home' },
+      };
+    case ToastType.LinkedDeviceRemoved:
+      return {
+        toastType: ToastType.LinkedDeviceRemoved,
+        parameters: { name: 'Laptop at home' },
+      };
+    case ToastType.LinkedDeviceNameUpdated:
+      return { toastType: ToastType.LinkedDeviceNameUpdated };
+    case ToastType.LinkedDeviceSyncComplete:
+      return { toastType: ToastType.LinkedDeviceSyncComplete };
     case ToastType.LoadingFullLogs:
       return { toastType: ToastType.LoadingFullLogs };
     case ToastType._InternalMainProcessLoggingError:
@@ -207,6 +220,8 @@ function getToast(toastType: ToastType): AnyToast {
         toastType: ToastType.NotificationProfileUpdate,
         parameters: { name: 'Focus', enabled: true },
       };
+    case ToastType.OriginalMessageAndGroupNotFound:
+      return { toastType: ToastType.OriginalMessageAndGroupNotFound };
     case ToastType.OriginalMessageNotFound:
       return { toastType: ToastType.OriginalMessageNotFound };
     case ToastType.PinnedConversationsFull:
@@ -216,8 +231,14 @@ function getToast(toastType: ToastType): AnyToast {
       };
     case ToastType.PinnedMessageNotFound:
       return { toastType: ToastType.PinnedMessageNotFound };
+    case ToastType.PinChangeCompleted:
+      return { toastType: ToastType.PinChangeCompleted };
+    case ToastType.PinReminderCompleted:
+      return { toastType: ToastType.PinReminderCompleted };
     case ToastType.PollNotFound:
       return { toastType: ToastType.PollNotFound };
+    case ToastType.PrivateReplyNotSupported:
+      return { toastType: ToastType.PrivateReplyNotSupported };
     case ToastType.ReactionFailed:
       return { toastType: ToastType.ReactionFailed };
     case ToastType.ReceiptSaved:
@@ -240,6 +261,19 @@ function getToast(toastType: ToastType): AnyToast {
       return { toastType: ToastType.ReportedSpamAndBlocked };
     case ToastType.SQLError:
       return { toastType: ToastType.SQLError };
+    case ToastType.StickerFavoriteAdded:
+      return { toastType: ToastType.StickerFavoriteAdded };
+    case ToastType.StickerFavoriteRemoved:
+      return { toastType: ToastType.StickerFavoriteRemoved };
+    case ToastType.StickerFavoritesHint:
+      return { toastType: ToastType.StickerFavoritesHint };
+    case ToastType.StickerFavoritesTooMany:
+      return { toastType: ToastType.StickerFavoritesTooMany };
+    case ToastType.StickerPackHidden:
+      return {
+        toastType: ToastType.StickerPackHidden,
+        parameters: { packId: 'abc' },
+      };
     case ToastType.StickerPackInstallFailed:
       return { toastType: ToastType.StickerPackInstallFailed };
     case ToastType.StoryMuted:
@@ -293,6 +327,11 @@ function getToast(toastType: ToastType): AnyToast {
         toastType: ToastType.VideoFileSize,
         parameters: { limit: 100, units: 'MB' },
       };
+    case ToastType.VideoFileDuration:
+      return {
+        toastType: ToastType.VideoFileDuration,
+        parameters: { maxDuration: 300 },
+      };
     case ToastType.ViewOnceDisabled:
       return { toastType: ToastType.ViewOnceDisabled };
     case ToastType.ViewOnceEnabled:
@@ -316,6 +355,12 @@ function getMegaphone(megaphoneType: MegaphoneType): AnyActionableMegaphone {
         onLearnMore: action('onLearnMore'),
         onDismiss: action('onDismiss'),
       };
+    case MegaphoneType.PinReminder:
+      return {
+        type: megaphoneType,
+        onShowModal: action('onShowModal'),
+        onDismiss: action('onDismiss'),
+      };
     case MegaphoneType.Remote:
       return {
         type: megaphoneType,
@@ -328,6 +373,14 @@ function getMegaphone(megaphoneType: MegaphoneType): AnyActionableMegaphone {
         body: 'As a nonprofit, Signal needs your support',
         imagePath: '/fixtures/orange-heart.svg',
         onInteractWithMegaphone: action('onInteractWithMegaphone'),
+      };
+    case MegaphoneType.YouLinkedDevice:
+      return {
+        type: megaphoneType,
+        deviceId: 2,
+        createdAt: Date.now() - 3 * HOUR,
+        onViewDevice: action('onViewDevice'),
+        onDismiss: action('onDismiss'),
       };
     default:
       throw missingCaseError(megaphoneType);
@@ -359,12 +412,14 @@ export default {
     saveHeapSnapshot: action('saveHeapSnapshot'),
     onShowDebugLog: action('onShowDebugLog'),
     onUndoArchive: action('onUndoArchive'),
+    onUndoHideStickerPack: action('onUndoHideStickerPack'),
     retryCallQualitySurvey: action('retryCallQualitySurvey'),
     i18n,
     toastType: ToastType.AddingUserToGroup,
     megaphoneType: MegaphoneType.UsernameOnboarding,
     OS: 'macOS',
     isInFullScreenCall: false,
+    systemPreferredLanguages: [],
   },
 } satisfies Meta<Args>;
 
